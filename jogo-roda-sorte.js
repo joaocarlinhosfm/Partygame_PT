@@ -260,7 +260,6 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
   const angFinal = angInicial + voltas * Math.PI * 2 + deltaPositivo;
 
   const wrapEl = canvas.closest(".rs-roda-wrap");
-  limparCacheTexturaRoda3D();
   const modo3D = await prepararRoda3D(canvas, fatias, -1);
   if (animacaoRodaAtiva.giroId !== giro.id) return;
   wrapEl?.classList.toggle("is-roda-3d", modo3D);
