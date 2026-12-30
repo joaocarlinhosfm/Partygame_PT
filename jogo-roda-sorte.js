@@ -1,21 +1,22 @@
 // ==========================================================================
-// JOGO 3 — RODA DA FAMÍLIA (Wheel of Fortune PT-PT + Swipe + Painel Relâmpago)
+// JOGO 3 — RODA DA FAMÍLIA (Wheel of Fortune PT-PT — Módulo Plug-in Completo)
 // ==========================================================================
 import { PAINEIS_RODA_SORTE } from "./dados-perguntas.js";
 import {
   normalizarTexto,
   escaparHtml,
+  cssEscape,
   audio,
   prefereMovimentoReduzido
 } from "./motor-core.js";
 
-export const VOGAIS = ["A", "E", "I", "O", "U"];
-export const CONSOANTES = [
+const VOGAIS = ["A", "E", "I", "O", "U"];
+const CONSOANTES = [
   "B", "C", "D", "F", "G", "H", "J", "K", "L", "M",
   "N", "P", "Q", "R", "S", "T", "V", "W", "X", "Y", "Z"
 ];
 
-export const FATIAS_PREMIOS = [
+const FATIAS_PREMIOS = [
   { id: "p100", tipo: "pontos", valor: 100, rotulo: "100", cor: "#0284c7", texto: "#ffffff" },
   { id: "p250", tipo: "pontos", valor: 250, rotulo: "250", cor: "#16a34a", texto: "#ffffff" },
   { id: "p400", tipo: "pontos", valor: 400, rotulo: "400", cor: "#d97706", texto: "#ffffff" },
@@ -30,8 +31,7 @@ export const FATIAS_PREMIOS = [
   { id: "p750", tipo: "pontos", valor: 750, rotulo: "750", cor: "#db2777", texto: "#ffffff" }
 ];
 
-// Converte qualquer caractere PT (Á, Ã, Ç, etc.) para a letra base A-Z ou "" se pontuação/espaço
-export function letraBase(ch) {
+function letraBase(ch) {
   const base = String(ch || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -39,18 +39,15 @@ export function letraBase(ch) {
   return /^[A-Z]$/.test(base) ? base : "";
 }
 
-// Divide frase em até 4 linhas de 14 colunas sem partir palavras
-export function construirMatrizPainel(frase, maxCols = 14) {
+function construirMatrizPainel(frase, maxCols = 14) {
   const palavras = String(frase || "").trim().toUpperCase().split(/\s+/);
   const linhasTexto = [];
   let atual = "";
 
   for (const p of palavras) {
-    if (!atual) {
-      atual = p;
-    } else if (atual.length + 1 + p.length <= maxCols) {
-      atual += " " + p;
-    } else {
+    if (!atual) atual = p;
+    else if (atual.length + 1 + p.length <= maxCols) atual += " " + p;
+    else {
       linhasTexto.push(atual);
       atual = p;
     }
@@ -64,21 +61,15 @@ export function construirMatrizPainel(frase, maxCols = 14) {
       const idx = c - padEsq;
       const ch = idx >= 0 && idx < linha.length ? linha[idx] : " ";
       const base = letraBase(ch);
-      if (ch === " ") {
-        celulas.push({ tipo: "vazio", ch: "", base: "", revelada: true });
-      } else if (!base) {
-        // Pontuação (-, !, ?, ...) começa visível
-        celulas.push({ tipo: "simbolo", ch, base: "", revelada: true });
-      } else {
-        celulas.push({ tipo: "letra", ch, base, revelada: false });
-      }
+      if (ch === " ") celulas.push({ tipo: "vazio", ch: "", base: "", revelada: true });
+      else if (!base) celulas.push({ tipo: "simbolo", ch, base: "", revelada: true });
+      else celulas.push({ tipo: "letra", ch, base, revelada: false });
     }
     return celulas;
   });
 }
 
-// Gera versão pública segura para o Firebase (esconde todas as letras não reveladas)
-export function serializarGrelhaPublica(matriz, destacadas = []) {
+function serializarGrelhaPublica(matriz, destacadas = []) {
   const destSet = new Set(destacadas);
   return matriz.map((linha, r) =>
     linha.map((cel, c) => {
@@ -92,7 +83,7 @@ export function serializarGrelhaPublica(matriz, destacadas = []) {
   );
 }
 
-export function contarRestantes(matriz) {
+function contarRestantes(matriz) {
   let consoantes = 0;
   let vogais = 0;
   for (const linha of matriz) {
@@ -106,7 +97,7 @@ export function contarRestantes(matriz) {
   return { consoantes, vogais, total: consoantes + vogais };
 }
 
-export function obterTextoMascarado(matriz) {
+function obterTextoMascarado(matriz) {
   return matriz
     .map((linha) =>
       linha
@@ -124,7 +115,7 @@ export function obterTextoMascarado(matriz) {
 }
 
 // ==========================================================================
-// MOTOR VISUAL DA RODA EM CANVAS HiDPI (Abrandamento gradual + Ponteiro vivo)
+// MOTOR VISUAL DA RODA EM CANVAS HiDPI
 // ==========================================================================
 let animacaoRodaAtiva = { id: 0, giroId: "" };
 let ultimoAnguloPorTipo = { jogadores: 0, premios: 0 };
@@ -164,7 +155,6 @@ function desenharRodaCanvas(canvas, fatias, anguloRad, indiceDestaque = -1) {
   const n = fatias.length;
   const passo = (Math.PI * 2) / n;
 
-  // Anel exterior da roda
   ctx.beginPath();
   ctx.arc(cx, cy, raio + 8, 0, Math.PI * 2);
   ctx.fillStyle = "#0f172a";
@@ -196,7 +186,6 @@ function desenharRodaCanvas(canvas, fatias, anguloRad, indiceDestaque = -1) {
       ctx.stroke();
     }
 
-    // Texto radial nítido
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(ini + passo / 2);
@@ -208,7 +197,6 @@ function desenharRodaCanvas(canvas, fatias, anguloRad, indiceDestaque = -1) {
     ctx.fillText(f.rotulo, raio - 14, 0);
     ctx.restore();
 
-    // Pino metálico no rebordo de cada fatia
     const px = cx + Math.cos(ini) * (raio + 2);
     const py = cy + Math.sin(ini) * (raio + 2);
     ctx.beginPath();
@@ -217,7 +205,6 @@ function desenharRodaCanvas(canvas, fatias, anguloRad, indiceDestaque = -1) {
     ctx.fill();
   }
 
-  // Centro do cubo da roda
   ctx.beginPath();
   ctx.arc(cx, cy, 26, 0, Math.PI * 2);
   ctx.fillStyle = "#0f172a";
@@ -245,13 +232,11 @@ function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, resultado
   cancelAnimationFrame(animacaoRodaAtiva.id);
   animacaoRodaAtiva.giroId = giro.id;
 
-  // Continuidade real: parte exatamente do ângulo onde a roda parou anteriormente
   const angInicial = ultimoAnguloPorTipo[tipo] || 0;
   const centroFatia = giro.indiceAlvo * passo + passo / 2;
   const alvoNormalizado = normalizarAngulo(-Math.PI / 2 - centroFatia + (giro.desvio || 0) * passo * 0.28);
   const deltaPositivo = normalizarAngulo(alvoNormalizado - normalizarAngulo(angInicial));
 
-  // Mais voltas (6 a 10) para desaceleração longa e cheia de emoção
   const forca = Math.max(0.35, Math.min(1, giro.forca || 0.7));
   const voltas = Math.round(6 + forca * 4);
   const angFinal = angInicial + voltas * Math.PI * 2 + deltaPositivo;
@@ -271,7 +256,6 @@ function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, resultado
     resultadoEl.classList.remove("is-visivel");
   }
 
-  // Desenho imediato no frame 0 para nunca piscar em branco
   desenharRodaCanvas(canvas, fatias, angInicial, -1);
 
   const duracaoMs = giro.duracaoMs || 6000;
@@ -281,7 +265,6 @@ function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, resultado
   const step = (agora) => {
     if (animacaoRodaAtiva.giroId !== giro.id) return;
     const t = Math.min(1, (agora - inicio) / duracaoMs);
-    // Desaceleração física realista (expoente 2.6): abranda gradualmente e percorre as últimas fatias pino a pino até parar
     const ease = 1 - Math.pow(1 - t, 2.6);
     const angAtual = angInicial + (angFinal - angInicial) * ease;
 
@@ -314,11 +297,20 @@ function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, resultado
 }
 
 // ==========================================================================
-// MÓDULO EXPORTADO (Interface Padrão + Fluxo Turnos Roda da Família)
+// MÓDULO EXPORTADO (Fluxo TV + Render TV + Render Mobile + Prémios)
 // ==========================================================================
 export const JOGO_RODA_SORTE = {
   id: "roda_sorte",
   nome: "Roda da Família",
+  gerenciaProprioFluxoTV: true,
+
+  obterTotalRondas(config) {
+    return Math.min(config.totalRondas, 4);
+  },
+
+  obterEtiquetaFinal(estadoLocalTV) {
+    return estadoLocalTV.eRelampago ? "Painel Relâmpago" : "Ronda final (2×)";
+  },
 
   escolherPainel(usadasSet) {
     let pool = PAINEIS_RODA_SORTE.filter((p) => !usadasSet.has(p.id));
@@ -328,20 +320,26 @@ export const JOGO_RODA_SORTE = {
     return escolhido;
   },
 
-  prepararRonda({ numero, totalRondas, usadasSet, config, jogadoresLista, ordemExistente, proximoInicialUid }) {
+  prepararRonda({ numero, totalRondas, usadasSet, config, jogadoresLista, sessaoJogo }) {
     const painel = this.escolherPainel(usadasSet);
     const matriz = construirMatrizPainel(painel.frase, 14);
     const eFinal = numero === totalRondas;
     const eRelampago = eFinal && totalRondas >= 2;
 
     const ativos = (jogadoresLista || []).filter((j) => j.conectado !== false);
-    const ordem = ordemExistente && ordemExistente.length
+    const ordemExistente = sessaoJogo.ordemRodaSorte || [];
+    const ordem = ordemExistente.length
       ? ordemExistente.filter((u) => ativos.some((j) => j.uid === u))
       : ativos.map((j) => j.uid);
 
-    // Acrescentar eventuais reconectados que não estavam na ordem
     for (const j of ativos) {
       if (!ordem.includes(j.uid)) ordem.push(j.uid);
+    }
+
+    let proximoInicialUid = "";
+    if (ordem.length && sessaoJogo.ultimoVencedorRodaUid) {
+      const idxPrev = ordem.indexOf(sessaoJogo.ultimoVencedorRodaUid);
+      if (idxPrev !== -1) proximoInicialUid = ordem[(idxPrev + 1) % ordem.length];
     }
 
     const saldosRonda = {};
@@ -361,6 +359,8 @@ export const JOGO_RODA_SORTE = {
     const tempoLetra = config.modoFamilia ? 22 : 15;
     const tempoResolver = config.modoFamilia ? 30 : 20;
 
+    sessaoJogo.ordemRodaSorte = [...ordem];
+
     return {
       estadoLocalTV: {
         painel,
@@ -379,7 +379,8 @@ export const JOGO_RODA_SORTE = {
         fatiaAtual: null,
         ultimoSeqPorUid: {},
         bloqueadosRelampago: {},
-        vencedorUid: ""
+        aProcessarComando: false,
+        versao: 1
       },
       rondaFirebase: {
         numero,
@@ -390,6 +391,7 @@ export const JOGO_RODA_SORTE = {
         duracaoSeg: precisaSorteio ? 6 : 3,
         perguntaId: painel.id,
         dadosPublicos: {
+          versao: 1,
           tema: painel.tema,
           eRelampago,
           grelha: serializarGrelhaPublica(matriz),
@@ -425,7 +427,584 @@ export const JOGO_RODA_SORTE = {
   },
 
   // ========================================================================
-  // RENDERIZAÇÃO NA TV (Incremental — zero piscar nas letras já reveladas)
+  // ORQUESTRAÇÃO TV (Turnos, Swipe, Vogais, Painel Relâmpago + Lock H2)
+  // ========================================================================
+  iniciarRondaTV(ctx) {
+    resetarMotorRoda();
+    ctx.ocultarTimer();
+
+    if (ctx.rondaFirebase.fase === "SORTEIO") {
+      const pausaSorteioMs = Math.round(900 + Math.random() * 500);
+      ctx.timers.agendar(async () => {
+        const sala = ctx.obterSala();
+        if (sala?.meta?.estado !== "RONDA") return;
+        const inicioUid = ctx.rondaFirebase.dadosPublicos.jogadorAtualUid;
+        const nomeIni = sala?.jogadores?.[inicioUid]?.nome || "Jogador";
+        ctx.audio.tocar("verdade");
+        ctx.toze.falarEvento("rs_sorteio", { nome: nomeIni });
+        await this.sincronizarPublico(ctx, "SORTEIO", {
+          avisoPainel: `${nomeIni} começa a rodar!`
+        });
+        ctx.timers.agendar(() => this.iniciarTurno(ctx), 1800);
+      }, 5200 + pausaSorteioMs);
+    } else if (ctx.rondaFirebase.fase === "RELAMPAGO_INTRO") {
+      ctx.toze.falarEvento("rs_relampago");
+      ctx.timers.agendar(() => this.iniciarPainelRelampago(ctx), 3000);
+    } else {
+      ctx.timers.agendar(() => this.iniciarTurno(ctx), 2600);
+    }
+  },
+
+  aoAtualizarTV(ctx, sala) {
+    const pub = sala.ronda?.dadosPublicos || {};
+    const chaveRS = `${sala.ronda.numero}|${sala.ronda.fase}|${pub.versao || 0}`;
+    ctx.renderSeMudou(chaveRS, () => this.renderTV(ctx.palcoJogo, sala));
+    this.processarComandos(ctx, sala);
+  },
+
+  async sincronizarPublico(ctx, fase, extras = {}, duracaoSeg = 0) {
+    const st = ctx.estadoLocal;
+    st.versao = (st.versao || 1) + 1;
+    const rest = contarRestantes(st.matriz);
+    const jogadorAtualUid = st.ordem[st.indiceTurno] || st.ordem[0] || "";
+
+    await ctx.atualizarRonda({
+      fase,
+      duracaoSeg,
+      terminaEm: duracaoSeg > 0 ? Date.now() + duracaoSeg * 1000 : 0,
+      dadosPublicos: {
+        ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+        versao: st.versao,
+        tema: st.painel.tema,
+        eRelampago: st.eRelampago,
+        grelha: serializarGrelhaPublica(st.matriz, extras.destacadas || []),
+        textoMascarado: obterTextoMascarado(st.matriz),
+        letrasUsadas: [...st.letrasUsadas],
+        ordemTurnos: [...st.ordem],
+        jogadorAtualUid,
+        saldosRonda: { ...st.saldosRonda },
+        escudos: { ...st.escudos },
+        soFaltamVogais: rest.consoantes === 0 && rest.vogais > 0,
+        vogaisRestantes: rest.vogais,
+        bloqueadosRelampago: { ...st.bloqueadosRelampago },
+        ...extras
+      }
+    });
+  },
+
+  async iniciarTurno(ctx, avisoCustom = "") {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const sala = ctx.obterSala();
+    if (!st || sala?.meta?.estado !== "RONDA") return;
+
+    const jogadores = sala.jogadores || {};
+    for (let tries = 0; tries < st.ordem.length; tries++) {
+      const uid = st.ordem[st.indiceTurno];
+      if (jogadores[uid] && jogadores[uid].conectado !== false) break;
+      st.indiceTurno = (st.indiceTurno + 1) % st.ordem.length;
+    }
+
+    const uidAtivo = st.ordem[st.indiceTurno];
+    const nomeAtivo = jogadores[uidAtivo]?.nome || "Jogador";
+    const rest = contarRestantes(st.matriz);
+
+    if (rest.consoantes === 0 && !st.avisouSoVogais) {
+      st.avisouSoVogais = true;
+      ctx.toze.falarEvento("rs_so_faltam_vogais");
+    }
+
+    const seg = st.tempoDecisao;
+    ctx.mostrarTimer();
+    await this.sincronizarPublico(ctx, "DECISAO", {
+      valorAtual: null,
+      giro: null,
+      avisoPainel: avisoCustom || `Vez de ${nomeAtivo} — roda, compra vogal ou resolve!`
+    }, seg);
+
+    ctx.iniciarTemporizadorFase(seg * 1000, () => {
+      this.passarTurno(ctx, `Tempo esgotado para ${nomeAtivo}! Passa a vez.`);
+    });
+  },
+
+  async passarTurno(ctx, mensagem = "") {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    if (!st) return;
+    st.indiceTurno = (st.indiceTurno + 1) % st.ordem.length;
+    await this.iniciarTurno(ctx, mensagem);
+  },
+
+  async processarComandos(ctx, sala) {
+    const st = ctx.estadoLocal;
+    const ronda = sala.ronda;
+    if (!st || !ronda || sala.meta.pausado || st.aProcessarComando) return;
+
+    const respostas = ronda.respostas || {};
+    const fase = ronda.fase;
+
+    // Lock síncrono anti-reentrada (H2)
+    const executarComLock = async (fn) => {
+      st.aProcessarComando = true;
+      try {
+        await fn();
+      } finally {
+        st.aProcessarComando = false;
+      }
+    };
+
+    if (fase === "RELAMPAGO_ABRIR") {
+      for (const [uid, cmd] of Object.entries(respostas)) {
+        const prevSeq = st.ultimoSeqPorUid[uid] || 0;
+        if (!cmd || (cmd.seq || 0) <= prevSeq) continue;
+        st.ultimoSeqPorUid[uid] = cmd.seq;
+
+        if (cmd.acao === "BUZZER") {
+          const bloqAte = st.bloqueadosRelampago[uid] || 0;
+          if (bloqAte > Date.now()) continue;
+          await executarComLock(() => this.ativarResponderRelampago(ctx, uid));
+          return;
+        }
+      }
+      return;
+    }
+
+    if (fase === "RELAMPAGO_RESPONDER") {
+      const respUid = ronda.dadosPublicos?.relampagoResponderUid;
+      const cmd = respostas[respUid];
+      if (!cmd) return;
+      const prevSeq = st.ultimoSeqPorUid[respUid] || 0;
+      if ((cmd.seq || 0) <= prevSeq) return;
+      st.ultimoSeqPorUid[respUid] = cmd.seq;
+
+      if (cmd.acao === "RESOLVER") {
+        await executarComLock(() => this.validarSolucaoRelampago(ctx, respUid, cmd.texto));
+      }
+      return;
+    }
+
+    const uidAtivo = st.ordem[st.indiceTurno];
+    const cmd = respostas[uidAtivo];
+    if (!cmd) return;
+    const prevSeq = st.ultimoSeqPorUid[uidAtivo] || 0;
+    if ((cmd.seq || 0) <= prevSeq) return;
+    st.ultimoSeqPorUid[uidAtivo] = cmd.seq;
+
+    if (fase === "DECISAO") {
+      if (cmd.acao === "GIRAR") {
+        await executarComLock(() => this.executarGiro(ctx, uidAtivo, Number(cmd.forca) || 0.7));
+      } else if (cmd.acao === "PEDIR_VOGAL") {
+        if ((st.saldosRonda[uidAtivo] || 0) >= 250 && contarRestantes(st.matriz).vogais > 0) {
+          await executarComLock(async () => {
+            st.saldosRonda[uidAtivo] -= 250;
+            if (ctx.statsSessao[uidAtivo]) ctx.statsSessao[uidAtivo].vogaisCompradas += 1;
+            ctx.audio.tocar("clique");
+            await this.pedirLetra(ctx, uidAtivo, true);
+          });
+        }
+      } else if (cmd.acao === "PEDIR_RESOLVER") {
+        await executarComLock(async () => {
+          ctx.audio.tocar("clique");
+          await this.pedirResolver(ctx, uidAtivo);
+        });
+      }
+    } else if (fase === "CONSOANTE" && cmd.acao === "CONSOANTE") {
+      await executarComLock(() => this.revelarLetra(ctx, uidAtivo, String(cmd.letra || "").toUpperCase(), false));
+    } else if (fase === "VOGAL" && cmd.acao === "VOGAL") {
+      await executarComLock(() => this.revelarLetra(ctx, uidAtivo, String(cmd.letra || "").toUpperCase(), true));
+    } else if (fase === "RESOLVER" && cmd.acao === "RESOLVER") {
+      await executarComLock(() => this.validarSolucaoNormal(ctx, uidAtivo, cmd.texto));
+    }
+  },
+
+  async executarGiro(ctx, uid, forca) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
+
+    const idxFatia = Math.floor(Math.random() * FATIAS_PREMIOS.length);
+    const fatia = FATIAS_PREMIOS[idxFatia];
+    st.fatiaAtual = fatia;
+
+    const forcaNorm = Math.max(0.35, Math.min(1, forca));
+    const duracaoMs = Math.round(5200 + forcaNorm * 2200);
+    const pausaDramaticaMs = Math.round(900 + Math.random() * 500);
+    ctx.ocultarTimer();
+
+    await this.sincronizarPublico(ctx, "GIRAR", {
+      avisoPainel: `${nome} lançou a roda!`,
+      giro: {
+        id: `giro_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        tipo: "premios",
+        indiceAlvo: idxFatia,
+        forca: forcaNorm,
+        desvio: (Math.random() - 0.5),
+        duracaoMs
+      }
+    });
+
+    ctx.timers.agendar(async () => {
+      if (ctx.obterSala()?.meta?.estado !== "RONDA") return;
+
+      if (fatia.tipo === "bancarrota") {
+        if ((st.escudos[uid] || 0) > 0) {
+          st.escudos[uid] -= 1;
+          ctx.audio.tocar("revelar");
+          ctx.toze.falarEvento("rs_escudo_salvou", { nome });
+          await this.iniciarTurno(ctx, `🛡️ O escudo salvou ${nome} da Bancarrota! Joga outra vez.`);
+          return;
+        }
+        st.saldosRonda[uid] = 0;
+        if (ctx.statsSessao[uid]) ctx.statsSessao[uid].bancarrotas += 1;
+        ctx.audio.tocar("bancarrota");
+        ctx.toze.falarEvento("rs_bancarrota", { nome });
+        const ok = await ctx.esperar(1600);
+        if (ok) this.passarTurno(ctx, `💀 Bancarrota para ${nome}!`);
+        return;
+      }
+
+      if (fatia.tipo === "perde") {
+        if ((st.escudos[uid] || 0) > 0) {
+          st.escudos[uid] -= 1;
+          ctx.audio.tocar("revelar");
+          ctx.toze.falarEvento("rs_escudo_salvou", { nome });
+          await this.iniciarTurno(ctx, `🛡️ O escudo anulou o Perde a Vez de ${nome}!`);
+          return;
+        }
+        ctx.audio.tocar("erro");
+        ctx.toze.falarEvento("rs_perde_vez", { nome });
+        const ok = await ctx.esperar(1500);
+        if (ok) this.passarTurno(ctx, `${nome} perdeu a vez!`);
+        return;
+      }
+
+      if (fatia.tipo === "escudo") {
+        st.escudos[uid] = (st.escudos[uid] || 0) + 1;
+      }
+
+      ctx.audio.tocar("pronto");
+      await this.pedirLetra(ctx, uid, false);
+    }, duracaoMs + pausaDramaticaMs);
+  },
+
+  async pedirLetra(ctx, uid, eVogal) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
+    const fatia = st.fatiaAtual;
+    const seg = st.tempoLetra;
+
+    let valorTxt = "";
+    if (!eVogal && fatia) {
+      if (fatia.tipo === "dobro") valorTxt = "2× Dobro do saldo";
+      else if (fatia.tipo === "escudo") valorTxt = "🛡️ Escudo + 200 pts/letra";
+      else valorTxt = `${fatia.valor} pts por letra`;
+    }
+
+    ctx.mostrarTimer();
+    await this.sincronizarPublico(ctx, eVogal ? "VOGAL" : "CONSOANTE", {
+      giro: null,
+      valorAtual: valorTxt,
+      avisoPainel: eVogal
+        ? `${nome} comprou uma vogal!`
+        : `${nome} tirou ${valorTxt} — escolhe uma consoante!`
+    }, seg);
+
+    ctx.iniciarTemporizadorFase(seg * 1000, () => {
+      this.passarTurno(ctx, `${nome} não escolheu letra a tempo!`);
+    });
+  },
+
+  async revelarLetra(ctx, uid, letra, eVogal) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
+
+    if (!letra || st.letrasUsadas.includes(letra)) {
+      await this.iniciarTurno(ctx);
+      return;
+    }
+    st.letrasUsadas.push(letra);
+
+    const posicoes = [];
+    st.matriz.forEach((linha, r) => {
+      linha.forEach((cel, c) => {
+        if (cel.tipo === "letra" && !cel.revelada && cel.base === letra) {
+          posicoes.push({ r, c, chave: `${r}_${c}` });
+        }
+      });
+    });
+
+    ctx.ocultarTimer();
+
+    if (!posicoes.length) {
+      ctx.audio.tocar("erro");
+      ctx.toze.falarEvento("rs_letra_falhou", { nome, letra });
+      await this.sincronizarPublico(ctx, "REVELAR_LETRA", {
+        avisoPainel: `Não há nenhuma letra "${letra}" no painel!`
+      });
+      const ok = await ctx.esperar(1800);
+      if (ok) this.passarTurno(ctx);
+      return;
+    }
+
+    const destacadas = [];
+    for (let i = 0; i < posicoes.length; i++) {
+      const p = posicoes[i];
+      st.matriz[p.r][p.c].revelada = true;
+      destacadas.push(p.chave);
+      ctx.audio.tocar("letra", i);
+      await this.sincronizarPublico(ctx, "REVELAR_LETRA", {
+        destacadas,
+        avisoPainel: `${posicoes.length} ${posicoes.length === 1 ? "letra" : "letras"} "${letra}"!`
+      });
+      const ok = await ctx.esperar(280);
+      if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    }
+
+    let ganho = 0;
+    if (!eVogal && st.fatiaAtual) {
+      if (st.fatiaAtual.tipo === "dobro") {
+        const atual = st.saldosRonda[uid] || 0;
+        ganho = atual > 0 ? atual : 300;
+      } else {
+        ganho = (st.fatiaAtual.valor || 200) * posicoes.length;
+      }
+      st.saldosRonda[uid] = (st.saldosRonda[uid] || 0) + ganho;
+    }
+
+    if (posicoes.length >= 3 && !eVogal) {
+      ctx.toze.falarEvento("rs_letra_multipla", { nome, letra, quantidade: posicoes.length, pontos: ganho });
+    }
+
+    await this.sincronizarPublico(ctx, "REVELAR_LETRA", {
+      destacadas: [],
+      avisoPainel: eVogal
+        ? `Vogal "${letra}" revelada! ${nome} continua a jogar.`
+        : `${nome} ganhou +${ganho} pts e mantém a vez!`
+    });
+
+    const ok = await ctx.esperar(1100);
+    if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    if (contarRestantes(st.matriz).total === 0) {
+      await this.resolverPainel(ctx, uid, false);
+    } else {
+      await this.iniciarTurno(ctx);
+    }
+  },
+
+  async pedirResolver(ctx, uid) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
+    const seg = st.tempoResolver;
+
+    ctx.mostrarTimer();
+    await this.sincronizarPublico(ctx, "RESOLVER", {
+      giro: null,
+      valorAtual: null,
+      avisoPainel: `${nome} está a tentar resolver o painel!`
+    }, seg);
+
+    ctx.iniciarTemporizadorFase(seg * 1000, () => {
+      this.passarTurno(ctx, `${nome} não enviou a solução a tempo!`);
+    });
+  },
+
+  async validarSolucaoNormal(ctx, uid, texto) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
+
+    if (normalizarTexto(texto) === st.solucaoNorm) {
+      await this.resolverPainel(ctx, uid, false);
+    } else {
+      ctx.audio.tocar("erro");
+      ctx.toze.falarEvento("rs_falhou_resolver", { nome });
+      await this.sincronizarPublico(ctx, "REVELAR_LETRA", {
+        avisoPainel: `Não era "${String(texto || "").trim().toUpperCase()}"! Passa a vez.`
+      });
+      const ok = await ctx.esperar(2000);
+      if (ok) this.passarTurno(ctx);
+    }
+  },
+
+  async iniciarPainelRelampago(ctx) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    if (!st || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+
+    ctx.ocultarTimer();
+    await this.sincronizarPublico(ctx, "RELAMPAGO_ABRIR", {
+      relampagoResponderUid: "",
+      avisoPainel: "⚡ A abrir letras! Carrega no botão mal saibas a frase!"
+    });
+
+    const revelarProxima = async () => {
+      const sala = ctx.obterSala();
+      if (sala?.meta?.estado !== "RONDA" || sala?.ronda?.fase !== "RELAMPAGO_ABRIR") return;
+
+      const fechadas = [];
+      st.matriz.forEach((linha, r) => {
+        linha.forEach((cel, c) => {
+          if (cel.tipo === "letra" && !cel.revelada) fechadas.push({ r, c, chave: `${r}_${c}` });
+        });
+      });
+
+      if (!fechadas.length) {
+        await this.finalizarRelampagoSemVencedor(ctx);
+        return;
+      }
+
+      const pick = fechadas[Math.floor(Math.random() * fechadas.length)];
+      st.matriz[pick.r][pick.c].revelada = true;
+      ctx.audio.tocar("letra", 2);
+
+      await this.sincronizarPublico(ctx, "RELAMPAGO_ABRIR", {
+        destacadas: [pick.chave],
+        relampagoResponderUid: "",
+        avisoPainel: "⚡ Quem sabe a resposta? Carrega no botão!"
+      });
+
+      if (fechadas.length <= 1) {
+        ctx.timers.agendar(() => this.finalizarRelampagoSemVencedor(ctx), 2500);
+      } else {
+        ctx.timers.agendar(revelarProxima, 1400);
+      }
+    };
+
+    ctx.timers.agendar(revelarProxima, 800);
+  },
+
+  async ativarResponderRelampago(ctx, uid) {
+    ctx.timers.limparTudo();
+    const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
+    ctx.audio.tocar("buzzer");
+
+    ctx.mostrarTimer();
+    await this.sincronizarPublico(ctx, "RELAMPAGO_RESPONDER", {
+      relampagoResponderUid: uid,
+      avisoPainel: `⚡ ${nome} carregou no botão! Tem 12 segundos para resolver!`
+    }, 12);
+
+    ctx.iniciarTemporizadorFase(12000, async () => {
+      ctx.estadoLocal.bloqueadosRelampago[uid] = Date.now() + 5000;
+      ctx.audio.tocar("erro");
+      ctx.toze.falarEvento("rs_falhou_resolver", { nome });
+      await this.iniciarPainelRelampago(ctx);
+    });
+  },
+
+  async validarSolucaoRelampago(ctx, uid, texto) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
+
+    if (normalizarTexto(texto) === st.solucaoNorm) {
+      await this.resolverPainel(ctx, uid, true);
+    } else {
+      st.bloqueadosRelampago[uid] = Date.now() + 5000;
+      ctx.audio.tocar("erro");
+      ctx.toze.falarEvento("rs_falhou_resolver", { nome });
+      await this.sincronizarPublico(ctx, "RELAMPAGO_ABRIR", {
+        relampagoResponderUid: "",
+        avisoPainel: `${nome} falhou (bloqueado 5s)! O painel continua a abrir!`
+      });
+      ctx.timers.agendar(() => this.iniciarPainelRelampago(ctx), 1500);
+    }
+  },
+
+  async finalizarRelampagoSemVencedor(ctx) {
+    ctx.timers.limparTudo();
+    ctx.ocultarTimer();
+    ctx.audio.tocar("erro");
+    await this.sincronizarPublico(ctx, "PAINEL_RESOLVIDO", {
+      avisoPainel: "Ninguém resolveu o Painel Relâmpago a tempo!"
+    });
+    const ok = await ctx.esperar(3200);
+    if (ok) ctx.mostrarTabelaIntermedia();
+  },
+
+  async resolverPainel(ctx, vencedorUid, eRelampago) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const jogadores = ctx.obterSala()?.jogadores || {};
+    const nomeVenc = jogadores[vencedorUid]?.nome || "Jogador";
+
+    st.matriz.forEach((linha) => {
+      linha.forEach((cel) => {
+        if (cel.tipo === "letra") cel.revelada = true;
+      });
+    });
+
+    ctx.sessaoJogo.ultimoVencedorRodaUid = vencedorUid;
+    if (ctx.statsSessao[vencedorUid]) ctx.statsSessao[vencedorUid].paineisResolvidos += 1;
+
+    const bonus = eRelampago ? 1500 : (st.eFinal ? 2000 : 1000);
+    const pontosGanhos = {};
+    const resumos = {};
+
+    for (const uid of Object.keys(jogadores)) {
+      const prov = st.saldosRonda[uid] || 0;
+      if (uid === vencedorUid) {
+        const total = prov + bonus;
+        pontosGanhos[uid] = total;
+        resumos[uid] = `Resolveste o painel! +${total} pts (inclui +${bonus} de bónus)`;
+      } else {
+        const guardado = Math.round(prov * 0.5);
+        pontosGanhos[uid] = guardado;
+        resumos[uid] = guardado > 0
+          ? `${nomeVenc} resolveu o painel, mas guardaste +${guardado} pts!`
+          : `${nomeVenc} resolveu o painel!`;
+      }
+    }
+
+    await ctx.aplicarPontosRonda({ pontosGanhos, resumos, estatisticasDelta: {} });
+    ctx.ocultarTimer();
+
+    ctx.audio.tocar("verdade");
+    ctx.fx.lancarConfetis(70);
+    ctx.toze.falarEvento("rs_resolveu", { nome: nomeVenc });
+
+    await this.sincronizarPublico(ctx, "PAINEL_RESOLVIDO", {
+      relampagoResponderUid: "",
+      avisoPainel: `🎉 ${nomeVenc} resolveu o painel (+${pontosGanhos[vencedorUid]} pts)!`
+    });
+
+    const ok = await ctx.esperar(4200);
+    if (ok && ctx.obterSala()?.meta?.estado === "RONDA") {
+      ctx.mostrarTabelaIntermedia();
+    }
+  },
+
+  calcularPremios(ordenados, statsSessao, melhorPor) {
+    const rei = melhorPor("paineisResolvidos");
+    const vogais = melhorPor("vogaisCompradas");
+    const banca = melhorPor("bancarrotas");
+    return [
+      {
+        titulo: "🏆 Rei do Painel",
+        avatar: rei.avatar,
+        nome: rei.nome,
+        detalhe: `Resolveu ${statsSessao[rei.uid]?.paineisResolvidos || 0} painéis`
+      },
+      {
+        titulo: "🔤 Mestre das Vogais",
+        avatar: vogais.avatar,
+        nome: vogais.nome,
+        detalhe: `Comprou ${statsSessao[vogais.uid]?.vogaisCompradas || 0} vogais`
+      },
+      {
+        titulo: "💀 Íman da Bancarrota",
+        avatar: banca.avatar,
+        nome: banca.nome,
+        detalhe: `Caiu na bancarrota ${statsSessao[banca.uid]?.bancarrotas || 0} vezes`
+      }
+    ];
+  },
+
+  // ========================================================================
+  // RENDERIZAÇÃO NA TV
   // ========================================================================
   renderTV(container, sala) {
     const ronda = sala.ronda;
@@ -433,13 +1012,12 @@ export const JOGO_RODA_SORTE = {
     const pub = ronda.dadosPublicos || {};
     const jogadores = sala.jogadores || {};
 
-    // Fase de Sorteio Inicial (Roda dos Jogadores)
     if (ronda.fase === "SORTEIO") {
       const ordem = pub.ordemTurnos || [];
       const fatiasJog = ordem.map((uid, i) => {
         const j = jogadores[uid] || { nome: "?", avatar: "🙂", cor: "#ff4d6d" };
         return {
-          rotulo: `${j.avatar} ${j.nome.slice(0, 10)}`,
+          rotulo: `${j.avatar} ${String(j.nome || "?").slice(0, 10)}`,
           cor: j.cor || FATIAS_PREMIOS[i % FATIAS_PREMIOS.length].cor,
           texto: "#ffffff"
         };
@@ -469,7 +1047,6 @@ export const JOGO_RODA_SORTE = {
       return;
     }
 
-    // Fases de Painel + Roda dos Prémios + Relâmpago
     const eGirar = ronda.fase === "GIRAR";
     let palco = container.querySelector(".rs-jogo-palco");
 
@@ -480,15 +1057,10 @@ export const JOGO_RODA_SORTE = {
             <span class="rs-tema-badge" id="rs-tema-texto"></span>
             <span class="rs-valor-jogo is-oculto" id="rs-valor-jogo"></span>
           </div>
-
           <div class="rs-quadro" id="rs-quadro"></div>
-
           <div class="rs-letras-usadas" id="rs-letras-usadas"></div>
-
           <p class="rs-aviso-centro" id="rs-aviso-centro"></p>
-
           <div class="rs-jogadores-rodape" id="rs-jogadores-rodape"></div>
-
           <div class="rs-roda-overlay" id="rs-roda-overlay">
             <div class="rs-roda-modal">
               <p class="rs-roda-subtitulo" id="rs-roda-subtitulo"></p>
@@ -504,7 +1076,6 @@ export const JOGO_RODA_SORTE = {
       palco = container.querySelector(".rs-jogo-palco");
     }
 
-    // Atualizar tema e valor em jogo
     const temaEl = palco.querySelector("#rs-tema-texto");
     if (temaEl) temaEl.textContent = pub.eRelampago ? `⚡ Painel Relâmpago · ${pub.tema}` : pub.tema;
 
@@ -518,7 +1089,6 @@ export const JOGO_RODA_SORTE = {
       }
     }
 
-    // Atualizar grelha de 4×14 quadrados incrementalmente (sem resetar flips anteriores)
     const quadroEl = palco.querySelector("#rs-quadro");
     const grelha = pub.grelha || [];
     if (quadroEl) {
@@ -542,10 +1112,9 @@ export const JOGO_RODA_SORTE = {
         grelha.forEach((linha, r) => {
           linha.forEach((cel, c) => {
             if (cel.t !== "l") return;
-            const node = quadroEl.querySelector(`[data-pos="${r}_${c}"]`);
+            const node = quadroEl.querySelector(`[data-pos="${cssEscape(`${r}_${c}`)}"]`);
             if (!node) return;
-            const jaEstava = node.classList.contains("is-revelada");
-            if (cel.r && !jaEstava) {
+            if (cel.r && !node.classList.contains("is-revelada")) {
               node.textContent = cel.c;
               node.classList.add("is-revelada", "is-flip-nova");
             }
@@ -555,7 +1124,6 @@ export const JOGO_RODA_SORTE = {
       }
     }
 
-    // Letras já usadas
     const usadasEl = palco.querySelector("#rs-letras-usadas");
     if (usadasEl) {
       const usadas = pub.letrasUsadas || [];
@@ -564,11 +1132,9 @@ export const JOGO_RODA_SORTE = {
         : "";
     }
 
-    // Aviso de contexto
     const avisoEl = palco.querySelector("#rs-aviso-centro");
     if (avisoEl) avisoEl.textContent = pub.avisoPainel || "";
 
-    // Rodapé de jogadores com saldo provisório, turno atual e escudo
     const rodapeEl = palco.querySelector("#rs-jogadores-rodape");
     if (rodapeEl) {
       const ordem = pub.ordemTurnos || [];
@@ -583,7 +1149,7 @@ export const JOGO_RODA_SORTE = {
           const escudo = (escudos[uid] || 0) > 0;
           return `
             <div class="rs-jog-card ${ativo || respondendoRel ? "is-turno" : ""}">
-              <span class="rs-jog-avatar">${j.avatar}</span>
+              <span class="rs-jog-avatar">${escaparHtml(j.avatar)}</span>
               <div class="rs-jog-dados">
                 <span class="rs-jog-nome">${escaparHtml(j.nome)}${escudo ? " 🛡️" : ""}</span>
                 <span class="rs-jog-saldo mono-tabular">${saldos[uid] || 0} pts</span>
@@ -594,7 +1160,6 @@ export const JOGO_RODA_SORTE = {
         .join("");
     }
 
-    // Overlay da Roda dos Prémios (cobre toda a tela da ronda sem cortes)
     const overlay = palco.querySelector("#rs-roda-overlay");
     if (overlay) {
       overlay.classList.toggle("is-visivel", eGirar);
@@ -604,7 +1169,6 @@ export const JOGO_RODA_SORTE = {
         const canvas = overlay.querySelector("#rs-canvas-premios");
         const ponteiroEl = overlay.querySelector("#rs-ponteiro-premios");
         const resultadoEl = overlay.querySelector("#rs-roda-resultado");
-        // Força layout antes de medir o canvas e arrancar a animação
         void overlay.offsetWidth;
         animarRodaParaAlvo(canvas, FATIAS_PREMIOS, pub.giro, { ponteiroEl, resultadoEl });
       } else if (!eGirar && animacaoRodaAtiva.giroId && animacaoRodaAtiva.giroId.startsWith("giro_")) {
@@ -614,7 +1178,7 @@ export const JOGO_RODA_SORTE = {
   },
 
   // ========================================================================
-  // RENDERIZAÇÃO NO TELEMÓVEL (Swipe para força + Teclado + Painel Relâmpago)
+  // RENDERIZAÇÃO NO TELEMÓVEL
   // ========================================================================
   renderMobile(container, { sala, meuUid, aoEnviarResposta }) {
     const ronda = sala.ronda;
@@ -628,14 +1192,9 @@ export const JOGO_RODA_SORTE = {
     const enviarAcao = async (acao, dados = {}) => {
       const seqSala = sala.ronda?.respostas?.[meuUid]?.seq || 0;
       seqLocalMobile = Math.max(seqLocalMobile, seqSala) + 1;
-      await aoEnviarResposta({
-        acao,
-        seq: seqLocalMobile,
-        ...dados
-      });
+      await aoEnviarResposta({ acao, seq: seqLocalMobile, ...dados });
     };
 
-    // ---- PAINEL RELÂMPAGO (TODOS JOGAM AO MESMO TEMPO) ----
     if (ronda.fase === "RELAMPAGO_ABRIR") {
       const bloqueadoAte = (pub.bloqueadosRelampago || {})[meuUid] || 0;
       const estaBloqueado = bloqueadoAte > Date.now();
@@ -676,7 +1235,6 @@ export const JOGO_RODA_SORTE = {
       return;
     }
 
-    // ---- OUTRAS FASES: SE NÃO FOR A MINHA VEZ ----
     if (!minhaVez) {
       container.innerHTML = `
         <div class="m-pergunta-box">${escaparHtml(pub.tema || "")}</div>
@@ -688,7 +1246,6 @@ export const JOGO_RODA_SORTE = {
       return;
     }
 
-    // ---- MINHA VEZ: DECISÃO (SWIPE PARA RODAR / COMPRAR VOGAL / RESOLVER) ----
     if (ronda.fase === "DECISAO") {
       const podeVogal = meuSaldo >= 250 && (pub.vogaisRestantes || 0) > 0;
       const soVogais = Boolean(pub.soFaltamVogais);
@@ -755,7 +1312,7 @@ export const JOGO_RODA_SORTE = {
           const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
           const dt = Math.max(40, performance.now() - startT);
           if (dist >= 36) {
-            const vel = dist / dt; // px por ms
+            const vel = dist / dt;
             const forca = Math.max(0.35, Math.min(1, 0.35 + vel * 0.45));
             dispararGiro(forca);
           } else {
@@ -785,7 +1342,6 @@ export const JOGO_RODA_SORTE = {
       return;
     }
 
-    // ---- MINHA VEZ: A RODAR ----
     if (ronda.fase === "GIRAR") {
       container.innerHTML = `
         <div class="cartao m-cartao-espera">
@@ -796,7 +1352,6 @@ export const JOGO_RODA_SORTE = {
       return;
     }
 
-    // ---- MINHA VEZ: ESCOLHER CONSOANTE OU VOGAL ----
     if (ronda.fase === "CONSOANTE" || ronda.fase === "VOGAL") {
       const eVogal = ronda.fase === "VOGAL";
       const usadas = new Set(pub.letrasUsadas || []);
@@ -844,7 +1399,6 @@ export const JOGO_RODA_SORTE = {
       return;
     }
 
-    // ---- MINHA VEZ: RESOLVER PAINEL ----
     if (ronda.fase === "RESOLVER") {
       this.renderFormResolver(container, pub, enviarAcao, "Confirmar solução");
     }

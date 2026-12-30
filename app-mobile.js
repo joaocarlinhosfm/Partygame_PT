@@ -1,10 +1,10 @@
 // ==========================================================================
-// APP MOBILE — COMANDO DO JOGADOR (jogar.html)
+// APP MOBILE — COMANDO DO JOGADOR (v8: A11y, Limite Sala, Privado por UID)
 // ==========================================================================
 import {
   iniciarConexao,
   obterMeuUid,
-  salaExiste,
+  obterResumoEntradaSala,
   escutarSala,
   entrarNaSala,
   marcarDesconectado,
@@ -22,21 +22,23 @@ import {
   AVATARES,
   CORES_JOGADOR,
   REACOES_EMOJIS,
-  escaparHtml
+  CATALOGO_JOGOS
 } from "./motor-core.js";
 
 import { JOGO_QUEM_FAMILIA } from "./jogo-quem-familia.js";
 import { JOGO_MENTIRA_PEGADA } from "./jogo-mentira-pegada.js";
 import { JOGO_RODA_SORTE } from "./jogo-roda-sorte.js";
-import { JOGO_RABISCO_MALUCO } from "./jogo-rabisco-maluco.js";
+import { JOGO_RABISCO_MALUCO, limparTimerAutoDesenho } from "./jogo-rabisco-maluco.js";
 import { JOGO_RESPOSTA_TUGA } from "./jogo-resposta-tuga.js";
+import { JOGO_TRIVIA_TUGA } from "./jogo-trivia-tuga.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
   mentira_pegada: JOGO_MENTIRA_PEGADA,
   roda_sorte: JOGO_RODA_SORTE,
   rabisco_maluco: JOGO_RABISCO_MALUCO,
-  resposta_tuga: JOGO_RESPOSTA_TUGA
+  resposta_tuga: JOGO_RESPOSTA_TUGA,
+  trivia_tuga: JOGO_TRIVIA_TUGA
 };
 
 const dom = {
@@ -105,14 +107,19 @@ async function inicializarMobile() {
   montarBarrasReacoes();
   ligarEventosMobile();
 
-  await iniciarConexao();
+  try {
+    await iniciarConexao();
+  } catch (err) {
+    console.error("Falha ao inicializar ligação:", err);
+    dom.erroEntrar.textContent = "Sem ligação ao serviço. Verifica a tua rede.";
+    return;
+  }
 
   escutarConectividade((online) => {
     dom.bannerRede.classList.toggle("is-visivel", !online);
     dom.bannerTexto.textContent = online ? "Ligado!" : "Sem rede — a tentar reconectar automaticamente...";
   });
 
-  // Auto-preencher código a partir do QR (?sala=XXXX)
   const params = new URLSearchParams(window.location.search);
   const salaUrl = (params.get("sala") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
   if (salaUrl) {
@@ -122,6 +129,7 @@ async function inicializarMobile() {
 }
 
 function mostrarTelaMobile(nome) {
+  if (nome !== "JOGO") limparTimerAutoDesenho();
   document.body.dataset.estado = nome;
   document.querySelectorAll(".app-mobile .tela").forEach((el) => {
     el.classList.toggle("is-active", el.dataset.tela === nome);
@@ -137,16 +145,37 @@ function atribuirCorAutomatica(nome, avatar) {
   return CORES_JOGADOR[soma % CORES_JOGADOR.length];
 }
 
+// Acessibilidade radiogroup completa (role="radio", aria-checked, setas — M3)
 function montarSeletorAvatar() {
   dom.grelhaAvatares.innerHTML = AVATARES.map((av, idx) => `
-    <button type="button" class="btn-avatar-opt ${idx === 0 ? "is-selecionado" : ""}" data-avatar="${av}" aria-label="Avatar ${av}">${av}</button>
+    <button type="button" role="radio" aria-checked="${idx === 0 ? "true" : "false"}" tabindex="${idx === 0 ? "0" : "-1"}" class="btn-avatar-opt ${idx === 0 ? "is-selecionado" : ""}" data-avatar="${av}" aria-label="Avatar ${av}">${av}</button>
   `).join("");
 
-  dom.grelhaAvatares.querySelectorAll(".btn-avatar-opt").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      dom.grelhaAvatares.querySelectorAll(".btn-avatar-opt").forEach((b) => b.classList.remove("is-selecionado"));
-      btn.classList.add("is-selecionado");
-      estadoM.avatar = btn.dataset.avatar;
+  const botoes = [...dom.grelhaAvatares.querySelectorAll(".btn-avatar-opt")];
+
+  const selecionar = (idx, focar = false) => {
+    const alvo = botoes[(idx + botoes.length) % botoes.length];
+    if (!alvo) return;
+    botoes.forEach((b) => {
+      const sel = b === alvo;
+      b.classList.toggle("is-selecionado", sel);
+      b.setAttribute("aria-checked", sel ? "true" : "false");
+      b.tabIndex = sel ? 0 : -1;
+    });
+    estadoM.avatar = alvo.dataset.avatar;
+    if (focar) alvo.focus();
+  };
+
+  botoes.forEach((btn, idx) => {
+    btn.addEventListener("click", () => selecionar(idx));
+    btn.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        selecionar(idx + 1, true);
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        selecionar(idx - 1, true);
+      }
     });
   });
 }
@@ -219,7 +248,6 @@ function ligarEventosMobile() {
     await executarEntrada(cod, nome, estadoM.avatar, atribuirCorAutomatica(nome, estadoM.avatar));
   });
 
-  // Controlos VIP
   dom.vipJogo.addEventListener("change", () => {
     enviarComandoVip(estadoM.codigoSala, "TROCAR_JOGO", { jogoId: dom.vipJogo.value });
   });
@@ -271,10 +299,21 @@ async function executarEntrada(codigo, nome, avatar, cor) {
   dom.erroEntrar.textContent = "";
 
   try {
-    const existe = await salaExiste(codigo);
-    if (!existe) {
+    const resumo = await obterResumoEntradaSala(codigo);
+    if (!resumo) {
       dom.erroEntrar.textContent = `Não encontrámos a sala "${codigo}". Confirma o código na TV.`;
-      dom.btnEntrar.disabled = false;
+      return;
+    }
+
+    // Fix H5: Validar limite maxJogadores do jogo ativo (reconexão sempre permitida)
+    const meuUid = obterMeuUid();
+    const jogadoresAtuais = resumo.jogadores || {};
+    const jaEstouNaSala = Boolean(meuUid && jogadoresAtuais[meuUid]);
+    const jogoInfo = CATALOGO_JOGOS.find((j) => j.id === resumo.meta?.jogoAtivo);
+    const maxJog = jogoInfo?.maxJogadores || 10;
+
+    if (!jaEstouNaSala && Object.keys(jogadoresAtuais).length >= maxJog) {
+      dom.erroEntrar.textContent = `Esta sala já está cheia (máximo ${maxJog} jogadores).`;
       return;
     }
 
@@ -296,7 +335,7 @@ async function executarEntrada(codigo, nome, avatar, cor) {
     dom.lobbyNome.textContent = nome;
 
     if (estadoM.unsubSala) estadoM.unsubSala();
-    estadoM.unsubSala = escutarSala(codigo, aoAtualizarSalaMobile);
+    estadoM.unsubSala = escutarSala(codigo, aoAtualizarSalaMobile, { comoAnfitriao: false });
   } catch (err) {
     console.error(err);
     dom.erroEntrar.textContent = "Não foi possível entrar na sala. Tenta outra vez.";
@@ -309,7 +348,6 @@ async function executarEntrada(codigo, nome, avatar, cor) {
 
 function aoAtualizarSalaMobile(sala) {
   if (!sala) {
-    // Sala foi encerrada pela TV
     clearInterval(estadoM.timerInterval);
     mostrarTelaMobile("ENTRAR");
     dom.erroEntrar.textContent = "A sala foi encerrada.";
@@ -322,13 +360,11 @@ function aoAtualizarSalaMobile(sala) {
   const jogadores = sala.jogadores || {};
   const eu = jogadores[meuUid];
 
-  // Aplicar o mesmo tema da TV no telemóvel
   if (meta.config?.tema) {
     document.documentElement.dataset.tema = meta.config.tema;
   }
 
   if (!eu) {
-    // Removido na pausa pela TV
     mostrarTelaMobile("ENTRAR");
     dom.erroEntrar.textContent = "Foste removido da sala pelo anfitrião.";
     return;
@@ -338,7 +374,6 @@ function aoAtualizarSalaMobile(sala) {
   dom.badgeVip.classList.toggle("is-oculto", !souVip);
   dom.headerPontos.textContent = `${eu.pontos || 0} pts`;
 
-  // Jogo pausado?
   if (meta.pausado) {
     mostrarTelaMobile("ESPERA");
     dom.esperaTitulo.textContent = "Jogo em pausa";
@@ -349,7 +384,6 @@ function aoAtualizarSalaMobile(sala) {
     return;
   }
 
-  // Encaminhamento por estado da sala
   if (meta.estado === "MENU" || meta.estado === "LOBBY") {
     atualizarLobbyMobile(sala, souVip);
     mostrarTelaMobile("LOBBY");
@@ -372,11 +406,13 @@ function aoAtualizarSalaMobile(sala) {
     const eRoda = jogoId === "roda_sorte";
     const eRabisco = jogoId === "rabisco_maluco";
     const eTuga = jogoId === "resposta_tuga";
+    const eTrivia = jogoId === "trivia_tuga";
 
     const fasesAtivasPorJogo = {
       roda_sorte: ["DECISAO", "GIRAR", "CONSOANTE", "VOGAL", "RESOLVER", "RELAMPAGO_ABRIR", "RELAMPAGO_RESPONDER"],
       rabisco_maluco: ["DESENHAR", "INVENTAR_TITULO", "VOTAR_TITULO"],
-      resposta_tuga: ["ESCREVER", "VOTAR_DUELO", "ESCREVER_FINAL", "VOTAR_FINAL"]
+      resposta_tuga: ["ESCREVER", "VOTAR_DUELO", "ESCREVER_FINAL", "VOTAR_FINAL"],
+      trivia_tuga: ["APOSTAR", "RESPONDER", "RESPONDER_FINAL"]
     };
     const fasesAtivas = fasesAtivasPorJogo[jogoId] || ["MENTIR", "VOTAR"];
     const faseAtivaInput = fasesAtivas.includes(fase);
@@ -396,6 +432,15 @@ function aoAtualizarSalaMobile(sala) {
         dom.esperaDesc.textContent = fase === "APRESENTAR"
           ? "Olha para a TV a ver o replay do desenho!"
           : "Olha para a televisão para ver quem desenhou.";
+      } else if (eTrivia) {
+        const serie = (sala.ronda.dadosPublicos?.series || {})[meuUid] || 0;
+        if (fase === "REVELAR_TRIVIA" || fase === "REVELAR_FINAL") {
+          dom.esperaTitulo.textContent = eu.ultimoDelta > 0 ? `+${eu.ultimoDelta} pts!` : (eu.ultimoDelta < 0 ? `${eu.ultimoDelta} pts` : "Resultado na TV");
+          dom.esperaDesc.textContent = eu.resumoRonda || "Olha para a televisão!";
+        } else {
+          dom.esperaTitulo.textContent = "Lê a pergunta na TV";
+          dom.esperaDesc.textContent = serie >= 2 ? `Estás numa série de 🔥 ${serie} certas seguidas!` : "As opções A/B/C/D abrem já!";
+        }
       } else if (eTuga) {
         dom.esperaTitulo.textContent = "Resultado na TV";
         dom.esperaDesc.textContent = "Olha para a televisão para ver quem levou os pontos!";
@@ -425,14 +470,21 @@ function aoAtualizarSalaMobile(sala) {
       const sub = fase === "VOTAR_TITULO"
         ? Boolean(sala.ronda.votos?.[meuUid])
         : Boolean(sala.ronda.respostas?.[meuUid]);
-      chaveRender = `rm|${sala.ronda.numero}|${fase}|${pub.obraAtual?.obraId || ""}|${sub}`;
+      const temPriv = sala.meuPrivado?.promptDesenho ? 1 : 0;
+      chaveRender = `rm|${sala.ronda.numero}|${fase}|${pub.obraAtual?.obraId || ""}|${sub}|${temPriv}`;
+    } else if (eTrivia) {
+      const feito = fase === "APOSTAR"
+        ? (typeof sala.ronda.respostas?.[meuUid]?.aposta === "number" ? 1 : 0)
+        : (sala.ronda.votos?.[meuUid] ? 1 : 0);
+      chaveRender = `tr|${sala.ronda.numero}|${fase}|${feito}`;
     } else if (eTuga) {
       const subCount = fase === "ESCREVER"
         ? Object.keys(sala.ronda.respostas?.[meuUid]?.mapa || {}).length
         : fase === "ESCREVER_FINAL"
           ? (sala.ronda.respostas?.[meuUid] ? 1 : 0)
           : (sala.ronda.votos?.[meuUid] ? 1 : 0);
-      chaveRender = `rt|${sala.ronda.numero}|${fase}|${pub.dueloAtual?.id || ""}|${subCount}`;
+      const nPriv = (sala.meuPrivado?.perguntasDuelo || []).length;
+      chaveRender = `rt|${sala.ronda.numero}|${fase}|${pub.dueloAtual?.id || ""}|${subCount}|${nPriv}`;
     } else {
       const jaSubmeteu = fase === "MENTIR"
         ? Boolean(sala.ronda.respostas?.[meuUid])
@@ -480,7 +532,8 @@ function atualizarLobbyMobile(sala, souVip) {
   const meta = sala.meta || {};
   const cfg = meta.config || {};
   const lista = Object.values(sala.jogadores || {}).filter((j) => j.conectado !== false);
-  const min = (cfg.modoTeste2 || meta.jogoAtivo === "roda_sorte") ? 2 : 3;
+  const jogo = CATALOGO_JOGOS.find((j) => j.id === meta.jogoAtivo);
+  const min = cfg.modoTeste2 ? 2 : (jogo?.minJogadores || 3);
 
   dom.painelVip.classList.toggle("is-oculto", !souVip);
   dom.esperaNaoVip.classList.toggle("is-oculto", souVip);

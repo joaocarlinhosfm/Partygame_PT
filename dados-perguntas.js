@@ -465,7 +465,7 @@ export const PAINEIS_RODA_SORTE = [
 export const EXPRESSOES_RABISCO_MALUCO = [
   { id: "rm01", modo: "familia", texto: "Bater a bota", sinonimos: ["morrer", "dar o badagaio"], decoys: ["Calçar galochas", "Pontapé na porta", "Sapateiro furioso"] },
   { id: "rm02", modo: "familia", texto: "Estar com os azeites", sinonimos: ["com os azeites", "zangado"], decoys: ["Fritar batatas", "Azeite no chão", "Temperar a salada"] },
-  { id: "rm03", modo: "familia", texto: "Pão com chouriço voador", sinonimos: ["pao com chourico a voar"], decoys: ["Sande espacial", "Pombo com fome", "Aviao de enchidos"] },
+  { id: "rm03", modo: "familia", texto: "Pão com chouriço voador", sinonimos: ["pao com chourico a voar"], decoys: ["Sande espacial", "Pombo com fome", "Avião de enchidos"] },
   { id: "rm04", modo: "familia", texto: "Sogra a espreitar na janela", sinonimos: ["sogra na janela", "vizinha a espreitar"], decoys: ["Câmara de vigilância", "Gato no parapeito", "A ver se chove"] },
   { id: "rm05", modo: "familia", texto: "Cão a conduzir um táxi", sinonimos: ["cao motorista", "cao no taxi"], decoys: ["Uber de quatro patas", "Passeio de carro", "Cão perdido na cidade"] },
   { id: "rm06", modo: "familia", texto: "Pastel de nata gigante", sinonimos: ["pastel de belem gigante"], decoys: ["Piscina de creme", "Bolo de aniversário", "Chapéu doce"] },
@@ -482,7 +482,7 @@ export const EXPRESSOES_RABISCO_MALUCO = [
   { id: "rm17", modo: "familia", texto: "Gato em cima do teclado", sinonimos: ["gato no computador", "gato no portatil"], decoys: ["Teletrabalho difícil", "E-mail misterioso", "Sesta quentinha"] },
   { id: "rm18", modo: "familia", texto: "Ir às favas", sinonimos: ["mandar as favas", "campo de favas"], decoys: ["Colheita na horta", "Sopa de legumes", "Jardineiro alegre"] },
   { id: "rm19", modo: "familia", texto: "Pôr a mão no fogo", sinonimos: ["mao no fogo", "queimar a mao"], decoys: ["Churrasco perigoso", "Fogueira de São João", "Luvas de cozinha"] },
-  { id: "rm20", modo: "familia", texto: "Tubarao com dor de dentes", sinonimos: ["tubarao no dentista"], decoys: ["Peixe a chorar", "Dentadura nova", "Susto no mar"] },
+  { id: "rm20", modo: "familia", texto: "Tubarão com dor de dentes", sinonimos: ["tubarao no dentista"], decoys: ["Peixe a chorar", "Dentadura nova", "Susto no mar"] },
   { id: "rm21", modo: "familia", texto: "Bacalhau de óculos de sol", sinonimos: ["bacalhau na praia", "peixe de oculos"], decoys: ["Férias na Noruega", "Peixe famoso", "Verão no Algarve"] },
   { id: "rm22", modo: "familia", texto: "Corrida de caracóis", sinonimos: ["caracois a correr"], decoys: ["Trânsito na ponte", "Petisco em fuga", "Maratona lenta"] },
   { id: "rm23", modo: "familia", texto: "Esquecer o bolo no forno", sinonimos: ["bolo queimado", "fumo no forno"], decoys: ["Bombeiros na cozinha", "Jantar estragado", "Pão torrado"] },
@@ -582,4 +582,567 @@ export const SIGLAS_FINAL_TUGA = [
   { id: "sf16", modo: "amigos", texto: "O que significa realmente a sigla D.I.E.T.A.?", emergencia: "Desisto Isto Está Tudo Atrasado" },
   { id: "sf17", modo: "amigos", texto: "Completa a manchete: 'Novo estudo confirma que 90% dos portugueses fingem _____'", emergencia: "Que perceberam a explicação" },
   { id: "sf18", modo: "amigos", texto: "O que significa realmente a sigla T.A.S.C.A.?", emergencia: "Templo Amigo Sem Conta Alta" }
+];
+
+export const PERGUNTAS_TRIVIA_TUGA = [
+  // 1. Provérbios & Expressões (7)
+  {
+    id: "tr01", categoria: "Provérbios & Expressões", bloco: "classico", dificuldade: 1,
+    pergunta: "Como termina o famoso provérbio português: 'Grão a grão...'?",
+    opcoes: ["enche a galinha o papo", "faz-se o pão no forno", "cresce o trigo no campo", "ganha-se o dia inteiro"],
+    certa: 0,
+    curiosidade: "Lembra que pequenos esforços repetidos constroem grandes resultados."
+  },
+  {
+    id: "tr02", categoria: "Provérbios & Expressões", bloco: "classico", dificuldade: 1,
+    pergunta: "O que significa dizer a alguém para 'tirar o cavalinho da chuva'?",
+    opcoes: ["Ajudar nos trabalhos da quinta", "Desistir de uma ideia ou esperança", "Procurar abrigo da trovoada", "Mudar de emprego depressa"],
+    certa: 1,
+    curiosidade: "No século XIX, quando uma visita ia ficar pouco tempo, deixava o cavalo lá fora."
+  },
+  {
+    id: "tr03", categoria: "Provérbios & Expressões", bloco: "classico", dificuldade: 1,
+    pergunta: "Se um familiar acordar 'com os azeites', como é que ele está?",
+    opcoes: ["Com muita fome", "Com frio nos pés", "Mal-humorado ou irritado", "Cheio de energia"],
+    certa: 2,
+    curiosidade: "É uma das expressões mais populares em Portugal para descrever mau feitio."
+  },
+  {
+    id: "tr04", categoria: "Provérbios & Expressões", bloco: "classico", dificuldade: 2,
+    pergunta: "Completa o ditado: 'Em casa de ferreiro...'?",
+    opcoes: ["nunca falta lume", "espeto de pau", "martelo de prata", "ferradura torta"],
+    certa: 1,
+    curiosidade: "Usa-se quando um profissional tem falta exatamente daquilo que produz para os outros."
+  },
+  {
+    id: "tr05", categoria: "Provérbios & Expressões", bloco: "classico", dificuldade: 2,
+    pergunta: "O que quer dizer a expressão 'dar com a língua nos dentes'?",
+    opcoes: ["Falar depressa demais", "Morder a língua a comer", "Revelar um segredo", "Discutir com o dentista"],
+    certa: 2,
+    curiosidade: "Significa descair-se e contar algo que devia ter ficado em segredo."
+  },
+  {
+    id: "tr06", categoria: "Provérbios & Expressões", bloco: "classico", dificuldade: 2,
+    pergunta: "No provérbio 'Quem tem boca vai a...', qual é a cidade original?",
+    opcoes: ["Lisboa", "Coimbra", "Roma", "Madrid"],
+    certa: 2,
+    curiosidade: "A versão original era 'Quem tem boca vaia Roma' (do verbo 'vaiar'), mas evoluiu para 'ir a Roma'."
+  },
+  {
+    id: "tr07", categoria: "Provérbios & Expressões", bloco: "classico", dificuldade: 3,
+    pergunta: "Quando alguém 'fica a ver navios', de que acontecimento histórico vem a lenda?",
+    opcoes: ["Partida para o Brasil", "Espera por D. Sebastião", "Terramoto de 1755", "Descobrimento da Madeira"],
+    certa: 1,
+    curiosidade: "Diz a tradição que o povo subia ao Alto de Santa Catarina, em Lisboa, à espera do regresso de D. Sebastião."
+  },
+
+  // 2. Geografia de Portugal (7)
+  {
+    id: "tr08", categoria: "Geografia de Portugal", bloco: "classico", dificuldade: 1,
+    pergunta: "Qual é o ponto mais alto de todo o território português?",
+    opcoes: ["Torre (Serra da Estrela)", "Pico Ruivo (Madeira)", "Montanha do Pico (Açores)", "Serra do Gerês"],
+    certa: 2,
+    curiosidade: "A Montanha do Pico, nos Açores, atinge 2.351 metros — mais alta que a Torre (1.993 m)."
+  },
+  {
+    id: "tr09", categoria: "Geografia de Portugal", bloco: "classico", dificuldade: 1,
+    pergunta: "Que rio atravessa o Porto e separa a cidade de Vila Nova de Gaia?",
+    opcoes: ["Rio Tejo", "Rio Mondego", "Rio Douro", "Rio Cávado"],
+    certa: 2,
+    curiosidade: "O Douro nasce em Espanha e percorre cerca de 897 km até desaguar na Foz do Douro."
+  },
+  {
+    id: "tr10", categoria: "Geografia de Portugal", bloco: "classico", dificuldade: 1,
+    pergunta: "Qual é a cidade conhecida como o 'Berço da Nação'?",
+    opcoes: ["Braga", "Guimarães", "Coimbra", "Santarém"],
+    certa: 1,
+    curiosidade: "Guimarães foi o centro político de D. Afonso Henriques na fundação do Reino de Portugal."
+  },
+  {
+    id: "tr11", categoria: "Geografia de Portugal", bloco: "classico", dificuldade: 2,
+    pergunta: "Qual é o único rio de grande porte que nasce e desagua inteiramente em Portugal?",
+    opcoes: ["Rio Mondego", "Rio Guadiana", "Rio Minho", "Rio Tejo"],
+    certa: 0,
+    curiosidade: "O Mondego nasce na Serra da Estrela (Gouveia) e desagua na Figueira da Foz."
+  },
+  {
+    id: "tr12", categoria: "Geografia de Portugal", bloco: "classico", dificuldade: 2,
+    pergunta: "Quantas ilhas compõem o arquipélago dos Açores?",
+    opcoes: ["7 ilhas", "9 ilhas", "11 ilhas", "5 ilhas"],
+    certa: 1,
+    curiosidade: "Estão divididas em 3 grupos: Ocidental (2), Central (5) e Oriental (2)."
+  },
+  {
+    id: "tr13", categoria: "Geografia de Portugal", bloco: "classico", dificuldade: 2,
+    pergunta: "Qual é o ponto mais ocidental da Europa continental?",
+    opcoes: ["Cabo de São Vicente", "Cabo Espichel", "Cabo da Roca", "Cabo Carvoeiro"],
+    certa: 2,
+    curiosidade: "Localizado em Sintra, ficou célebre pelo verso de Camões: 'Onde a terra se acaba e o mar começa'."
+  },
+  {
+    id: "tr14", categoria: "Geografia de Portugal", bloco: "classico", dificuldade: 3,
+    pergunta: "Qual é o maior distrito de Portugal Continental em área?",
+    opcoes: ["Évora", "Beja", "Castelo Branco", "Bragança"],
+    certa: 1,
+    curiosidade: "O distrito de Beja ocupa mais de 10.200 km², superando todos os outros distritos portugueses."
+  },
+
+  // 3. Gastronomia Portuguesa (7)
+  {
+    id: "tr15", categoria: "Gastronomia Portuguesa", bloco: "classico", dificuldade: 1,
+    pergunta: "De que cidade portuguesa são originários os famosos Ovos Moles?",
+    opcoes: ["Aveiro", "Viseu", "Leiria", "Évora"],
+    certa: 0,
+    curiosidade: "Os Ovos Moles de Aveiro foram o primeiro produto de doçaria portuguesa com Indicação Geográfica Protegida."
+  },
+  {
+    id: "tr16", categoria: "Gastronomia Portuguesa", bloco: "classico", dificuldade: 1,
+    pergunta: "Qual é o ingrediente que dá cor escura e sabor característico ao Arroz de Cabidela?",
+    opcoes: ["Vinho tinto velho", "Tinta de choco", "Sangue de galinha e vinagre", "Molho de soja"],
+    certa: 2,
+    curiosidade: "É um clássico da cozinha minhota, preparado tradicionalmente com frango ou galinha do campo."
+  },
+  {
+    id: "tr17", categoria: "Gastronomia Portuguesa", bloco: "classico", dificuldade: 1,
+    pergunta: "Que tipo de leite é usado no autêntico Queijo Serra da Estrela DOP?",
+    opcoes: ["Leite de vaca", "Leite de cabra", "Leite de ovelha", "Mistura dos três"],
+    certa: 2,
+    curiosidade: "É produzido exclusivamente com leite cru de ovelha Bordaleira ou Churra Mondegueira e flor de cardo."
+  },
+  {
+    id: "tr18", categoria: "Gastronomia Portuguesa", bloco: "classico", dificuldade: 2,
+    pergunta: "Que sobremesa tradicional de Braga leva toucinho na sua receita original?",
+    opcoes: ["Tíbias de Braga", "Pudim Abade de Priscos", "Bolo Rei Escangalhado", "Toucinho do Céu"],
+    certa: 1,
+    curiosidade: "Criado pelo padre Manuel Joaquim Rebelo em Priscos (Braga), leva 15 gemas, vinho do Porto e toucinho."
+  },
+  {
+    id: "tr19", categoria: "Gastronomia Portuguesa", bloco: "classico", dificuldade: 2,
+    pergunta: "Segundo a história, a Francesinha do Porto foi inspirada em que sanduíche francesa?",
+    opcoes: ["Croque-monsieur", "Pan Bagnat", "Jambon-beurre", "Quiche Lorraine"],
+    certa: 0,
+    curiosidade: "Daniel David Silva adaptou o croque-monsieur nos anos 50 no restaurante A Regaleira, no Porto."
+  },
+  {
+    id: "tr20", categoria: "Gastronomia Portuguesa", bloco: "classico", dificuldade: 2,
+    pergunta: "De que região de Portugal é típica a Alheira tradicional?",
+    opcoes: ["Alentejo", "Algarve", "Trás-os-Montes", "Ribatejo"],
+    certa: 2,
+    curiosidade: "A Alheira de Mirandela foi criada por judeus portugueses no século XV usando carnes que não fossem de porco."
+  },
+  {
+    id: "tr21", categoria: "Gastronomia Portuguesa", bloco: "classico", dificuldade: 3,
+    pergunta: "Na receita tradicional de Bacalhau à Gomes de Sá, como deve ser cozinhado o bacalhau antes de ir ao forno?",
+    opcoes: ["Frito em azeite", "Escalado e infundido em leite", "Assado na brasa", "Cozido em vinho branco"],
+    certa: 1,
+    curiosidade: "José Luís Gomes de Sá deixava o bacalhau lascado de molho em leite bem quente durante mais de uma hora."
+  },
+
+  // 4. Música, TV & Cultura PT (7)
+  {
+    id: "tr22", categoria: "Música, TV & Cultura PT", bloco: "classico", dificuldade: 1,
+    pergunta: "Quem é o apresentador icónico que grita 'Espetáculo!' em O Preço Certo?",
+    opcoes: ["Herman José", "Fernando Mendes", "Manuel Luís Goucha", "Vasco Palmeirim"],
+    certa: 1,
+    curiosidade: "Fernando Mendes apresenta o concurso da RTP1 desde 2003, tornando-se um fenómeno intergeracional."
+  },
+  {
+    id: "tr23", categoria: "Música, TV & Cultura PT", bloco: "classico", dificuldade: 1,
+    pergunta: "Quem escreveu a obra épica 'Os Lusíadas'?",
+    opcoes: ["Fernando Pessoa", "José Saramago", "Luís de Camões", "Eça de Queirós"],
+    certa: 2,
+    curiosidade: "Publicado em 1572, conta em 10 cantos a viagem marítima de Vasco da Gama à Índia."
+  },
+  {
+    id: "tr24", categoria: "Música, TV & Cultura PT", bloco: "classico", dificuldade: 1,
+    pergunta: "Em que ano venceu Salvador Sobral o Festival Eurovisão da Canção?",
+    opcoes: ["2015", "2017", "2019", "2016"],
+    certa: 1,
+    curiosidade: "Com 'Amar Pelos Dois', composta por Luísa Sobral, Portugal conquistou a sua primeira vitória na Eurovisão."
+  },
+  {
+    id: "tr25", categoria: "Música, TV & Cultura PT", bloco: "classico", dificuldade: 2,
+    pergunta: "Qual é o único escritor de língua portuguesa a vencer o Prémio Nobel da Literatura?",
+    opcoes: ["Fernando Pessoa", "António Lobo Antunes", "José Saramago", "Sophia de Mello Breyner"],
+    certa: 2,
+    curiosidade: "José Saramago recebeu o Nobel da Literatura em 1998."
+  },
+  {
+    id: "tr26", categoria: "Música, TV & Cultura PT", bloco: "classico", dificuldade: 2,
+    pergunta: "Que banda portuguesa lançou o clássico de rock 'A Minha Casinha' e 'Contentores'?",
+    opcoes: ["GNR", "Xutos & Pontapés", "Ornatos Violeta", "Rádio Macau"],
+    certa: 1,
+    curiosidade: "'A Minha Casinha' era originalmente do filme 'A Costa do Castelo' (1943) e foi imortalizada pelos Xutos."
+  },
+  {
+    id: "tr27", categoria: "Música, TV & Cultura PT", bloco: "classico", dificuldade: 2,
+    pergunta: "Além do Fado, que outro canto tradicional português é Património Imaterial da UNESCO?",
+    opcoes: ["Chula do Douro", "Cante Alentejano", "Fandango Ribatejano", "Corridinho Algarvio"],
+    certa: 1,
+    curiosidade: "O Cante Alentejano, cantado em coro sem instrumentos, entrou na lista da UNESCO em 2014."
+  },
+  {
+    id: "tr28", categoria: "Música, TV & Cultura PT", bloco: "classico", dificuldade: 3,
+    pergunta: "Em que ano entrou no ar a primeira emissão regular da RTP em Portugal?",
+    opcoes: ["1948", "1957", "1964", "1971"],
+    certa: 1,
+    curiosidade: "As emissões regulares começaram a 7 de março de 1957, a partir da Feira Popular de Lisboa."
+  },
+
+  // 5. História & Curiosidades (7)
+  {
+    id: "tr29", categoria: "História & Curiosidades", bloco: "classico", dificuldade: 1,
+    pergunta: "Em que ano aconteceu a Revolução dos Cravos (25 de Abril)?",
+    opcoes: ["1968", "1974", "1979", "1982"],
+    certa: 1,
+    curiosidade: "A canção 'Grândola, Vila Morena' de Zeca Afonso serviu de senha radiofónica na madrugada de 25 de abril."
+  },
+  {
+    id: "tr30", categoria: "História & Curiosidades", bloco: "classico", dificuldade: 1,
+    pergunta: "Que navegador português comandou a primeira viagem marítima até à Índia em 1498?",
+    opcoes: ["Pedro Álvares Cabral", "Bartolomeu Dias", "Vasco da Gama", "Fernão de Magalhães"],
+    certa: 2,
+    curiosidade: "A armada de Vasco da Gama chegou a Calecute em maio de 1498 após contornar África."
+  },
+  {
+    id: "tr31", categoria: "História & Curiosidades", bloco: "classico", dificuldade: 1,
+    pergunta: "Qual foi o primeiro rei de Portugal?",
+    opcoes: ["D. Dinis", "D. Afonso Henriques", "D. Sancho I", "D. João I"],
+    certa: 1,
+    curiosidade: "O reconhecimento oficial como rei foi selado no Tratado de Zamora em 1143."
+  },
+  {
+    id: "tr32", categoria: "História & Curiosidades", bloco: "classico", dificuldade: 2,
+    pergunta: "Como se chamava originalmente a Ponte 25 de Abril quando foi inaugurada em 1966?",
+    opcoes: ["Ponte do Tejo", "Ponte Salazar", "Ponte de Almada", "Ponte Lusitânia"],
+    certa: 1,
+    curiosidade: "Mudou para Ponte 25 de Abril logo após a revolução de 1974."
+  },
+  {
+    id: "tr33", categoria: "História & Curiosidades", bloco: "classico", dificuldade: 2,
+    pergunta: "Em que ano aderiu Portugal à então CEE (atual União Europeia)?",
+    opcoes: ["1981", "1986", "1992", "1978"],
+    certa: 1,
+    curiosidade: "Portugal e Espanha entraram juntos a 1 de janeiro de 1986."
+  },
+  {
+    id: "tr34", categoria: "História & Curiosidades", bloco: "classico", dificuldade: 2,
+    pergunta: "Que tratado assinado em 1494 dividiu o mundo descoberto entre Portugal e Espanha?",
+    opcoes: ["Tratado de Zamora", "Tratado de Tordesilhas", "Tratado de Methuen", "Tratado de Alcaçovas"],
+    certa: 1,
+    curiosidade: "Definiu um meridiano a 370 léguas a oeste de Cabo Verde, deixando o futuro Brasil do lado português."
+  },
+  {
+    id: "tr35", categoria: "História & Curiosidades", bloco: "classico", dificuldade: 3,
+    pergunta: "Qual foi o primeiro país europeu a abolir a pena de morte para crimes civis em 1867?",
+    opcoes: ["França", "Portugal", "Suécia", "Países Baixos"],
+    certa: 1,
+    curiosidade: "Portugal aprovou a abolição a 1 de julho de 1867, durante o reinado de D. Luís I."
+  },
+
+  // 6. Ciência, Desporto & Mundo (7)
+  {
+    id: "tr36", categoria: "Ciência, Desporto & Mundo", bloco: "classico", dificuldade: 1,
+    pergunta: "Quem marcou o golo que deu a Portugal o título do Euro 2016 frente à França?",
+    opcoes: ["Cristiano Ronaldo", "Ricardo Quaresma", "Éder", "Nani"],
+    certa: 2,
+    curiosidade: "O remate de Éder aos 109 minutos do prolongamento em Saint-Denis ficou para a história."
+  },
+  {
+    id: "tr37", categoria: "Ciência, Desporto & Mundo", bloco: "classico", dificuldade: 1,
+    pergunta: "Qual é o planeta mais próximo do Sol?",
+    opcoes: ["Vénus", "Mercúrio", "Marte", "Júpiter"],
+    certa: 1,
+    curiosidade: "Apesar de ser o mais próximo, Vénus é mais quente devido à sua atmosfera densa."
+  },
+  {
+    id: "tr38", categoria: "Ciência, Desporto & Mundo", bloco: "classico", dificuldade: 1,
+    pergunta: "Qual é a capital da Austrália?",
+    opcoes: ["Sydney", "Melbourne", "Camberra", "Perth"],
+    certa: 2,
+    curiosidade: "Camberra foi escolhida em 1908 como compromisso entre as rivais Sydney e Melbourne."
+  },
+  {
+    id: "tr39", categoria: "Ciência, Desporto & Mundo", bloco: "classico", dificuldade: 2,
+    pergunta: "Qual é o elemento químico representado pelo símbolo 'Au'?",
+    opcoes: ["Prata", "Alumínio", "Ouro", "Cobre"],
+    certa: 2,
+    curiosidade: "O símbolo 'Au' vem do latim 'aurum', que significa ouro."
+  },
+  {
+    id: "tr40", categoria: "Ciência, Desporto & Mundo", bloco: "classico", dificuldade: 2,
+    pergunta: "Em que cidade decorreram os Jogos Olímpicos em que Carlos Lopes ganhou o ouro da maratona em 1984?",
+    opcoes: ["Seul", "Los Angeles", "Barcelona", "Moscovo"],
+    certa: 1,
+    curiosidade: "Carlos Lopes conquistou em Los Angeles a primeira medalha de ouro olímpica da história de Portugal."
+  },
+  {
+    id: "tr41", categoria: "Ciência, Desporto & Mundo", bloco: "classico", dificuldade: 2,
+    pergunta: "Quantos ossos tem aproximadamente o corpo humano adulto?",
+    opcoes: ["142 ossos", "206 ossos", "312 ossos", "180 ossos"],
+    certa: 1,
+    curiosidade: "Os bebés nascem com cerca de 270 ossos, mas muitos fundem-se durante o crescimento."
+  },
+  {
+    id: "tr42", categoria: "Ciência, Desporto & Mundo", bloco: "classico", dificuldade: 3,
+    pergunta: "Qual é o único metal que se encontra no estado líquido à temperatura ambiente?",
+    opcoes: ["Chumbo", "Mercúrio", "Lítio", "Zinco"],
+    certa: 1,
+    curiosidade: "O mercúrio só solidifica perto dos -39 °C, razão pela qual era usado nos termómetros antigos."
+  },
+
+  // 7. Tuguês Avançado (Regionalismos) (7)
+  {
+    id: "tr43", categoria: "Tuguês Avançado", bloco: "divertido", dificuldade: 1,
+    pergunta: "No Norte de Portugal, se alguém te mandar levar um 'chuço' por causa do tempo, o que deves pegar?",
+    opcoes: ["Um casaco grosso", "Umas galochas", "Um guarda-chuva", "Um gorro de lã"],
+    certa: 2,
+    curiosidade: "No Porto e no Minho, 'chuço' é o nome carinhoso e popular do guarda-chuva."
+  },
+  {
+    id: "tr44", categoria: "Tuguês Avançado", bloco: "divertido", dificuldade: 1,
+    pergunta: "Se entrares num café clássico no Porto e pedires um 'cimbalino', o que vem para a mesa?",
+    opcoes: ["Um café expresso", "Um fino pequeno", "Um bolo de arroz", "Um chá de limão"],
+    certa: 0,
+    curiosidade: "O nome veio da marca italiana de máquinas de café 'La Cimbali', muito comum no Porto."
+  },
+  {
+    id: "tr45", categoria: "Tuguês Avançado", bloco: "divertido", dificuldade: 1,
+    pergunta: "Se em Lisboa pedes uma 'imperial', o que deves pedir no Norte para receber exatamente a mesma cerveja?",
+    opcoes: ["Uma caneca", "Um fino", "Uma bica", "Um garoto"],
+    certa: 1,
+    curiosidade: "É uma das divisões linguísticas mais célebres de Portugal: fino a Norte, imperial a Sul."
+  },
+  {
+    id: "tr46", categoria: "Tuguês Avançado", bloco: "divertido", dificuldade: 2,
+    pergunta: "Na ilha da Madeira, se alguém te oferecer uma 'semilha' no prato, o que vais comer?",
+    opcoes: ["Uma batata", "Uma cebola doce", "Uma ervilha", "Uma azeitona"],
+    certa: 0,
+    curiosidade: "Na Madeira, 'semilha' é o nome tradicional da batata, herdado do espanhol 'semilla'."
+  },
+  {
+    id: "tr47", categoria: "Tuguês Avançado", bloco: "divertido", dificuldade: 2,
+    pergunta: "No Norte, se um amigo te disser que vais ficar 'todo alagado' com a chuva, o que significa 'alagado'?",
+    opcoes: ["Com sono", "Encharcado", "Atrasado", "Constipado"],
+    certa: 1,
+    curiosidade: "Também se usa 'molhado até aos ossos' ou 'ensopado'."
+  },
+  {
+    id: "tr48", categoria: "Tuguês Avançado", bloco: "divertido", dificuldade: 2,
+    pergunta: "Em Braga e no Minho, o que é 'ir à molha' ou apanhar uma 'molha'?",
+    opcoes: ["Comer pão com azeite", "Apanhar uma chuvada", "Ir nadar ao rio", "Lavar o carro"],
+    certa: 1,
+    curiosidade: "'Apanhar uma grande molha' significa ficar encharcado debaixo de chuva."
+  },
+  {
+    id: "tr49", categoria: "Tuguês Avançado", bloco: "divertido", dificuldade: 3,
+    pergunta: "No Alentejo, quando alguém diz que algo ficou 'à maneira' ou que vai 'dar uma volta de chapa', o que é uma 'bicha' no sentido clássico nortenho?",
+    opcoes: ["Uma fila de espera", "Uma estrada estreita", "Uma panela funda", "Uma cadeira baixa"],
+    certa: 0,
+    curiosidade: "Em Portugal, 'estar na bicha' é o termo tradicional para estar numa fila de pessoas."
+  },
+
+  // 8. Mitos de Avó à Prova (7)
+  {
+    id: "tr50", categoria: "Mitos de Avó à Prova", bloco: "divertido", dificuldade: 1,
+    pergunta: "O que acontece na realidade se engolires uma pastilha elástica?",
+    opcoes: ["Fica 7 anos no estômago", "Cola-se às costelas", "Sai normalmente em poucos dias", "Dissolve-se em 5 minutos"],
+    certa: 2,
+    curiosidade: "O corpo não digere a base de goma, mas expulsa-a normalmente pelo trânsito intestinal."
+  },
+  {
+    id: "tr51", categoria: "Mitos de Avó à Prova", bloco: "divertido", dificuldade: 1,
+    pergunta: "O que provoca o barulho seco quando estalas os dedos?",
+    opcoes: ["Ossos a baterem", "Tendões a raspar", "Bolhas de gás nas articulações", "Cartilagem a partir"],
+    certa: 2,
+    curiosidade: "A queda rápida de pressão no líquido sinovial cria ou colapsa pequenas bolhas de gás."
+  },
+  {
+    id: "tr52", categoria: "Mitos de Avó à Prova", bloco: "divertido", dificuldade: 1,
+    pergunta: "Cortar o cabelo ou rapar a barba faz com que o pelo cresça mais grosso?",
+    opcoes: ["Sim, duplica a espessura", "Não, só parece porque a ponta fica reta", "Só se for na lua cheia", "Sim, mas apenas no inverno"],
+    certa: 1,
+    curiosidade: "O corte não altera o folículo; o pelo parece mais áspero apenas porque a ponta cortada não é fina."
+  },
+  {
+    id: "tr53", categoria: "Mitos de Avó à Prova", bloco: "divertido", dificuldade: 2,
+    pergunta: "Comer cenouras dá mesmo visão noturna de super-herói?",
+    opcoes: ["Sim, vê-se no escuro total", "Não, foi propaganda britânica da 2.ª Guerra", "Só se forem cozidas", "Sim, aumenta 50% a visão"],
+    certa: 1,
+    curiosidade: "A vitamina A faz bem aos olhos, mas o mito da visão noturna foi criado para esconder o uso de radares na guerra."
+  },
+  {
+    id: "tr54", categoria: "Mitos de Avó à Prova", bloco: "divertido", dificuldade: 2,
+    pergunta: "Qual é a verdadeira causa das constipações no inverno?",
+    opcoes: ["Andar descalço no chão frio", "Vírus transmitidos entre pessoas", "Sair com o cabelo molhado", "Correntes de ar na sala"],
+    certa: 1,
+    curiosidade: "O frio não cria vírus; ficamos mais constipados no inverno porque passamos mais tempo em espaços fechados."
+  },
+  {
+    id: "tr55", categoria: "Mitos de Avó à Prova", bloco: "divertido", dificuldade: 2,
+    pergunta: "O mito de que 'só usamos 10% do nosso cérebro' é verdadeiro?",
+    opcoes: ["Sim, 90% está desligado", "Não, usamos praticamente todo o cérebro", "Só usamos 10% a dormir", "Só os adultos usam 10%"],
+    certa: 1,
+    curiosidade: "Exames de ressonância mostram que quase todas as regiões do cérebro estão ativas ao longo do dia."
+  },
+  {
+    id: "tr56", categoria: "Mitos de Avó à Prova", bloco: "divertido", dificuldade: 3,
+    pergunta: "Os touros ficam realmente furiosos por causa da cor vermelha da capa?",
+    opcoes: ["Sim, odeiam vermelho", "Não, reagem ao movimento da capa", "Só os touros adultos", "Ficam furiosos com amarelo"],
+    certa: 1,
+    curiosidade: "Os bovinos são dicromatas e não distinguem bem o vermelho; o que os provoca é o agitar do pano."
+  },
+
+  // 9. Leis Absurdas (Mas Reais) (7)
+  {
+    id: "tr57", categoria: "Leis Absurdas (Mas Reais)", bloco: "divertido", dificuldade: 1,
+    pergunta: "Na famosa autoestrada alemã (Autobahn), que situação dá multa por ser considerada negligência evitável?",
+    opcoes: ["Andar de janelas abertas", "Ficar sem combustível", "Ouvir música alta", "Conduzir de óculos de sol"],
+    certa: 1,
+    curiosidade: "Parar na Autobahn sem motivo inevitável é proibido — e ficar sem gasolina conta como culpa do condutor."
+  },
+  {
+    id: "tr58", categoria: "Leis Absurdas (Mas Reais)", bloco: "divertido", dificuldade: 1,
+    pergunta: "Desde 1992, o que é proibido importar ou vender em Singapura (salvo prescrição médica)?",
+    opcoes: ["Café descafeinado", "Foguetes de festa", "Pastilhas elásticas", "Garrafas de vidro"],
+    certa: 2,
+    curiosidade: "A lei foi criada depois de pastilhas coladas nas portas do metro provocarem vários atrasos."
+  },
+  {
+    id: "tr59", categoria: "Leis Absurdas (Mas Reais)", bloco: "divertido", dificuldade: 2,
+    pergunta: "Na ilha de Capri, em Itália, que tipo de calçado foi proibido nas ruas por fazer demasiado barulho?",
+    opcoes: ["Botas de montanha", "Tamancos de madeira ruidosos", "Sapatilhas de corrida", "Chinelos de borracha"],
+    certa: 1,
+    curiosidade: "A postura municipal dos anos 60 quis preservar a tranquilidade das ruelas em pedra da ilha."
+  },
+  {
+    id: "tr60", categoria: "Leis Absurdas (Mas Reais)", bloco: "divertido", dificuldade: 2,
+    pergunta: "Em Veneza, Itália, alimentar que animais na Praça de São Marcos dá multa elevada?",
+    opcoes: ["Gaivotas", "Pombos", "Gatos vadios", "Patos"],
+    certa: 1,
+    curiosidade: "A proibição existe desde 2008 para proteger os monumentos históricos dos dejetos das aves."
+  },
+  {
+    id: "tr61", categoria: "Leis Absurdas (Mas Reais)", bloco: "divertido", dificuldade: 2,
+    pergunta: "Na Dinamarca, o que exige a lei que os condutores façam antes de arrancar se não virem o chão sob o carro?",
+    opcoes: ["Buzinar duas vezes", "Verificar se há crianças debaixo", "Piscar os máximos", "Abrir a bagageira"],
+    certa: 1,
+    curiosidade: "O código da estrada obriga a garantir que não existe ninguém ou nenhum obstáculo debaixo do veículo."
+  },
+  {
+    id: "tr62", categoria: "Leis Absurdas (Mas Reais)", bloco: "divertido", dificuldade: 3,
+    pergunta: "Na cidade de Eraclea (perto de Veneza), que atividade clássica de verão foi proibida na praia?",
+    opcoes: ["Jogar raquetes", "Construir castelos de areia grandes", "Usar colchões insufláveis", "Ouvir rádio com fones"],
+    certa: 1,
+    curiosidade: "As autoridades alegaram que buracos fundos e castelos grandes atrapalhavam a passagem dos nadadores-salvadores."
+  },
+  {
+    id: "tr63", categoria: "Leis Absurdas (Mas Reais)", bloco: "divertido", dificuldade: 3,
+    pergunta: "Em vários cantões da Suíça, que tarefa doméstica é frequentemente proibida aos domingos por lei do ruído?",
+    opcoes: ["Cozinhar sopa", "Cortar a relva", "Fazer a cama", "Regar plantas à mão"],
+    certa: 1,
+    curiosidade: "Os domingos na Suíça têm regras rígidas de silêncio — cortar relva ou reciclar vidro dá mesmo multa."
+  },
+
+  // 10. Invenções por Acidente (7)
+  {
+    id: "tr64", categoria: "Invenções por Acidente", bloco: "divertido", dificuldade: 1,
+    pergunta: "Em 1945, como descobriu Percy Spencer por acidente o princípio do forno micro-ondas?",
+    opcoes: ["Um ovo explodiu no prato", "Um chocolate derreteu-lhe no bolso", "Aqueceu água num motor", "Queimou o almoço num rádio"],
+    certa: 1,
+    curiosidade: "Ele trabalhava junto a um magnetrão de radar quando percebeu que a barra de chocolate no bolso tinha derretido."
+  },
+  {
+    id: "tr65", categoria: "Invenções por Acidente", bloco: "divertido", dificuldade: 1,
+    pergunta: "O Velcro foi inventado por um engenheiro suíço depois de encontrar o quê agarrado ao pelo do seu cão?",
+    opcoes: ["Sementes com pequenos ganchos", "Resina de pinheiro", "Teias de aranha", "Algas do lago"],
+    certa: 0,
+    curiosidade: "George de Mestral observou as sementes de bardana ao microscópio e copiou os ganchos minúsculos."
+  },
+  {
+    id: "tr66", categoria: "Invenções por Acidente", bloco: "divertido", dificuldade: 2,
+    pergunta: "Que famoso antibiótico nasceu em 1928 quando Alexander Fleming esqueceu uma placa suja que ganhou bolor?",
+    opcoes: ["Aspirina", "Penicilina", "Insulina", "Ibuprofeno"],
+    certa: 1,
+    curiosidade: "O fungo Penicillium tinha destruído todas as bactérias à sua volta na placa esquecida."
+  },
+  {
+    id: "tr67", categoria: "Invenções por Acidente", bloco: "divertido", dificuldade: 2,
+    pergunta: "Como nasceram os famosos blocos autocolantes 'Post-it' nos anos 70?",
+    opcoes: ["De uma cola que colava pouco", "De papel de embrulho sobrante", "De uma experiência de pintura", "De selos de correio com defeito"],
+    certa: 0,
+    curiosidade: "Spencer Silver tentava criar uma cola superforte, mas saiu uma cola fraca que descolava sem rasgar o papel."
+  },
+  {
+    id: "tr68", categoria: "Invenções por Acidente", bloco: "divertido", dificuldade: 2,
+    pergunta: "Segundo a história popular, porque cortou um chef batatas finíssimas em 1853, criando as batatas fritas de pacote?",
+    opcoes: ["Ficou sem óleo", "Por birra com um cliente exigente", "A faca estava estragada", "Queria poupar batatas"],
+    certa: 1,
+    curiosidade: "O cliente devolveu o prato dizendo que as batatas eram grossas demais; George Crum cortou-as tão finas que ficaram estaladiças."
+  },
+  {
+    id: "tr69", categoria: "Invenções por Acidente", bloco: "divertido", dificuldade: 3,
+    pergunta: "Para que servia originalmente a massa 'Play-Doh' antes de se tornar um brinquedo infantil?",
+    opcoes: ["Tapar furos na parede", "Limpar papel de parede com fuligem", "Polir prata de mesa", "Fazer velas caseiras"],
+    certa: 1,
+    curiosidade: "Quando o aquecimento a gás substituiu o carvão, sobrou stock e transformaram-na em plasticina colorida."
+  },
+  {
+    id: "tr70", categoria: "Invenções por Acidente", bloco: "divertido", dificuldade: 3,
+    pergunta: "O famoso brinquedo de mola 'Slinky' nasceu em 1943 quando um engenheiro viu cair uma mola feita para quê?",
+    opcoes: ["Sofás de hotel", "Estabilizar instrumentos em navios", "Portas de garagem", "Relógios de parede"],
+    certa: 1,
+    curiosidade: "A mola caiu da prateleira e 'caminhou' sozinha degrau abaixo, encantando logo a família do inventor."
+  },
+
+  // 11. Animais Sem Noção (7)
+  {
+    id: "tr71", categoria: "Animais Sem Noção", bloco: "divertido", dificuldade: 1,
+    pergunta: "Qual é o único animal do mundo cujo cocó sai naturalmente em forma de cubo?",
+    opcoes: ["Ornitorrinco", "Camaleão", "Vombate (Wombat)", "Capivara"],
+    certa: 2,
+    curiosidade: "Os cubos não rolam nas pedras, ajudando o vombate a marcar território na Austrália."
+  },
+  {
+    id: "tr72", categoria: "Animais Sem Noção", bloco: "divertido", dificuldade: 1,
+    pergunta: "Que animal tem impressões digitais quase idênticas às humanas?",
+    opcoes: ["Coala", "Guaxinim", "Lontra", "Golfinho"],
+    certa: 0,
+    curiosidade: "Até sob microscópio, as impressões digitais de um coala podem confundir peritos."
+  },
+  {
+    id: "tr73", categoria: "Animais Sem Noção", bloco: "divertido", dificuldade: 2,
+    pergunta: "Qual é a cor real da pele de um urso polar por baixo do pelo?",
+    opcoes: ["Branca", "Cor-de-rosa", "Preta", "Cinzento-clara"],
+    certa: 2,
+    curiosidade: "A pele preta absorve melhor o calor do sol e o pelo é na verdade transparente e oco."
+  },
+  {
+    id: "tr74", categoria: "Animais Sem Noção", bloco: "divertido", dificuldade: 2,
+    pergunta: "Que inseto consegue sentir o sabor da comida usando as patas?",
+    opcoes: ["Formiga", "Borboleta", "Joaninha", "Grilo"],
+    certa: 1,
+    curiosidade: "As borboletas pousam nas folhas e provam-nas com recetores nas patas antes de pôr ovos."
+  },
+  {
+    id: "tr75", categoria: "Animais Sem Noção", bloco: "divertido", dificuldade: 2,
+    pergunta: "Qual é o único mamífero capaz de voar de forma verdadeira e sustentada?",
+    opcoes: ["Esquilo-voador", "Morcego", "Lémure", "Ornitorrinco"],
+    certa: 1,
+    curiosidade: "Outros mamíferos apenas planam; o morcego é o único que bate asas para voar."
+  },
+  {
+    id: "tr76", categoria: "Animais Sem Noção", bloco: "divertido", dificuldade: 3,
+    pergunta: "Onde fica localizado o coração de um camarão?",
+    opcoes: ["Na cauda", "Na cabeça", "Nas patas dianteiras", "Não tem coração"],
+    certa: 1,
+    curiosidade: "Na anatomia do camarão, o coração está no cefalotórax — a zona da cabeça e tórax fundidos."
+  },
+  {
+    id: "tr77", categoria: "Animais Sem Noção", bloco: "divertido", dificuldade: 3,
+    pergunta: "Quanto tempo pode dormir um caracol de jardim de uma só vez quando o tempo está demasiado seco?",
+    opcoes: ["Até 2 dias", "Até 3 semanas", "Até 3 anos", "Nunca dorme"],
+    certa: 2,
+    curiosidade: "Em estivação prolongada, o caracol sela a concha com muco e pode ficar dormente até 3 anos."
+  }
 ];

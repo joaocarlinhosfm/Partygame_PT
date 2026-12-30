@@ -2,6 +2,7 @@
 // MOTOR APRESENTADOR 3D — TÓ-ZÉ (Three.js + Fallback SVG + Voz Híbrida PT-PT)
 // ==========================================================================
 import { FALAS_TOZE } from "./dados-apresentador.js";
+import { audio } from "./motor-core.js";
 
 const CORES_EMOCAO = {
   idle: 0x38bdf8,
@@ -24,6 +25,10 @@ export class ApresentadorToZe {
     this.textoEl = textoEl;
 
     this.modoVoz = "cartoon"; // 'cartoon' | 'pt' | 'mudo'
+    this.somGlobalAtivo = true;
+    this.rafAtivo = false;
+    this.rafId = 0;
+    this.renderFn = null;
     this.filtro = "familia";  // 'familia' | 'amigos'
     this.emocao = "idle";
     this.emocaoTimer = null;
@@ -37,7 +42,6 @@ export class ApresentadorToZe {
     this.olharAtual = { x: 0, y: 0 };
 
     this.usando3D = false;
-    this.audioCtx = null;
     this.vozesPt = [];
 
     if ("speechSynthesis" in window) {
@@ -55,6 +59,28 @@ export class ApresentadorToZe {
   definirModoVoz(modo) {
     this.modoVoz = modo;
     if (modo === "mudo") this.calar();
+  }
+
+  definirSomGlobal(ativo) {
+    this.somGlobalAtivo = Boolean(ativo);
+    if (!this.somGlobalAtivo) this.calar();
+  }
+
+  definirVisivel3D(visivel) {
+    if (visivel) this.retomarLoop3D();
+    else this.pausarLoop3D();
+  }
+
+  pausarLoop3D() {
+    if (!this.rafAtivo) return;
+    this.rafAtivo = false;
+    cancelAnimationFrame(this.rafId);
+  }
+
+  retomarLoop3D() {
+    if (!this.usando3D || this.rafAtivo || !this.renderFn || document.hidden) return;
+    this.rafAtivo = true;
+    this.rafId = requestAnimationFrame(this.renderFn);
   }
 
   definirFiltro(filtro) {
@@ -136,7 +162,7 @@ export class ApresentadorToZe {
       }, duracaoBalaoMs);
     }
 
-    if (this.modoVoz === "mudo") {
+    if (this.modoVoz === "mudo" || !this.somGlobalAtivo) {
       this.animarBocaSilenciosa(Math.min(2600, texto.length * 42));
       return;
     }
@@ -174,29 +200,26 @@ export class ApresentadorToZe {
   }
 
   falarCartoon(texto) {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (AudioCtx && !this.audioCtx) {
-      try { this.audioCtx = new AudioCtx(); } catch {}
+    if (!this.somGlobalAtivo) {
+      this.animarBocaSilenciosa(Math.min(2600, texto.length * 42));
+      return;
     }
-    if (this.audioCtx && this.audioCtx.state === "suspended") {
-      this.audioCtx.resume().catch(() => {});
-    }
-
+    const ctx = audio.obterContexto();
     this.aFalar = true;
     const silabas = Math.min(18, Math.max(5, Math.ceil(texto.length / 4)));
     let i = 0;
 
     const tocarSilaba = () => {
-      if (!this.aFalar || i >= silabas) {
+      if (!this.aFalar || !this.somGlobalAtivo || i >= silabas) {
         this.aFalar = false;
         this.bocaAberta = 0;
         return;
       }
       i++;
-      if (this.audioCtx && this.audioCtx.state === "running") {
-        const agora = this.audioCtx.currentTime;
-        const osc = this.audioCtx.createOscillator();
-        const gain = this.audioCtx.createGain();
+      if (ctx && ctx.state === "running") {
+        const agora = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         const base = this.emocao === "gargalhada" ? 410 : this.emocao === "choque" ? 480 : 310;
         const freq = base + (Math.sin(i * 1.9) * 70) + (Math.random() * 45);
         osc.type = "triangle";
@@ -208,7 +231,7 @@ export class ApresentadorToZe {
         gain.gain.exponentialRampToValueAtTime(0.0001, agora + 0.085);
 
         osc.connect(gain);
-        gain.connect(this.audioCtx.destination);
+        gain.connect(ctx.destination);
         osc.start(agora);
         osc.stop(agora + 0.095);
       }
@@ -395,15 +418,23 @@ export class ApresentadorToZe {
     let ultimoTs = performance.now();
     let tAcum = 0;
 
+    this.canvas.addEventListener("webglcontextlost", (ev) => {
+      ev.preventDefault();
+      this.pausarLoop3D();
+      this.usando3D = false;
+      this.ativarSvgFallback();
+    });
+
     const animar = (agora) => {
-      requestAnimationFrame(animar);
+      if (!this.rafAtivo) return;
       const dt = Math.min(0.05, Math.max(0.001, (agora - ultimoTs) / 1000));
       ultimoTs = agora;
 
-      // Poupa GPU quando o canvas está oculto (Splash, tab inativa ou ecrãs <= 1024px)
       if (document.hidden || !this.canvas || this.canvas.offsetParent === null) {
+        this.rafAtivo = false;
         return;
       }
+      this.rafId = requestAnimationFrame(animar);
 
       tAcum += dt;
       const t = tAcum;
@@ -496,7 +527,29 @@ export class ApresentadorToZe {
 
       renderer.render(scene, camera);
     };
-    requestAnimationFrame(animar);
+
+    this.renderFn = (agora) => {
+      ultimoTs = agora;
+      animar(agora);
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) this.pausarLoop3D();
+      else if (this.canvas && this.canvas.offsetParent !== null) this.retomarLoop3D();
+    });
+
+    if (typeof ResizeObserver !== "undefined") {
+      const ro = new ResizeObserver(() => {
+        if (this.canvas && this.canvas.offsetParent !== null) this.retomarLoop3D();
+        else this.pausarLoop3D();
+      });
+      ro.observe(this.canvas);
+    }
+
+    if (this.canvas && this.canvas.offsetParent !== null) {
+      this.rafAtivo = true;
+      this.rafId = requestAnimationFrame(this.renderFn);
+    }
   }
 
   ativarSvgFallback() {

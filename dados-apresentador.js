@@ -394,6 +394,61 @@ export const FALAS_TOZE = {
     amigos: [
       "FINAL À TUGA! Todos contra todos — agora vê-se quem tem realmente piada!"
     ]
+  },
+
+  tr_streak: {
+    emocao: "festa",
+    familia: [
+      "Atenção que {nome} já vai em {serie} certas seguidas! Alguém lhe tire a Wikipédia!",
+      "Ninguém pára {nome}! {serie} respostas seguidas no alvo!"
+    ],
+    amigos: [
+      "{nome} está on fire com {serie} certas seguidas! Isto é conhecimento ou bruxaria?"
+    ]
+  },
+
+  tr_todos_erraram: {
+    emocao: "gargalhada",
+    familia: [
+      "Zero acertos?! Vou ter de mandar a sala toda de volta para a escola!",
+      "Ninguém acertou nesta! Ainda bem que não havia prémio em dinheiro!"
+    ],
+    amigos: [
+      "Zero em toda a linha! Que orgulho de cultura geral nesta sala!"
+    ]
+  },
+
+  tr_todos_acertaram: {
+    emocao: "festa",
+    familia: [
+      "100% de acertos! Afinal esta família sabe mesmo disto!",
+      "Toda a sala acertou! Vou ter de dificultar a próxima pergunta!"
+    ],
+    amigos: [
+      "Pleno de acertos! Estão todos afiados hoje!"
+    ]
+  },
+
+  tr_aposta_final: {
+    emocao: "surpreso",
+    familia: [
+      "Chegou a Aposta Final! Olhem bem para a categoria e decidam quanto arriscam!",
+      "Última pergunta da noite! Agora é hora de apostar com cabeça... ou com coragem!"
+    ],
+    amigos: [
+      "APOSTA FINAL! Quem é que tem coragem para ir com tudo?"
+    ]
+  },
+
+  tr_all_in: {
+    emocao: "choque",
+    familia: [
+      "{nome} apostou TUDO na final! Coração forte ou loucura total!",
+      "ALL-IN de {nome}! Tudo ou nada nesta última pergunta!"
+    ],
+    amigos: [
+      "{nome} meteu a casa toda na Aposta Final! Que sangue-frio!"
+    ]
   }
 
 };

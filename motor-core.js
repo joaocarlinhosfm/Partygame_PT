@@ -1,5 +1,5 @@
 // ==========================================================================
-// MOTOR CORE — CATÁLOGO, ÁUDIO WEB API, QR CODE, RELÓGIO ÚNICO E FX CANVAS
+// MOTOR CORE — CATÁLOGO, ÁUDIO WEB API, QR CODE, TIMERS PAUSÁVEIS E FX CANVAS
 // ==========================================================================
 
 export const AVATARES = ["🦊", "🐻", "🐙", "🦁", "🐸", "🐼", "🦄", "🐧", "🐯", "🦖", "🐝", "🦉"];
@@ -86,9 +86,16 @@ export const CATALOGO_JOGOS = [
     id: "trivia_tuga",
     nome: "Trívia à Portuguesa",
     icone: "📚",
-    ativo: false,
-    etiqueta: "Em breve",
-    descricao: "Perguntas rápidas A/B/C/D sem escrita, séries de acertos e Aposta Final."
+    ativo: true,
+    minJogadores: 2,
+    maxJogadores: 10,
+    etiqueta: "",
+    descricao: "Concurso rápido A/B/C/D sem escrita em 11 categorias divertidas, com ajuda 50/50, séries de acertos e Aposta Final!",
+    regras: [
+      "Lê a pergunta na TV e toca rápido em A, B, C ou D no telemóvel (quanto mais rápido, mais pontos).",
+      "Tens 1 ajuda 50/50 por jogo para eliminar duas erradas e bónus por acertar várias seguidas!",
+      "Na 8.ª ronda (Aposta Final) vês só a categoria, apostas os teus pontos e decides tudo no fim!"
+    ]
   }
 ];
 
@@ -96,6 +103,14 @@ export function prefereMovimentoReduzido() {
   return typeof window !== "undefined" &&
     window.matchMedia &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+export function cssEscape(valor) {
+  const s = String(valor ?? "");
+  if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
+    return CSS.escape(s);
+  }
+  return s.replace(/["\\#.:[\]()]/g, "\\$&");
 }
 
 // ==========================================================================
@@ -175,7 +190,7 @@ export function renderizarQrCode(container, urlDestino) {
 }
 
 // ==========================================================================
-// SINTETIZADOR DE ÁUDIO WEB AUDIO API (ZERO FICHEIROS MP3)
+// SINTETIZADOR DE ÁUDIO WEB AUDIO API (PARTILHADO COM TÓ-ZÉ)
 // ==========================================================================
 class MotorAudio {
   constructor() {
@@ -183,10 +198,17 @@ class MotorAudio {
     this.ativo = true;
   }
 
+  obterContexto() {
+    this.desbloquear();
+    return this.ctx;
+  }
+
   desbloquear() {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (AudioCtx) this.ctx = new AudioCtx();
+      if (AudioCtx) {
+        try { this.ctx = new AudioCtx(); } catch (e) { console.warn("AudioContext indisponível:", e); }
+      }
     }
     if (this.ctx && this.ctx.state === "suspended") {
       this.ctx.resume().catch(() => {});
@@ -283,38 +305,147 @@ class MotorAudio {
 export const audio = new MotorAudio();
 
 // ==========================================================================
-// GESTOR DE TIMERS CANCELÁVEIS (TIMERS + RAF UNIFICADOS)
+// GESTOR DE TIMERS PAUSÁVEIS E CANCELÁVEIS (ZERO DEADLOCKS EM PAUSA)
 // ==========================================================================
 export class GestorTimers {
   constructor() {
-    this.timeouts = new Set();
-    this.intervals = new Set();
-    this.rafs = new Set();
+    this.tarefas = new Set(); // { id, fn, terminaEm, restanteMs }
+    this.contagens = new Set(); // { rafId, duracaoMs, restanteMs, inicio, aoProgresso, aoTerminar }
     this.canceladores = new Set();
+    this.pausado = false;
+    this.geracao = 0;
   }
 
   agendar(fn, ms) {
-    const id = setTimeout(() => {
-      this.timeouts.delete(id);
-      fn();
-    }, ms);
-    this.timeouts.add(id);
-    return id;
+    const espera = Math.max(0, ms);
+    const tarefa = { id: 0, fn, terminaEm: performance.now() + espera, restanteMs: espera };
+    this.tarefas.add(tarefa);
+    if (!this.pausado) {
+      tarefa.id = setTimeout(() => {
+        this.tarefas.delete(tarefa);
+        fn();
+      }, espera);
+    }
+    return tarefa;
   }
 
-  repetir(fn, ms) {
-    const id = setInterval(fn, ms);
-    this.intervals.add(id);
-    return id;
-  }
-
-  raf(fn) {
-    const id = requestAnimationFrame((t) => {
-      this.rafs.delete(id);
-      fn(t);
+  // Espera assíncrona pausável e cancelável: retorna true se concluiu normalmente, false se cancelada
+  esperar(ms) {
+    const geracaoAtual = this.geracao;
+    return new Promise((resolve) => {
+      const tarefa = this.agendar(() => {
+        resolve(this.geracao === geracaoAtual);
+      }, ms);
+      tarefa.resolveCancelado = () => resolve(false);
     });
-    this.rafs.add(id);
-    return id;
+  }
+
+  // Contagem suave a 60fps com suporte nativo a pausa/retoma
+  contar(duracaoMs, aoProgresso, aoTerminar) {
+    const item = {
+      rafId: 0,
+      duracaoMs: Math.max(1, duracaoMs),
+      restanteMs: Math.max(0, duracaoMs),
+      inicio: performance.now(),
+      aoProgresso,
+      aoTerminar
+    };
+    this.contagens.add(item);
+
+    const rodar = () => {
+      if (this.pausado || !this.contagens.has(item)) return;
+      const agora = performance.now();
+      const decorrido = agora - item.inicio;
+      const rest = Math.max(0, item.restanteMs - decorrido);
+      const prog = rest / item.duracaoMs;
+
+      if (typeof item.aoProgresso === "function") {
+        item.aoProgresso(prog, rest);
+      }
+
+      if (rest > 0) {
+        item.rafId = requestAnimationFrame(rodar);
+      } else {
+        this.contagens.delete(item);
+        if (typeof item.aoTerminar === "function") item.aoTerminar();
+      }
+    };
+
+    item.rodar = rodar;
+    if (!this.pausado) {
+      item.rafId = requestAnimationFrame(rodar);
+    }
+    return item;
+  }
+
+  obterTempoRestantePrincipal() {
+    for (const item of this.contagens) {
+      if (this.pausado) return item.restanteMs;
+      return Math.max(0, item.restanteMs - (performance.now() - item.inicio));
+    }
+    return 0;
+  }
+
+  pausar() {
+    if (this.pausado) return;
+    this.pausado = true;
+    const agora = performance.now();
+
+    for (const tarefa of this.tarefas) {
+      clearTimeout(tarefa.id);
+      tarefa.id = 0;
+      tarefa.restanteMs = Math.max(0, tarefa.terminaEm - agora);
+    }
+
+    for (const item of this.contagens) {
+      cancelAnimationFrame(item.rafId);
+      item.rafId = 0;
+      item.restanteMs = Math.max(0, item.restanteMs - (agora - item.inicio));
+    }
+  }
+
+  retomar() {
+    if (!this.pausado) return;
+    this.pausado = false;
+    const agora = performance.now();
+
+    for (const tarefa of [...this.tarefas]) {
+      tarefa.terminaEm = agora + tarefa.restanteMs;
+      tarefa.id = setTimeout(() => {
+        this.tarefas.delete(tarefa);
+        tarefa.fn();
+      }, tarefa.restanteMs);
+    }
+
+    for (const item of [...this.contagens]) {
+      item.inicio = agora;
+      item.rafId = requestAnimationFrame(item.rodar);
+    }
+  }
+
+  // Avança imediatamente a próxima espera/contagem pendente (usado em "Saltar fase")
+  forcarFimAtual() {
+    const estavaPausado = this.pausado;
+    this.pausado = false;
+
+    if (this.contagens.size > 0) {
+      const [item] = [...this.contagens];
+      cancelAnimationFrame(item.rafId);
+      this.contagens.delete(item);
+      if (typeof item.aoTerminar === "function") item.aoTerminar();
+      return true;
+    }
+
+    if (this.tarefas.size > 0) {
+      const [tarefa] = [...this.tarefas];
+      clearTimeout(tarefa.id);
+      this.tarefas.delete(tarefa);
+      tarefa.fn();
+      return true;
+    }
+
+    this.pausado = estavaPausado;
+    return false;
   }
 
   registarCancelador(fn) {
@@ -322,15 +453,25 @@ export class GestorTimers {
   }
 
   limparTudo() {
-    for (const id of this.timeouts) clearTimeout(id);
-    for (const id of this.intervals) clearInterval(id);
-    for (const id of this.rafs) cancelAnimationFrame(id);
-    for (const fn of this.canceladores) {
-      try { fn(); } catch {}
+    this.geracao += 1;
+    this.pausado = false;
+
+    for (const tarefa of this.tarefas) {
+      clearTimeout(tarefa.id);
+      if (typeof tarefa.resolveCancelado === "function") {
+        tarefa.resolveCancelado();
+      }
     }
-    this.timeouts.clear();
-    this.intervals.clear();
-    this.rafs.clear();
+    this.tarefas.clear();
+
+    for (const item of this.contagens) {
+      cancelAnimationFrame(item.rafId);
+    }
+    this.contagens.clear();
+
+    for (const fn of this.canceladores) {
+      try { fn(); } catch (e) { console.warn("Erro ao cancelar efeito:", e); }
+    }
     this.canceladores.clear();
   }
 }
@@ -367,7 +508,7 @@ export function rollNumero(el, de, para, duracaoMs = 720, sufixo = " pts") {
 }
 
 // ==========================================================================
-// MOTOR FX CANVAS (CANHÕES LATERAIS 3D + REAÇÕES + REDUCED-MOTION)
+// MOTOR FX CANVAS (CANHÕES LATERAIS 3D + REAÇÕES + DEBOUNCE RESIZE)
 // ==========================================================================
 export class MotorFxCanvas {
   constructor(canvas) {
@@ -377,10 +518,14 @@ export class MotorFxCanvas {
     this.emojis = [];
     this.rodando = false;
     this.ultimoT = 0;
+    this.resizeTimer = null;
 
     if (this.canvas) {
       this.redimensionar();
-      window.addEventListener("resize", () => this.redimensionar());
+      window.addEventListener("resize", () => {
+        clearTimeout(this.resizeTimer);
+        this.resizeTimer = setTimeout(() => this.redimensionar(), 120);
+      });
     }
   }
 
@@ -394,7 +539,6 @@ export class MotorFxCanvas {
     this.dpr = dpr;
   }
 
-  // Canhões laterais de estúdio com arrasto do ar e rotação 3D simulada
   lancarConfetis(quantidade = 80) {
     if (!this.ctx || prefereMovimentoReduzido()) return;
     const cores = ["#ff4d6d", "#facc15", "#22c55e", "#38bdf8", "#a855f7", "#ffffff"];

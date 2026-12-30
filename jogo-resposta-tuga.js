@@ -1,12 +1,20 @@
 // ==========================================================================
-// JOGO 5 — RESPOSTA À TUGA (Duelos 1v1 + Goleadas + Final com Medalhas)
+// JOGO 5 — RESPOSTA À TUGA (Duelos 1v1 + Goleadas + Final Medalhas — Completo)
 // ==========================================================================
 import { PERGUNTAS_RESPOSTA_TUGA, SIGLAS_FINAL_TUGA } from "./dados-perguntas.js";
-import { embaralhar, escaparHtml } from "./motor-core.js";
+import { embaralhar, escaparHtml, cssEscape } from "./motor-core.js";
 
 export const JOGO_RESPOSTA_TUGA = {
   id: "resposta_tuga",
   nome: "Resposta à Tuga",
+
+  obterTotalRondas() {
+    return 3;
+  },
+
+  obterEtiquetaFinal() {
+    return "Final à Tuga";
+  },
 
   escolherPerguntasDuelo(qtd, usadasSet, filtro) {
     let pool = PERGUNTAS_RESPOSTA_TUGA.filter((p) => {
@@ -46,7 +54,6 @@ export const JOGO_RESPOSTA_TUGA = {
     const tempoVotarDuelo = config.modoFamilia ? 28 : 18;
     const tempoVotarFinal = config.modoFamilia ? 50 : 35;
 
-    // ---- RONDA 3: FINAL À TUGA (TODOS NA MESMA SIGLA/MANCHETE) ----
     if (eFinal) {
       const perguntaFinal = this.escolherFinal(usadasSet, config.filtro);
       return {
@@ -57,6 +64,7 @@ export const JOGO_RESPOSTA_TUGA = {
           tempoVotarFinal,
           respostasFinal: []
         },
+        mapaPrivado: {},
         rondaFirebase: {
           numero,
           totalRondas,
@@ -78,11 +86,10 @@ export const JOGO_RESPOSTA_TUGA = {
       };
     }
 
-    // ---- RONDAS 1 E 2: EMPARELHAMENTO EM ANEL (cada jogador tem 2 perguntas) ----
-    const n = ativos.length;
+    const n = Math.max(1, ativos.length);
     const duelos = [];
-    const perguntasPorUid = {};
-    ativos.forEach((j) => { perguntasPorUid[j.uid] = []; });
+    const mapaPrivado = {};
+    ativos.forEach((j) => { mapaPrivado[j.uid] = { perguntasDuelo: [] }; });
 
     const numDuelos = n === 2 ? 2 : n;
     const perguntas = this.escolherPerguntasDuelo(numDuelos, usadasSet, config.filtro);
@@ -99,8 +106,8 @@ export const JOGO_RESPOSTA_TUGA = {
         uidA: jA.uid,
         uidB: jB.uid
       });
-      perguntasPorUid[jA.uid].push({ dueloId, slot: "A", texto: p.texto, emergencia: p.emergencia?.[0] || "Sem comentários" });
-      perguntasPorUid[jB.uid].push({ dueloId, slot: "B", texto: p.texto, emergencia: p.emergencia?.[1] || p.emergencia?.[0] || "Foi o que deu" });
+      mapaPrivado[jA.uid].perguntasDuelo.push({ dueloId, slot: "A", texto: p.texto, emergencia: p.emergencia?.[0] || "Sem comentários" });
+      mapaPrivado[jB.uid].perguntasDuelo.push({ dueloId, slot: "B", texto: p.texto, emergencia: p.emergencia?.[1] || p.emergencia?.[0] || "Foi o que deu" });
     }
 
     return {
@@ -113,6 +120,7 @@ export const JOGO_RESPOSTA_TUGA = {
         tempoVotarDuelo,
         multiplicador: numero === 2 ? 2 : 1
       },
+      mapaPrivado,
       rondaFirebase: {
         numero,
         totalRondas,
@@ -123,7 +131,6 @@ export const JOGO_RESPOSTA_TUGA = {
         perguntaId: `rt_r${numero}`,
         dadosPublicos: {
           eFinal: false,
-          perguntasPorUid,
           dueloAtual: null,
           revelacaoDuelo: null
         },
@@ -131,6 +138,186 @@ export const JOGO_RESPOSTA_TUGA = {
         votos: {}
       }
     };
+  },
+
+  iniciarRondaTV(ctx) {
+    ctx.marcarInicioFase();
+    ctx.mostrarTimer();
+    if (ctx.estadoLocal.eFinal) {
+      ctx.toze.falarEvento("rt_final");
+      ctx.iniciarTemporizadorFase(ctx.estadoLocal.tempoEscrever * 1000, () => this.avancarVotarFinal(ctx));
+    } else {
+      ctx.iniciarTemporizadorFase(ctx.estadoLocal.tempoEscrever * 1000, () => this.iniciarDuelos(ctx));
+    }
+  },
+
+  async iniciarDuelos(ctx) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const sala = ctx.obterSala();
+    if (!st || sala?.meta?.estado !== "RONDA") return;
+
+    const respostas = sala.ronda?.respostas || {};
+    st.respostasColetadas = {};
+    for (const [uid, r] of Object.entries(respostas)) {
+      if (r && r.mapa) st.respostasColetadas[uid] = r.mapa;
+    }
+    st.indiceDuelo = 0;
+    await this.avancarProximoDuelo(ctx);
+  },
+
+  async avancarProximoDuelo(ctx) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const sala = ctx.obterSala();
+    if (!st || sala?.meta?.estado !== "RONDA") return;
+
+    while (st.indiceDuelo < st.duelos.length) {
+      const duelo = st.duelos[st.indiceDuelo];
+      const dueloPub = this.montarDueloPublico(duelo, st.respostasColetadas);
+      if (dueloPub.temA || dueloPub.temB) {
+        st.dueloAtualPub = dueloPub;
+        ctx.definirBadgeRonda(`Ronda ${sala.ronda.numero} · Duelo ${st.indiceDuelo + 1} de ${st.duelos.length}`, st.multiplicador > 1);
+
+        if (!dueloPub.temA || !dueloPub.temB) {
+          const faltouUid = dueloPub.temA ? dueloPub.uidB : dueloPub.uidA;
+          const nomeFaltou = sala.jogadores?.[faltouUid]?.nome || "Alguém";
+          ctx.toze.falarEvento("rt_sem_palavras", { nome: nomeFaltou });
+          await this.revelarDuelo(ctx);
+          return;
+        }
+
+        const seg = st.tempoVotarDuelo;
+        ctx.marcarInicioFase();
+        ctx.mostrarTimer();
+        ctx.audio.tocar("revelar");
+
+        await ctx.atualizarRonda({
+          fase: "VOTAR_DUELO",
+          duracaoSeg: seg,
+          terminaEm: Date.now() + seg * 1000,
+          votos: {},
+          dadosPublicos: {
+            ...(sala.ronda.dadosPublicos || {}),
+            dueloAtual: dueloPub,
+            revelacaoDuelo: null
+          }
+        });
+
+        ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelarDuelo(ctx));
+        return;
+      }
+      st.indiceDuelo += 1;
+    }
+
+    ctx.mostrarTabelaIntermedia();
+  },
+
+  async revelarDuelo(ctx) {
+    ctx.timers.limparTudo();
+    ctx.ocultarTimer();
+
+    const st = ctx.estadoLocal;
+    const dueloPub = st.dueloAtualPub;
+    const res = this.calcularResultadoDuelo(ctx.obterSala(), dueloPub, st.multiplicador);
+    await ctx.aplicarPontosRonda(res);
+
+    const rev = res.revelacaoDuelo;
+    await ctx.atualizarRonda({
+      fase: "REVELAR_DUELO",
+      dadosPublicos: {
+        ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+        dueloAtual: dueloPub,
+        revelacaoDuelo: rev
+      }
+    });
+
+    if (rev.goleadaA || rev.goleadaB) {
+      ctx.audio.tocar("verdade");
+      ctx.fx.lancarConfetis(65);
+      ctx.toze.falarEvento("rt_goleada", {
+        nomeA: rev.goleadaA ? rev.nomeA : rev.nomeB,
+        nomeB: rev.goleadaA ? rev.nomeB : rev.nomeA
+      });
+    } else if (rev.empate) {
+      ctx.audio.tocar("revelar");
+      ctx.toze.falarEvento("rt_empate", { nomeA: rev.nomeA, nomeB: rev.nomeB });
+    } else {
+      ctx.audio.tocar("revelar");
+    }
+
+    const ok = await ctx.esperar(dueloPub.temA && dueloPub.temB ? 4500 : 3200);
+    if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    st.indiceDuelo += 1;
+    await this.avancarProximoDuelo(ctx);
+  },
+
+  async avancarVotarFinal(ctx) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const sala = ctx.obterSala();
+    const opcoes = this.construirOpcoesFinal(sala, st);
+
+    // Fix H6: se menos de 2 jogadores responderam, evita ecrã de votação vazio/preso
+    if (!opcoes.length) {
+      ctx.mostrarPodioFinal();
+      return;
+    }
+    if (opcoes.length === 1) {
+      const unico = opcoes[0];
+      const pontosGanhos = { [unico.autorUid]: 750 };
+      const resumos = { [unico.autorUid]: "Única resposta enviada na Final à Tuga! +750 pts" };
+      await ctx.aplicarPontosRonda({ pontosGanhos, resumos, estatisticasDelta: {} });
+      await this.revelarFinal(ctx);
+      return;
+    }
+
+    const seg = st.tempoVotarFinal;
+    ctx.marcarInicioFase();
+    ctx.mostrarTimer();
+    ctx.audio.tocar("revelar");
+
+    await ctx.atualizarRonda({
+      fase: "VOTAR_FINAL",
+      duracaoSeg: seg,
+      terminaEm: Date.now() + seg * 1000,
+      votos: {},
+      dadosPublicos: {
+        ...(sala?.ronda?.dadosPublicos || {}),
+        opcoesFinal: opcoes,
+        revelacaoFinal: null
+      }
+    });
+
+    ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelarFinal(ctx));
+  },
+
+  async revelarFinal(ctx) {
+    ctx.timers.limparTudo();
+    ctx.ocultarTimer();
+
+    const st = ctx.estadoLocal;
+    const res = this.calcularResultadoFinal(ctx.obterSala(), st);
+    await ctx.aplicarPontosRonda(res);
+
+    const itens = res.revelacaoFinal.itens || [];
+    const totalPassos = Math.max(1, itens.length);
+
+    for (let passo = 1; passo <= totalPassos; passo++) {
+      await ctx.atualizarRonda({
+        fase: "REVELAR_FINAL",
+        dadosPublicos: {
+          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+          revelacaoFinal: { ...res.revelacaoFinal, passoVisivel: passo }
+        }
+      });
+      ctx.audio.tocar(passo === totalPassos ? "verdade" : "revelar");
+      if (passo === totalPassos) ctx.fx.lancarConfetis(70);
+      const ok = await ctx.esperar(passo === totalPassos ? 4500 : 2500);
+      if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    }
+
+    ctx.mostrarPodioFinal();
   },
 
   montarDueloPublico(duelo, respostasColetadas) {
@@ -167,7 +354,6 @@ export const JOGO_RESPOSTA_TUGA = {
     const pctA = totalVotos ? Math.round((votantesA.length / totalVotos) * 100) : 0;
     const pctB = totalVotos ? (100 - pctA) : 0;
 
-    // Regra de Goleada: 100% dos votos com pelo menos 2 votantes (sem usar ajuda)
     const goleadaA = totalVotos >= 2 && votantesA.length === totalVotos && !dueloPub.ajudaA;
     const goleadaB = totalVotos >= 2 && votantesB.length === totalVotos && !dueloPub.ajudaB;
 
@@ -175,7 +361,6 @@ export const JOGO_RESPOSTA_TUGA = {
     let ptsA = Math.round((pctA / 100) * base * (dueloPub.ajudaA ? 0.5 : 1)) + (goleadaA ? 500 * multiplicador : 0);
     let ptsB = Math.round((pctB / 100) * base * (dueloPub.ajudaB ? 0.5 : 1)) + (goleadaB ? 500 * multiplicador : 0);
 
-    // Desistência (um lado não respondeu)
     if (dueloPub.temA && !dueloPub.temB) {
       ptsA = 500 * multiplicador;
       ptsB = 0;
@@ -264,7 +449,6 @@ export const JOGO_RESPOSTA_TUGA = {
       medalhasPorId[it.id] = [];
     }
 
-    // Cada voto traz { ouro: id, prata: id, bronze: id } -> 3, 2, 1 pts
     for (const [uidVotante, v] of Object.entries(votos)) {
       const atribuicoes = [
         { id: v.ouro, peso: 3, med: "🥇" },
@@ -305,7 +489,7 @@ export const JOGO_RESPOSTA_TUGA = {
           medalhas: medalhasPorId[it.id] || []
         };
       })
-      .sort((a, b) => a.pts - b.pts); // Menor para maior (suspense até ao Top 1)
+      .sort((a, b) => a.pts - b.pts);
 
     return {
       pontosGanhos,
@@ -313,6 +497,32 @@ export const JOGO_RESPOSTA_TUGA = {
       estatisticasDelta: {},
       revelacaoFinal: { itens }
     };
+  },
+
+  calcularPremios(ordenados, statsSessao, melhorPor) {
+    const standup = melhorPor("melhorDuelo");
+    const goleador = melhorPor("goleadas");
+    const maisRapido = melhorPor("respostasRapidas");
+    return [
+      {
+        titulo: "🎤 Rei do Stand-Up",
+        avatar: standup.avatar,
+        nome: standup.nome,
+        detalhe: `Melhor duelo: ${statsSessao[standup.uid]?.melhorDuelo || 0} pts`
+      },
+      {
+        titulo: "🔥 Caçador de Goleadas",
+        avatar: goleador.avatar,
+        nome: goleador.nome,
+        detalhe: `${statsSessao[goleador.uid]?.goleadas || 0} vitórias unânimes`
+      },
+      {
+        titulo: "⚡ Piada Instantânea",
+        avatar: maisRapido.avatar,
+        nome: maisRapido.nome,
+        detalhe: "Sempre o primeiro a mandar a boca"
+      }
+    ];
   },
 
   renderTV(container, sala) {
@@ -357,11 +567,11 @@ export const JOGO_RESPOSTA_TUGA = {
             ${rev ? `
               <div class="rt-barra-wrap"><div class="rt-barra-pct" style="--pct:${rev.pctA / 100}"></div></div>
               <div class="rt-duelo-rodape">
-                <span class="rt-autor">${rev.avatarA} ${escaparHtml(rev.nomeA)}</span>
+                <span class="rt-autor">${escaparHtml(rev.avatarA)} ${escaparHtml(rev.nomeA)}</span>
                 <span class="rank-pontos mono-tabular">${rev.pctA}% · +${rev.ptsA}</span>
               </div>
               <div class="opcao-tv-etiquetas">
-                ${rev.votantesA.map((v) => `<span class="etiqueta-votante">${v.avatar} ${escaparHtml(v.nome)}</span>`).join("")}
+                ${rev.votantesA.map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
               </div>
             ` : `<span class="meta-etiqueta">Opção A</span>`}
           </article>
@@ -372,11 +582,11 @@ export const JOGO_RESPOSTA_TUGA = {
             ${rev ? `
               <div class="rt-barra-wrap"><div class="rt-barra-pct" style="--pct:${rev.pctB / 100}"></div></div>
               <div class="rt-duelo-rodape">
-                <span class="rt-autor">${rev.avatarB} ${escaparHtml(rev.nomeB)}</span>
+                <span class="rt-autor">${escaparHtml(rev.avatarB)} ${escaparHtml(rev.nomeB)}</span>
                 <span class="rank-pontos mono-tabular">${rev.pctB}% · +${rev.ptsB}</span>
               </div>
               <div class="opcao-tv-etiquetas">
-                ${rev.votantesB.map((v) => `<span class="etiqueta-votante">${v.avatar} ${escaparHtml(v.nome)}</span>`).join("")}
+                ${rev.votantesB.map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
               </div>
             ` : `<span class="meta-etiqueta">Opção B</span>`}
           </article>
@@ -421,7 +631,7 @@ export const JOGO_RESPOSTA_TUGA = {
       }
 
       visiveis.forEach((it, idx) => {
-        let card = grelha.querySelector(`[data-fin-id="${it.id}"]`);
+        let card = grelha.querySelector(`[data-fin-id="${cssEscape(it.id)}"]`);
         if (!card) {
           card = document.createElement("article");
           card.className = "cartao-opcao-tv is-novo-reveal";
@@ -431,10 +641,10 @@ export const JOGO_RESPOSTA_TUGA = {
               <span class="opcao-tv-titulo">${escaparHtml(it.texto)}</span>
               <span class="opcao-tv-votos-num mono-tabular">+${it.pts} pts</span>
             </div>
-            <span class="meta-etiqueta">${it.autorAvatar} ${escaparHtml(it.autorNome)}</span>
+            <span class="meta-etiqueta">${escaparHtml(it.autorAvatar)} ${escaparHtml(it.autorNome)}</span>
             <div class="opcao-tv-etiquetas">
               ${it.medalhas.length
-                ? it.medalhas.map((m) => `<span class="etiqueta-votante">${m.med} ${m.avatar} ${escaparHtml(m.nome)}</span>`).join("")
+                ? it.medalhas.map((m) => `<span class="etiqueta-votante">${m.med} ${escaparHtml(m.avatar)} ${escaparHtml(m.nome)}</span>`).join("")
                 : `<span class="etiqueta-votante">Sem medalhas</span>`}
             </div>
           `;
@@ -450,9 +660,9 @@ export const JOGO_RESPOSTA_TUGA = {
     if (!ronda) return;
     const pub = ronda.dadosPublicos || {};
 
-    // R1/R2: ESCREVER 2 RESPOSTAS COM GRAVAÇÃO PROGRESSIVA (r1 -> r1+r2)
     if (ronda.fase === "ESCREVER") {
-      const minhasPerguntas = (pub.perguntasPorUid || {})[meuUid] || [];
+      // Lê perguntas privadas de salas/$sala/privado/$meuUid (C2)
+      const minhasPerguntas = sala.meuPrivado?.perguntasDuelo || [];
       const jaEnviadas = ronda.respostas?.[meuUid]?.mapa || {};
       const pendenteIdx = minhasPerguntas.findIndex((p) => !jaEnviadas[p.dueloId]);
 
@@ -511,7 +721,8 @@ export const JOGO_RESPOSTA_TUGA = {
         const completo = minhasPerguntas.every((p) => Boolean(novoMapa[p.dueloId]));
         try {
           await aoEnviarResposta({ mapa: novoMapa, completo });
-        } catch {
+        } catch (e) {
+          console.warn("Erro ao enviar resposta RT:", e);
           enviando = false;
           btnEnviar.disabled = false;
           btnEmerg.disabled = false;
@@ -526,13 +737,11 @@ export const JOGO_RESPOSTA_TUGA = {
       return;
     }
 
-    // R1/R2: VOTAR NO DUELO (1 TOQUE RÁPIDO)
     if (ronda.fase === "VOTAR_DUELO" && pub.dueloAtual) {
       const d = pub.dueloAtual;
       const totalAtivos = Object.values(sala.jogadores || {}).filter((j) => j.conectado !== false).length;
       const souParticipante = d.uidA === meuUid || d.uidB === meuUid;
 
-      // Em salas normais (3+), os 2 duelistas ficam em espera; em modo teste (2 jogadores) permite votar para teste
       if (souParticipante && totalAtivos >= 3) {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
@@ -574,7 +783,6 @@ export const JOGO_RESPOSTA_TUGA = {
       return;
     }
 
-    // R3: ESCREVER NA FINAL À TUGA
     if (ronda.fase === "ESCREVER_FINAL") {
       if (ronda.respostas && ronda.respostas[meuUid]) {
         container.innerHTML = `
@@ -625,7 +833,8 @@ export const JOGO_RESPOSTA_TUGA = {
         btnEmerg.disabled = true;
         try {
           await aoEnviarResposta({ texto: txt, usouAjuda });
-        } catch {
+        } catch (e) {
+          console.warn("Erro ao enviar resposta final RT:", e);
           enviando = false;
           btnEnviar.disabled = false;
           btnEmerg.disabled = false;
@@ -640,7 +849,6 @@ export const JOGO_RESPOSTA_TUGA = {
       return;
     }
 
-    // R3: VOTAR COM MEDALHAS (🥇 3pts, 🥈 2pts, 🥉 1pt)
     if (ronda.fase === "VOTAR_FINAL") {
       if (ronda.votos && ronda.votos[meuUid]) {
         container.innerHTML = `
@@ -653,6 +861,17 @@ export const JOGO_RESPOSTA_TUGA = {
       }
 
       const opcoes = (pub.opcoesFinal || []).filter((op) => op.autorUid !== meuUid);
+      // Fix H6: se o jogador foi o único a responder, não bloqueia no ecrã de voto
+      if (!opcoes.length) {
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <h3 class="m-titulo-centro">Sem outras respostas para votar</h3>
+            <p class="m-subtitulo-centro">Olha para a TV enquanto os restantes votam.</p>
+          </div>
+        `;
+        return;
+      }
+
       const maxMedalhas = Math.min(3, opcoes.length);
       const iconesMed = ["🥇", "🥈", "🥉"];
       let ordemEscolhas = [];
@@ -699,11 +918,8 @@ export const JOGO_RESPOSTA_TUGA = {
         btn.addEventListener("click", () => {
           const id = btn.dataset.id;
           const idx = ordemEscolhas.indexOf(id);
-          if (idx !== -1) {
-            ordemEscolhas.splice(idx, 1);
-          } else if (ordemEscolhas.length < maxMedalhas) {
-            ordemEscolhas.push(id);
-          }
+          if (idx !== -1) ordemEscolhas.splice(idx, 1);
+          else if (ordemEscolhas.length < maxMedalhas) ordemEscolhas.push(id);
           atualizarUI();
         });
       });

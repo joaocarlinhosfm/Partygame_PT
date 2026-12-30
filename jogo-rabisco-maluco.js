@@ -1,5 +1,5 @@
 // ==========================================================================
-// JOGO 4 — RABISCO MALUCO (Desenho Sem Borracha + Replay Vetorial + Bluff)
+// JOGO 4 — RABISCO MALUCO (Desenho Sem Borracha — Módulo Plug-in Completo)
 // ==========================================================================
 import { EXPRESSOES_RABISCO_MALUCO } from "./dados-perguntas.js";
 import {
@@ -8,6 +8,7 @@ import {
   hashCurto,
   embaralhar,
   escaparHtml,
+  cssEscape,
   prefereMovimentoReduzido
 } from "./motor-core.js";
 
@@ -27,10 +28,16 @@ const MAX_PONTOS = 850;
 const DIST_MIN = 4;
 
 let replayAtivo = { rafId: 0, chave: "" };
+let autoEnvioTimerId = 0;
 
 export function resetarReplayDesenho() {
   cancelAnimationFrame(replayAtivo.rafId);
   replayAtivo = { rafId: 0, chave: "" };
+}
+
+export function limparTimerAutoDesenho() {
+  clearTimeout(autoEnvioTimerId);
+  autoEnvioTimerId = 0;
 }
 
 function desenharTracosAte(ctx, tracos, cores, limitePontos) {
@@ -126,6 +133,10 @@ export const JOGO_RABISCO_MALUCO = {
   id: "rabisco_maluco",
   nome: "Rabisco Maluco",
 
+  obterTotalRondas(config, ativosCount) {
+    return ativosCount <= 4 ? 2 : 1;
+  },
+
   escolherExpressoes(quantidade, usadasSet, filtro) {
     let pool = EXPRESSOES_RABISCO_MALUCO.filter((e) => {
       if (filtro === "familia" && e.modo !== "familia") return false;
@@ -153,22 +164,23 @@ export const JOGO_RABISCO_MALUCO = {
     const tempoVotar = config.modoFamilia ? 38 : 25;
 
     const promptsPorUid = {};
-    const promptsPublicos = {};
     const coresPorUid = {};
+    const mapaPrivado = {};
 
     ativos.forEach((j, idx) => {
       const exp = expressoes[idx];
       const cores = PARES_CORES[(idx + numero * 2) % PARES_CORES.length];
       promptsPorUid[j.uid] = exp;
-      promptsPublicos[j.uid] = exp.texto;
       coresPorUid[j.uid] = cores;
+      // Cada jogador só recebe a sua própria expressão em salas/$sala/privado/$uid (C2)
+      mapaPrivado[j.uid] = { promptDesenho: exp.texto, cores };
     });
 
     return {
       estadoLocalTV: {
         promptsPorUid,
         coresPorUid,
-        desenhos: [], // [{ autorUid, expressao, cores, tracos }]
+        desenhos: [],
         indiceObra: 0,
         opcoesCompletas: [],
         tempoDesenhar,
@@ -177,6 +189,7 @@ export const JOGO_RABISCO_MALUCO = {
         eFinal,
         totalRondas
       },
+      mapaPrivado,
       rondaFirebase: {
         numero,
         totalRondas,
@@ -186,8 +199,6 @@ export const JOGO_RABISCO_MALUCO = {
         duracaoSeg: tempoDesenhar,
         perguntaId: `rm_ciclo_${numero}`,
         dadosPublicos: {
-          promptsPorUid: promptsPublicos,
-          coresPorUid,
           obraAtual: null,
           opcoesVotacao: [],
           revelacao: null
@@ -196,6 +207,161 @@ export const JOGO_RABISCO_MALUCO = {
         votos: {}
       }
     };
+  },
+
+  iniciarRondaTV(ctx) {
+    resetarReplayDesenho();
+    ctx.marcarInicioFase();
+    ctx.mostrarTimer();
+    ctx.iniciarTemporizadorFase(ctx.estadoLocal.tempoDesenhar * 1000, () => this.iniciarExposicao(ctx));
+  },
+
+  async iniciarExposicao(ctx) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const sala = ctx.obterSala();
+    if (!st || sala?.meta?.estado !== "RONDA") return;
+
+    const respostas = sala.ronda?.respostas || {};
+    const desenhos = [];
+
+    for (const [uid, exp] of Object.entries(st.promptsPorUid || {})) {
+      const r = respostas[uid];
+      if (!r || r.vazio || !Array.isArray(r.tracos) || !r.tracos.length) continue;
+      desenhos.push({
+        autorUid: uid,
+        expressao: exp,
+        cores: st.coresPorUid[uid],
+        tracos: r.tracos
+      });
+    }
+
+    if (!desenhos.length) {
+      ctx.toze.falarEvento("tempo_esgotado");
+      const ok = await ctx.esperar(1800);
+      if (ok) ctx.mostrarTabelaIntermedia();
+      return;
+    }
+
+    st.desenhos = desenhos;
+    st.indiceObra = 0;
+    await this.apresentarProximaObra(ctx);
+  },
+
+  async apresentarProximaObra(ctx) {
+    ctx.timers.limparTudo();
+    resetarReplayDesenho();
+    const st = ctx.estadoLocal;
+    if (!st || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+
+    if (st.indiceObra >= st.desenhos.length) {
+      ctx.mostrarTabelaIntermedia();
+      return;
+    }
+
+    const obra = st.desenhos[st.indiceObra];
+    const eUltimaObra = st.indiceObra === st.desenhos.length - 1;
+    const obraPub = this.construirDadosObra(obra, eUltimaObra);
+    ctx.definirBadgeRonda(`Obra ${st.indiceObra + 1} de ${st.desenhos.length}`, st.eFinal || eUltimaObra);
+    ctx.ocultarTimer();
+
+    ctx.audio.tocar("revelar");
+    ctx.toze.falarEvento("rm_obra_arte", {}, 3600);
+
+    await ctx.atualizarRonda({
+      fase: "APRESENTAR",
+      respostas: {},
+      votos: {},
+      dadosPublicos: {
+        ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+        obraAtual: obraPub,
+        opcoesVotacao: [],
+        revelacao: null
+      }
+    });
+
+    ctx.timers.agendar(() => this.avancarInventarTitulo(ctx), 2500);
+  },
+
+  async avancarInventarTitulo(ctx) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const seg = st.tempoInventar;
+    ctx.marcarInicioFase();
+    ctx.mostrarTimer();
+    ctx.audio.tocar("clique");
+
+    await ctx.atualizarRonda({
+      fase: "INVENTAR_TITULO",
+      duracaoSeg: seg,
+      terminaEm: Date.now() + seg * 1000
+    });
+
+    ctx.iniciarTemporizadorFase(seg * 1000, () => this.avancarVotarTitulo(ctx));
+  },
+
+  async avancarVotarTitulo(ctx) {
+    ctx.timers.limparTudo();
+    const st = ctx.estadoLocal;
+    const sala = ctx.obterSala();
+    const opcoes = this.construirOpcoesVotacao(sala, st);
+    const seg = st.tempoVotar;
+    ctx.marcarInicioFase();
+    ctx.mostrarTimer();
+    ctx.audio.tocar("revelar");
+
+    await ctx.atualizarRonda({
+      fase: "VOTAR_TITULO",
+      duracaoSeg: seg,
+      terminaEm: Date.now() + seg * 1000,
+      dadosPublicos: {
+        ...(sala?.ronda?.dadosPublicos || {}),
+        opcoesVotacao: opcoes
+      }
+    });
+
+    ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelarObra(ctx));
+  },
+
+  async revelarObra(ctx) {
+    ctx.timers.limparTudo();
+    ctx.ocultarTimer();
+
+    const st = ctx.estadoLocal;
+    const res = this.calcularResultadosObra(ctx.obterSala(), st);
+    await ctx.aplicarPontosRonda(res);
+
+    const revBase = res.revelacao;
+    const totalPassos = Math.max(1, revBase.passos.length);
+
+    for (let passo = 1; passo <= totalPassos; passo++) {
+      const passoObj = revBase.passos[passo - 1];
+      await ctx.atualizarRonda({
+        fase: "REVELAR",
+        dadosPublicos: {
+          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+          revelacao: { ...revBase, passoVisivel: passo }
+        }
+      });
+
+      if (passoObj?.tipo === "original") {
+        ctx.audio.tocar("verdade");
+        if (revBase.todosAcertaram) {
+          ctx.toze.falarEvento("rm_picasso", { nome: revBase.autorNome });
+          ctx.fx.lancarConfetis(60);
+        } else if (revBase.ninguemAcertou) {
+          ctx.toze.falarEvento("rm_ninguem_percebeu", { nome: revBase.autorNome });
+        }
+      } else {
+        ctx.audio.tocar("mentira");
+      }
+
+      const ok = await ctx.esperar(passo === totalPassos ? 4200 : 2800);
+      if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    }
+
+    st.indiceObra += 1;
+    await this.apresentarProximaObra(ctx);
   },
 
   construirDadosObra(obra, eFinalObra) {
@@ -235,7 +401,6 @@ export const JOGO_RABISCO_MALUCO = {
       }
     }
 
-    // Garantir pelo menos 2 títulos falsos (útil em modo 2 jogadores ou timeout)
     const reservas = embaralhar(obra.expressao.decoys || ["ARTE ABSTRATA", "MISTÉRIO NA SALA"]);
     for (const dec of reservas) {
       if (porNorm.size >= 2) break;
@@ -304,7 +469,6 @@ export const JOGO_RABISCO_MALUCO = {
     const opcaoVerdade = opcoes.find((o) => o.eVerdade);
     const acertaram = opcaoVerdade ? (votosPorOpcao[opcaoVerdade.id] || []) : [];
 
-    // Pontos para quem adivinhou o título original + autor do desenho
     for (const uid of acertaram) {
       const pts = 1000 * mult;
       pontosGanhos[uid] = (pontosGanhos[uid] || 0) + pts;
@@ -383,6 +547,32 @@ export const JOGO_RABISCO_MALUCO = {
         tituloOriginal: obra.expressao.texto
       }
     };
+  },
+
+  calcularPremios(ordenados, statsSessao, melhorPor) {
+    const picasso = melhorPor("rabiscosAdivinhadosAutor");
+    const abstrato = melhorPor("rabiscosSemAcertoAutor");
+    const tradutor = melhorPor("rabiscosAcertados");
+    return [
+      {
+        titulo: "🎨 Picasso da Sala",
+        avatar: picasso.avatar,
+        nome: picasso.nome,
+        detalhe: `Desenhos adivinhados ${statsSessao[picasso.uid]?.rabiscosAdivinhadosAutor || 0} vezes`
+      },
+      {
+        titulo: "🖌️ Arte Abstrata",
+        avatar: abstrato.avatar,
+        nome: abstrato.nome,
+        detalhe: `${statsSessao[abstrato.uid]?.rabiscosSemAcertoAutor || 0} obras incompreendidas`
+      },
+      {
+        titulo: "🧠 Tradutor de Rabiscos",
+        avatar: tradutor.avatar,
+        nome: tradutor.nome,
+        detalhe: `Acertou ${statsSessao[tradutor.uid]?.rabiscosAcertados || 0} títulos originais`
+      }
+    ];
   },
 
   renderTV(container, sala) {
@@ -483,7 +673,7 @@ export const JOGO_RABISCO_MALUCO = {
       }
 
       visiveis.forEach((p, idx) => {
-        if (lista.querySelector(`[data-rm-idx="${idx}"]`)) return;
+        if (lista.querySelector(`[data-rm-idx="${cssEscape(idx)}"]`)) return;
         const card = document.createElement("article");
         card.dataset.rmIdx = String(idx);
         if (p.tipo === "original") {
@@ -491,11 +681,11 @@ export const JOGO_RABISCO_MALUCO = {
           card.innerHTML = `
             <div class="opcao-tv-topo">
               <span class="opcao-tv-titulo">🎨 ${escaparHtml(p.texto)}</span>
-              <span class="meta-etiqueta">Obra de ${p.autorAvatar} ${escaparHtml(p.autorNome)}</span>
+              <span class="meta-etiqueta">Obra de ${escaparHtml(p.autorAvatar)} ${escaparHtml(p.autorNome)}</span>
             </div>
             <div class="opcao-tv-etiquetas">
               ${p.acertaram.length
-                ? p.acertaram.map((j) => `<span class="etiqueta-votante">${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")
+                ? p.acertaram.map((j) => `<span class="etiqueta-votante">${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")
                 : `<span class="etiqueta-votante">Ninguém adivinhou!</span>`}
             </div>
           `;
@@ -507,7 +697,7 @@ export const JOGO_RABISCO_MALUCO = {
               <span class="meta-etiqueta">De ${escaparHtml(p.autoresNomes.join(" e "))}</span>
             </div>
             <div class="opcao-tv-etiquetas">
-              ${p.enganados.map((j) => `<span class="etiqueta-votante">Caiu: ${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")}
+              ${p.enganados.map((j) => `<span class="etiqueta-votante">Caiu: ${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")}
             </div>
           `;
         }
@@ -517,11 +707,11 @@ export const JOGO_RABISCO_MALUCO = {
   },
 
   renderMobile(container, { sala, meuUid, aoEnviarResposta, aoEnviarVoto }) {
+    limparTimerAutoDesenho();
     const ronda = sala.ronda;
     if (!ronda) return;
     const pub = ronda.dadosPublicos || {};
 
-    // FASE 1: DESENHAR NO TELEMÓVEL (SEM BORRACHA + AUTO-ENVIO)
     if (ronda.fase === "DESENHAR") {
       if (ronda.respostas && ronda.respostas[meuUid]) {
         container.innerHTML = `
@@ -533,8 +723,10 @@ export const JOGO_RABISCO_MALUCO = {
         return;
       }
 
-      const meuPrompt = (pub.promptsPorUid || {})[meuUid] || "Um gato feliz";
-      const cores = (pub.coresPorUid || {})[meuUid] || PARES_CORES[0];
+      // Lê a expressão secreta do nó privado isolado salas/$sala/privado/$meuUid (C2)
+      const priv = sala.meuPrivado || {};
+      const meuPrompt = priv.promptDesenho || "Um gato feliz";
+      const cores = Array.isArray(priv.cores) && priv.cores.length >= 2 ? priv.cores : PARES_CORES[0];
 
       container.innerHTML = `
         <div class="m-pergunta-box">
@@ -548,8 +740,8 @@ export const JOGO_RABISCO_MALUCO = {
 
         <div class="rm-ferramentas">
           <div class="rm-cores-par">
-            <button type="button" class="rm-cor-btn is-selecionado" data-cor-idx="0" style="--cor-pincel:${cores[0]}" aria-label="Cor 1"></button>
-            <button type="button" class="rm-cor-btn" data-cor-idx="1" style="--cor-pincel:${cores[1]}" aria-label="Cor 2"></button>
+            <button type="button" class="rm-cor-btn is-selecionado" data-cor-idx="0" style="--cor-pincel:${escaparHtml(cores[0])}" aria-label="Cor 1"></button>
+            <button type="button" class="rm-cor-btn" data-cor-idx="1" style="--cor-pincel:${escaparHtml(cores[1])}" aria-label="Cor 2"></button>
           </div>
           <div class="rm-tinta-bloco">
             <span class="meta-etiqueta">Tinta</span>
@@ -656,11 +848,13 @@ export const JOGO_RABISCO_MALUCO = {
           return;
         }
         enviado = true;
+        limparTimerAutoDesenho();
         btnEnviar.disabled = true;
         btnEnviar.textContent = "A enviar obra...";
         try {
           await aoEnviarResposta({ tracos, vazio: totalPontos < 2 });
-        } catch {
+        } catch (e) {
+          console.warn("Erro ao enviar desenho:", e);
           enviado = false;
           btnEnviar.disabled = false;
           btnEnviar.textContent = "Enviar desenho";
@@ -669,21 +863,18 @@ export const JOGO_RABISCO_MALUCO = {
 
       btnEnviar.addEventListener("click", () => enviarAgora(false));
 
-      // Auto-envio de segurança quando falta 1s para acabar o tempo
       const msAteAuto = Math.max(500, (ronda.terminaEm || Date.now() + 60000) - Date.now() - 1200);
-      const autoId = setTimeout(() => {
+      autoEnvioTimerId = setTimeout(() => {
         if (document.body.contains(canvas) && !enviado && totalPontos >= 2) {
           enviarAgora(true);
         }
       }, msAteAuto);
-      btnEnviar.addEventListener("click", () => clearTimeout(autoId), { once: true });
       return;
     }
 
     const obra = pub.obraAtual;
     if (!obra) return;
 
-    // Autor do desenho fica em espera a ver a reação da família
     if (obra.autorUid === meuUid) {
       container.innerHTML = `
         <div class="cartao m-cartao-espera">
@@ -694,7 +885,6 @@ export const JOGO_RABISCO_MALUCO = {
       return;
     }
 
-    // FASE 2: INVENTAR TÍTULO FALSO
     if (ronda.fase === "INVENTAR_TITULO") {
       if (ronda.respostas && ronda.respostas[meuUid]) {
         container.innerHTML = `
@@ -752,7 +942,8 @@ export const JOGO_RABISCO_MALUCO = {
         btnAjuda.disabled = true;
         try {
           await aoEnviarResposta({ texto: limparExibicaoMentira(txt), usouAjuda });
-        } catch {
+        } catch (e) {
+          console.warn("Erro ao enviar título RM:", e);
           enviando = false;
           btnEnviar.disabled = false;
           btnAjuda.disabled = false;
@@ -771,7 +962,6 @@ export const JOGO_RABISCO_MALUCO = {
       return;
     }
 
-    // FASE 3: VOTAR NO TÍTULO ORIGINAL
     if (ronda.fase === "VOTAR_TITULO") {
       if (ronda.votos && ronda.votos[meuUid]) {
         container.innerHTML = `
@@ -815,7 +1005,8 @@ export const JOGO_RABISCO_MALUCO = {
         btnConf.textContent = "A enviar...";
         try {
           await aoEnviarVoto({ opcaoId: escolhida });
-        } catch {
+        } catch (e) {
+          console.warn("Erro ao enviar voto RM:", e);
           enviando = false;
           btnConf.disabled = false;
           btnConf.textContent = "Confirmar voto";

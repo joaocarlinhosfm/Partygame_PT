@@ -1,14 +1,17 @@
 // ==========================================================================
-// JOGO 1 — QUEM DA FAMÍLIA? (Votação Social — Módulo Plug-in Padrão)
+// JOGO 1 — QUEM DA FAMÍLIA? (Votação Social — Módulo Plug-in Completo)
 // ==========================================================================
 import { PERGUNTAS_QUEM_FAMILIA } from "./dados-perguntas.js";
-import { escaparHtml } from "./motor-core.js";
+import { escaparHtml, cssEscape } from "./motor-core.js";
 
 export const JOGO_QUEM_FAMILIA = {
   id: "quem_familia",
   nome: "Quem da Família?",
 
-  // Escolhe pergunta sem repetir na sessão
+  obterTotalRondas(config) {
+    return config.totalRondas;
+  },
+
   escolherPergunta(usadasSet, filtro) {
     let pool = PERGUNTAS_QUEM_FAMILIA.filter((p) => {
       if (filtro === "familia" && p.modo !== "familia") return false;
@@ -22,7 +25,6 @@ export const JOGO_QUEM_FAMILIA = {
     return escolhida;
   },
 
-  // Cria o estado inicial da ronda
   prepararRonda({ numero, totalRondas, usadasSet, config }) {
     const pergunta = this.escolherPergunta(usadasSet, config.filtro);
     const eFinal = numero === totalRondas;
@@ -52,7 +54,67 @@ export const JOGO_QUEM_FAMILIA = {
     };
   },
 
-  // Calcula os pontos e gera estrutura de revelação com suspense
+  iniciarRondaTV(ctx) {
+    const duracaoIntroMs = ctx.rondaFirebase.duracaoSeg * 1000;
+    ctx.iniciarTemporizadorFase(duracaoIntroMs, () => this.avancarVotar(ctx));
+  },
+
+  async avancarVotar(ctx) {
+    const seg = ctx.estadoLocal.tempoVotar;
+    ctx.marcarInicioFase();
+    ctx.audio.tocar("clique");
+
+    await ctx.atualizarRonda({
+      fase: "VOTAR",
+      duracaoSeg: seg,
+      terminaEm: Date.now() + seg * 1000
+    });
+
+    ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelar(ctx));
+  },
+
+  async revelar(ctx) {
+    ctx.timers.limparTudo();
+    ctx.ocultarTimer();
+
+    const sala = ctx.obterSala();
+    const res = this.calcularResultados(sala);
+    await ctx.aplicarPontosRonda(res);
+
+    const revBase = res.revelacao;
+    const totalPassos = Math.max(1, revBase.itens.length);
+
+    for (let passo = 1; passo <= totalPassos; passo++) {
+      await ctx.atualizarRonda({
+        fase: "REVELAR",
+        dadosPublicos: {
+          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+          revelacao: { ...revBase, passoVisivel: passo }
+        }
+      });
+      ctx.audio.tocar(passo === totalPassos ? "verdade" : "revelar");
+
+      if (passo === totalPassos) {
+        const jogadores = ctx.obterSala()?.jogadores || {};
+        if (revBase.unanimidade && revBase.vencedores[0]) {
+          ctx.toze.falarEvento("qf_unanimidade", { nome: jogadores[revBase.vencedores[0]]?.nome || "" });
+          ctx.fx.lancarConfetis(60);
+        } else if (revBase.autoVotos.length) {
+          ctx.toze.falarEvento("qf_autovoto", { nome: jogadores[revBase.autoVotos[0]]?.nome || "" });
+        } else if (revBase.empate) {
+          ctx.toze.falarEvento("qf_empate");
+        } else if (revBase.vencedores[0]) {
+          ctx.toze.falarEvento("qf_vencedor", { nome: jogadores[revBase.vencedores[0]]?.nome || "" });
+        }
+      }
+
+      const ok = await ctx.esperar(passo === totalPassos ? 4200 : 2000);
+      if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    }
+
+    ctx.mostrarTabelaIntermedia();
+  },
+
   calcularResultados(sala) {
     const jogadores = sala.jogadores || {};
     const votos = sala.ronda?.votos || {};
@@ -111,7 +173,6 @@ export const JOGO_QUEM_FAMILIA = {
       }
     }
 
-    // Lista ordenada do menos votado para o mais votado (para suspense)
     const itens = Object.entries(contagem)
       .map(([alvoUid, n]) => ({
         alvoUid,
@@ -142,7 +203,32 @@ export const JOGO_QUEM_FAMILIA = {
     };
   },
 
-  // Renderização na TV conforme a fase
+  calcularPremios(ordenados, statsSessao, melhorPor) {
+    const alvoFam = melhorPor("vezesEscolhido");
+    const sintonia = melhorPor("acertosMaioria");
+    const maisRapido = melhorPor("respostasRapidas");
+    return [
+      {
+        titulo: "🌟 Protagonista da Família",
+        avatar: alvoFam.avatar,
+        nome: alvoFam.nome,
+        detalhe: `Escolhido pela maioria ${statsSessao[alvoFam.uid]?.vezesEscolhido || 0} vezes`
+      },
+      {
+        titulo: "🧠 Leitor de Mentes",
+        avatar: sintonia.avatar,
+        nome: sintonia.nome,
+        detalhe: `Acertou na maioria ${statsSessao[sintonia.uid]?.acertosMaioria || 0} vezes`
+      },
+      {
+        titulo: "⚡ Dedo Mais Rápido",
+        avatar: maisRapido.avatar,
+        nome: maisRapido.nome,
+        detalhe: "Reflexos de campeão no comando"
+      }
+    ];
+  },
+
   renderTV(container, sala) {
     const ronda = sala.ronda;
     if (!ronda) return;
@@ -183,20 +269,19 @@ export const JOGO_QUEM_FAMILIA = {
         return;
       }
 
-      // Atualização incremental: cartões já revelados ficam fixos (sem piscar)
       visiveis.forEach((item) => {
-        let card = grelha.querySelector(`[data-rev-uid="${item.alvoUid}"]`);
+        let card = grelha.querySelector(`[data-rev-uid="${cssEscape(item.alvoUid)}"]`);
         if (!card) {
           card = document.createElement("article");
           card.className = "cartao-opcao-tv is-novo-reveal";
           card.dataset.revUid = item.alvoUid;
           card.innerHTML = `
             <div class="opcao-tv-topo">
-              <span class="opcao-tv-titulo">${item.avatar} ${escaparHtml(item.nome)}</span>
+              <span class="opcao-tv-titulo">${escaparHtml(item.avatar)} ${escaparHtml(item.nome)}</span>
               <span class="opcao-tv-votos-num mono-tabular">${item.votos} ${item.votos === 1 ? "voto" : "votos"}</span>
             </div>
             <div class="opcao-tv-etiquetas">
-              ${item.votantes.map((v) => `<span class="etiqueta-votante">${v.avatar} ${escaparHtml(v.nome)}</span>`).join("")}
+              ${item.votantes.map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
             </div>
           `;
           grelha.appendChild(card);
@@ -206,7 +291,6 @@ export const JOGO_QUEM_FAMILIA = {
     }
   },
 
-  // Renderização no Comando Mobile
   renderMobile(container, { sala, meuUid, aoEnviarVoto }) {
     const ronda = sala.ronda;
     if (!ronda || ronda.fase !== "VOTAR") return;
@@ -231,7 +315,7 @@ export const JOGO_QUEM_FAMILIA = {
       <div class="m-grelha-voto-jogadores" id="qf-grelha-voto">
         ${jogadores.map((j) => `
           <button type="button" class="btn-voto-jogador" data-uid="${escaparHtml(j.uid)}">
-            <span class="btn-voto-jogador-avatar">${j.avatar}</span>
+            <span class="btn-voto-jogador-avatar">${escaparHtml(j.avatar)}</span>
             <span class="btn-voto-jogador-nome">${escaparHtml(j.nome)}${j.uid === meuUid ? " (Tu)" : ""}</span>
           </button>
         `).join("")}
@@ -258,7 +342,8 @@ export const JOGO_QUEM_FAMILIA = {
       btnConfirmar.textContent = "A enviar...";
       try {
         await aoEnviarVoto({ alvoUid: selecionadoUid });
-      } catch {
+      } catch (e) {
+        console.warn("Erro ao enviar voto QF:", e);
         enviando = false;
         btnConfirmar.disabled = false;
         btnConfirmar.textContent = "Confirmar voto";
