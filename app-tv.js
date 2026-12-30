@@ -129,6 +129,8 @@ const app = {
   unsubSala: null,
   sala: null,
   retomandoSala: false,
+  iniciandoPartida: false,
+  iniciandoRonda: false,
   config: {
     tema: "festa_neon",
     totalRondas: 6,
@@ -357,6 +359,14 @@ function ligarEventosUI() {
   dom.btnPausaSaltar.addEventListener("click", async () => {
     fecharModalAcessivel(dom.modalPausa);
     await atualizarMeta(app.codigoSala, { pausado: false });
+    if (document.body.dataset.estado === "TABELA") {
+      timers.limparTudo();
+      const rondaNum = app.sala?.ronda?.numero || 1;
+      const total = app.sala?.ronda?.totalRondas || app.config.totalRondas;
+      if (rondaNum >= total) mostrarPodioFinal();
+      else comecarRonda(rondaNum + 1);
+      return;
+    }
     const avancou = timers.forcarFimAtual();
     if (!avancou) {
       mostrarTabelaIntermedia();
@@ -557,7 +567,7 @@ async function aoAtualizarSala(sala) {
     if (!app.reacoesVistas.includes(reac.id)) {
       app.reacoesVistas.push(reac.id);
       if (app.reacoesVistas.length > 60) app.reacoesVistas.shift();
-      if (Date.now() - (reac.ts || 0) < 10000) {
+      if (agoraServidor() - (reac.ts || 0) < 10000) {
         fx.lancarReacao(reac.emoji, reac.autor);
       }
     }
@@ -681,34 +691,42 @@ function atualizarBotaoComecarLobby() {
 // CICLO DE PARTIDA GENÉRICO (DELEGA ORQUESTRAÇÃO AOS 6 MÓDULOS DE JOGO)
 // ==========================================================================
 async function iniciarPartida() {
+  if (app.iniciandoPartida) return;
   const ativos = Object.values(app.sala?.jogadores || {}).filter((j) => j.conectado !== false);
   if (ativos.length < obterMinJogadores()) return;
 
-  pararTimerLobbyParado();
-  timers.limparTudo();
-  audio.tocar("revelar");
+  app.iniciandoPartida = true;
+  try {
+    pararTimerLobbyParado();
+    timers.limparTudo();
+    audio.tocar("revelar");
 
-  app.sessaoJogo = {};
-  app.statsSessao = {};
-  const resetMap = {};
+    app.sessaoJogo = {};
+    app.statsSessao = {};
+    const resetMap = {};
 
-  for (const uid of Object.keys(app.sala.jogadores || {})) {
-    resetMap[uid] = { pontos: 0, ultimoDelta: 0, resumoRonda: "" };
-    app.statsSessao[uid] = criarStatsVazias();
+    for (const uid of Object.keys(app.sala.jogadores || {})) {
+      resetMap[uid] = { pontos: 0, ultimoDelta: 0, resumoRonda: "" };
+      app.statsSessao[uid] = criarStatsVazias();
+    }
+    await atualizarJogadoresTV(app.codigoSala, resetMap);
+
+    const jogoInfo = CATALOGO_JOGOS.find((j) => j.id === app.sala.meta.jogoAtivo) || CATALOGO_JOGOS[0];
+    dom.regrasTitulo.textContent = `Regras: ${jogoInfo.nome}`;
+    dom.regrasPassos.innerHTML = jogoInfo.regras.map((r, i) => `<li class="stagger-item" style="--i:${i}">${escaparHtml(r)}</li>`).join("");
+
+    await atualizarMeta(app.codigoSala, { estado: "REGRAS", pausado: false });
+    mostrarTelaTV("REGRAS");
+    toze.falarEvento("regras");
+
+    timers.contar(8000, (prog) => {
+      dom.regrasBarra.style.setProperty("--prog", String(prog));
+    }, () => comecarRonda(1));
+  } catch (e) {
+    console.error("Erro ao iniciar partida:", e);
+  } finally {
+    app.iniciandoPartida = false;
   }
-  await atualizarJogadoresTV(app.codigoSala, resetMap);
-
-  const jogoInfo = CATALOGO_JOGOS.find((j) => j.id === app.sala.meta.jogoAtivo) || CATALOGO_JOGOS[0];
-  dom.regrasTitulo.textContent = `Regras: ${jogoInfo.nome}`;
-  dom.regrasPassos.innerHTML = jogoInfo.regras.map((r, i) => `<li class="stagger-item" style="--i:${i}">${escaparHtml(r)}</li>`).join("");
-
-  await atualizarMeta(app.codigoSala, { estado: "REGRAS", pausado: false });
-  mostrarTelaTV("REGRAS");
-  toze.falarEvento("regras");
-
-  timers.contar(8000, (prog) => {
-    dom.regrasBarra.style.setProperty("--prog", String(prog));
-  }, () => comecarRonda(1));
 }
 
 function criarStatsVazias() {
@@ -773,47 +791,55 @@ function criarContextoRonda(prep) {
 }
 
 async function comecarRonda(numero) {
-  timers.limparTudo();
-  resetarMotorRoda();
-  resetarReplayDesenho();
-  app.ultimaChaveRondaRender = "";
-  app.avisoFaltaUm = false;
-  app.avisoRapido = false;
-  dom.palcoJogo.innerHTML = "";
-  dom.statusJogadores.innerHTML = "";
+  if (app.iniciandoRonda) return;
+  app.iniciandoRonda = true;
+  try {
+    timers.limparTudo();
+    resetarMotorRoda();
+    resetarReplayDesenho();
+    app.ultimaChaveRondaRender = "";
+    app.avisoFaltaUm = false;
+    app.avisoRapido = false;
+    dom.palcoJogo.innerHTML = "";
+    dom.statusJogadores.innerHTML = "";
 
-  const jogoId = app.sala.meta.jogoAtivo;
-  const modulo = MODULOS_JOGO[jogoId];
-  if (!modulo) return;
+    const jogoId = app.sala.meta.jogoAtivo;
+    const modulo = MODULOS_JOGO[jogoId];
+    if (!modulo) return;
 
-  const jogadoresLista = Object.values(app.sala.jogadores || {}).sort((a, b) => (a.entrouEm || 0) - (b.entrouEm || 0));
-  const ativosCount = jogadoresLista.filter((j) => j.conectado !== false).length;
-  const totalRondas = modulo.obterTotalRondas ? modulo.obterTotalRondas(app.config, ativosCount) : app.config.totalRondas;
+    const jogadoresLista = Object.values(app.sala.jogadores || {}).sort((a, b) => (a.entrouEm || 0) - (b.entrouEm || 0));
+    const ativosCount = jogadoresLista.filter((j) => j.conectado !== false).length;
+    const totalRondas = modulo.obterTotalRondas ? modulo.obterTotalRondas(app.config, ativosCount) : app.config.totalRondas;
 
-  const prep = modulo.prepararRonda({
-    numero,
-    totalRondas,
-    usadasSet: app.usadasPorJogo[jogoId],
-    config: app.config,
-    jogadoresLista,
-    sessaoJogo: app.sessaoJogo
-  });
+    const prep = modulo.prepararRonda({
+      numero,
+      totalRondas,
+      usadasSet: app.usadasPorJogo[jogoId],
+      config: app.config,
+      jogadoresLista,
+      sessaoJogo: app.sessaoJogo
+    });
 
-  app.estadoLocalRonda = prep.estadoLocalTV;
-  app.ctxRondaAtiva = criarContextoRonda(prep);
+    app.estadoLocalRonda = prep.estadoLocalTV;
+    app.ctxRondaAtiva = criarContextoRonda(prep);
 
-  await definirRonda(app.codigoSala, prep.rondaFirebase, prep.mapaPrivado || null);
-  await atualizarMeta(app.codigoSala, { estado: "RONDA", pausado: false });
-  mostrarTelaTV("RONDA");
+    await definirRonda(app.codigoSala, prep.rondaFirebase, prep.mapaPrivado || null);
+    await atualizarMeta(app.codigoSala, { estado: "RONDA", pausado: false });
+    mostrarTelaTV("RONDA");
 
-  dom.rondaEstudio.textContent = `Ronda ${numero}/${totalRondas}`;
-  dom.rondaBadgeFase.textContent = `Ronda ${numero} de ${totalRondas}`;
-  dom.rondaBadgeDobro.textContent = modulo.obterEtiquetaFinal
-    ? modulo.obterEtiquetaFinal(prep.estadoLocalTV)
-    : "Ronda final (2×)";
-  dom.rondaBadgeDobro.classList.toggle("is-oculto", !prep.rondaFirebase.eFinal);
+    dom.rondaEstudio.textContent = `Ronda ${numero}/${totalRondas}`;
+    dom.rondaBadgeFase.textContent = `Ronda ${numero} de ${totalRondas}`;
+    dom.rondaBadgeDobro.textContent = modulo.obterEtiquetaFinal
+      ? modulo.obterEtiquetaFinal(prep.estadoLocalTV)
+      : "Ronda final (2×)";
+    dom.rondaBadgeDobro.classList.toggle("is-oculto", !prep.rondaFirebase.eFinal);
 
-  modulo.iniciarRondaTV(app.ctxRondaAtiva);
+    modulo.iniciarRondaTV(app.ctxRondaAtiva);
+  } catch (e) {
+    console.error("Erro ao começar ronda:", e);
+  } finally {
+    app.iniciandoRonda = false;
+  }
 }
 
 // ==========================================================================
@@ -987,7 +1013,11 @@ async function mostrarTabelaIntermedia() {
     return;
   }
 
-  await atualizarMeta(app.codigoSala, { estado: "TABELA" });
+  try {
+    await atualizarMeta(app.codigoSala, { estado: "TABELA" });
+  } catch (e) {
+    console.error("Erro ao abrir tabela intermédia:", e);
+  }
   mostrarTelaTV("TABELA");
   dom.tabelaSubtitulo.textContent = `Ronda ${rondaNum} de ${total}`;
 
@@ -1026,7 +1056,11 @@ async function mostrarTabelaIntermedia() {
 
 async function mostrarPodioFinal() {
   timers.limparTudo();
-  await atualizarMeta(app.codigoSala, { estado: "PODIO" });
+  try {
+    await atualizarMeta(app.codigoSala, { estado: "PODIO" });
+  } catch (e) {
+    console.error("Erro ao abrir pódio:", e);
+  }
   mostrarTelaTV("PODIO");
 
   const ordenados = Object.values(app.sala.jogadores || {})

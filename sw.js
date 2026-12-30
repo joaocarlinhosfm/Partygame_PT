@@ -1,7 +1,7 @@
 // ==========================================================================
-// SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root)
+// SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root — v12)
 // ==========================================================================
-const CACHE_NAME = "serao-familia-pwa-v11";
+const CACHE_NAME = "serao-familia-pwa-v12";
 
 const ASSETS_PRECACHE = [
   "./jogar.html",
@@ -72,7 +72,23 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Ficheiros estáticos locais (JS, CSS, SVG, PNG): Stale-While-Revalidate
+  // Módulos JS e CSS: Network-First para evitar mistura de versões entre deploys no GitHub Pages
+  if (url.pathname.endsWith(".js") || url.pathname.endsWith(".css")) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copia = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copia));
+          }
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Ícones e imagens estáticas: Stale-While-Revalidate
   event.respondWith(
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       const fetchRede = fetch(req)

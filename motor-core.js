@@ -436,13 +436,11 @@ export class GestorTimers {
 
   // Avança imediatamente a próxima espera/contagem pendente (usado em "Saltar fase")
   forcarFimAtual() {
-    const estavaPausado = this.pausado;
-    this.pausado = false;
-
     if (this.contagens.size > 0) {
       const [item] = [...this.contagens];
       cancelAnimationFrame(item.rafId);
       this.contagens.delete(item);
+      this.retomar();
       if (typeof item.aoTerminar === "function") item.aoTerminar();
       return true;
     }
@@ -451,11 +449,12 @@ export class GestorTimers {
       const [tarefa] = [...this.tarefas];
       clearTimeout(tarefa.id);
       this.tarefas.delete(tarefa);
+      this.retomar();
       tarefa.fn();
       return true;
     }
 
-    this.pausado = estavaPausado;
+    this.retomar();
     return false;
   }
 

@@ -505,14 +505,19 @@ export const JOGO_RODA_SORTE = {
     if (!st || sala?.meta?.estado !== "RONDA") return;
 
     const jogadores = sala.jogadores || {};
+    let encontrouOnline = false;
     for (let tries = 0; tries < st.ordem.length; tries++) {
       const uid = st.ordem[st.indiceTurno];
-      if (jogadores[uid] && jogadores[uid].conectado !== false) break;
+      if (jogadores[uid] && jogadores[uid].conectado !== false) {
+        encontrouOnline = true;
+        break;
+      }
       st.indiceTurno = (st.indiceTurno + 1) % st.ordem.length;
     }
 
     const uidAtivo = st.ordem[st.indiceTurno];
     const nomeAtivo = jogadores[uidAtivo]?.nome || "Jogador";
+    const avisoOffline = !encontrouOnline ? `A aguardar ligação de ${nomeAtivo}...` : "";
     const rest = contarRestantes(st.matriz);
 
     if (rest.consoantes === 0 && !st.avisouSoVogais) {
@@ -525,7 +530,7 @@ export const JOGO_RODA_SORTE = {
     await this.sincronizarPublico(ctx, "DECISAO", {
       valorAtual: null,
       giro: null,
-      avisoPainel: avisoCustom || `Vez de ${nomeAtivo} — roda, compra vogal ou resolve!`
+      avisoPainel: avisoOffline || avisoCustom || `Vez de ${nomeAtivo} — roda, compra vogal ou resolve!`
     }, seg);
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => {
@@ -894,7 +899,7 @@ export const JOGO_RODA_SORTE = {
     }, 12);
 
     ctx.iniciarTemporizadorFase(12000, async () => {
-      ctx.estadoLocal.bloqueadosRelampago[uid] = Date.now() + 5000;
+      ctx.estadoLocal.bloqueadosRelampago[uid] = agoraServidor() + 5000;
       ctx.audio.tocar("erro");
       ctx.toze.falarEvento("rs_falhou_resolver", { nome });
       await this.iniciarPainelRelampago(ctx);
@@ -909,7 +914,7 @@ export const JOGO_RODA_SORTE = {
     if (normalizarTexto(texto) === st.solucaoNorm) {
       await this.resolverPainel(ctx, uid, true);
     } else {
-      st.bloqueadosRelampago[uid] = Date.now() + 5000;
+      st.bloqueadosRelampago[uid] = agoraServidor() + 5000;
       ctx.audio.tocar("erro");
       ctx.toze.falarEvento("rs_falhou_resolver", { nome });
       await this.sincronizarPublico(ctx, "RELAMPAGO_ABRIR", {
@@ -1221,7 +1226,14 @@ export const JOGO_RODA_SORTE = {
         clicou = true;
         btn.disabled = true;
         btn.textContent = "A travar painel...";
-        await enviarAcao("BUZZER");
+        try {
+          await enviarAcao("BUZZER");
+        } catch (e) {
+          console.warn("Erro ao enviar buzzer:", e);
+          clicou = false;
+          btn.disabled = false;
+          btn.textContent = "SEI A RESPOSTA!";
+        }
       });
       return;
     }
