@@ -1181,3 +1181,39 @@ export const PERGUNTAS_TRIVIA_TUGA = [
     curiosidade: "Em estivação prolongada, o caracol sela a concha com muco e pode ficar dormente até 3 anos."
   }
 ];
+
+// ==========================================================================
+// JOGO 8 — LEILÃO MALUCO (LOTES E CAIXAS MISTÉRIO PT-PT)
+// ==========================================================================
+export const LOTES_LEILAO = [
+  // Tesouros
+  { id: "lm01", icone: "💰", nome: "Cofre do Tio Joaquim", dicaPublica: "Pesado e a tilintar — pode ser ouro ou pregos.", tipo: "tesouro", valor: 1400, pistaSecreta: "Brilha lá dentro: vale MAIS de 1000 moedas!", revelacao: "Barras de ouro e libras antigas escondidas pelo Tio Joaquim!" },
+  { id: "lm02", icone: "🎟️", nome: "Raspadinha Misteriosa", dicaPublica: "Ainda por raspar, comprada num café de esquina.", tipo: "tesouro", valor: 1200, pistaSecreta: "Boas notícias: a raspadinha está PREMIADA (> 900)!", revelacao: "Três trevos alinhados — grande prémio na mão!" },
+  { id: "lm03", icone: "👑", nome: "Herança da Tia Emília", dicaPublica: "Um envelope selado com perfume antigo.", tipo: "tesouro", valor: 1600, pistaSecreta: "Jackpot total: vale mais de 1300 moedas!", revelacao: "Ações raras e uma joia de família!" },
+  { id: "lm04", icone: "🏺", nome: "Ânfora do Sótão", dicaPublica: "Encontrada cheia de pó atrás da arca congeladora.", tipo: "tesouro", valor: 1100, pistaSecreta: "Pista secreta: é peça de colecionador (> 850)!", revelacao: "Vendido em antiquário por uma pequena fortuna!" },
+  { id: "lm05", icone: "🧳", nome: "Mala Perdida no Aeroporto", dicaPublica: "Ninguém a reclamou há seis meses.", tipo: "tesouro", valor: 1000, pistaSecreta: "Boa compra: conteúdo acima de 800 moedas!", revelacao: "Cheia de gadgets novinhos em folha ainda na caixa!" },
+  { id: "lm06", icone: "💎", nome: "Anel na Areia da Praia", dicaPublica: "Apanhado ao pôr do sol perto da esplanada.", tipo: "tesouro", valor: 1500, pistaSecreta: "Vale MUITO: não é bijutaria (> 1200)!", revelacao: "Um verdadeiro diamante certificado!" },
+  // Justos
+  { id: "lm07", icone: "🧀", nome: "Cabaz da Avó", dicaPublica: "Cheira bem a queijo da serra e pão caseiro.", tipo: "justo", valor: 650, pistaSecreta: "Pista secreta: valor médio seguro (entre 500 e 750).", revelacao: "Queijo cura, chouriço artesanal e mel do bom!" },
+  { id: "lm08", icone: "📺", nome: "Comando Universal Premium", dicaPublica: "Promete controlar até a máquina de lavar.", tipo: "justo", valor: 500, pistaSecreta: "Valor moderado: não exageres acima de 600!", revelacao: "Funciona bem e ainda traz pilhas incluídas!" },
+  { id: "lm09", icone: "🍷", nome: "Garrafa de Reserva 1998", dicaPublica: "Rótulo ligeiramente gasto mas rolha intacta.", tipo: "justo", valor: 800, pistaSecreta: "Bom vinho: vale entre 700 e 900 moedas!", revelacao: "Reserva excelente apreciada na cave!" },
+  { id: "lm10", icone: "🏖️", nome: "Voucher de Fim de Semana", dicaPublica: "Para uma vila sossegada com piscina.", tipo: "justo", valor: 700, pistaSecreta: "Pista secreta: sem armadilhas, vale cerca de 700.", revelacao: "Duas noites com pequeno-almoço incluído!" },
+  { id: "lm11", icone: "🎧", nome: "Caixa de Tecnologia Usada", dicaPublica: "Mistura de cabos, carregadores e uma surpresa.", tipo: "justo", valor: 550, pistaSecreta: "Valor razoável: evita pagar mais de 600.", revelacao: "Uns auscultadores sem fios em ótimo estado!" },
+  { id: "lm12", icone: "🎂", nome: "Cesto de Pastéis de Nata", dicaPublica: "Ainda mornos, acabados de sair do forno.", tipo: "justo", valor: 450, pistaSecreta: "Não vale uma fortuna, mas é seguro (~450).", revelacao: "Duas dúzias perfeitas com canela à parte!" },
+  // Bananas / Vazios
+  { id: "lm13", icone: "🧦", nome: "Saco de Meias Ímpares", dicaPublica: "Desapareceram todas na máquina de lavar.", tipo: "vazio", valor: 50, pistaSecreta: "CUIDADO: quase não vale nada (< 150)!", revelacao: "17 meias esquerdas e nem uma única a condizer." },
+  { id: "lm14", icone: "📦", nome: "Caixa Gigante Selada", dicaPublica: "Pesada no tamanho mas muito leve ao levantar.", tipo: "vazio", valor: 0, pistaSecreta: "ARMADILHA DE AR: esta caixa está praticamente vazia!", revelacao: "Só plástico-bolha para rebentar com os dedos!" },
+  { id: "lm15", icone: "🔑", nome: "Molho de Chaves Sem Dono", dicaPublica: "Ninguém sabe o que abrem desde 2004.", tipo: "vazio", valor: 100, pistaSecreta: "Cheira a desilusão: valor muito baixo (<= 150).", revelacao: "Nenhuma abre um Ferrari — apenas um cadeado velho." },
+  { id: "lm16", icone: "🥄", nome: "Faianças do Desvão", dicaPublica: "Embrulhadas em jornais antigos.", tipo: "vazio", valor: 150, pistaSecreta: "Não te deixes levar: vale muito pouco!", revelacao: "Três colheres tortas e uma caneca lascada." },
+  { id: "lm17", icone: "🧴", nome: "Kit de Amostras de Hotel", dicaPublica: "Coleção de 2012 guardada com carinho.", tipo: "vazio", valor: 50, pistaSecreta: "FUJAM! Quase zero valor!", revelacao: "Champôs miniatura e duas toucas de banho!" },
+  { id: "lm18", icone: "🪴", nome: "Vaso Misterioso", dicaPublica: "A planta parece não precisar de água.", tipo: "vazio", valor: 100, pistaSecreta: "Pista secreta: é barato demais para pagar muito!", revelacao: "Um cato de plástico com pó de três anos." },
+  // Armadilhas
+  { id: "lm19", icone: "🚨", nome: "Envelope Oficial", dicaPublica: "Tem um selo vermelho urgente no canto.", tipo: "armadilha", valor: -350, pistaSecreta: "PERIGO MÁXIMO: é uma ARMADILHA negativa!", revelacao: "Multa de estacionamento em segunda fila!" },
+  { id: "lm20", icone: "🧾", nome: "Pasta do Contabilista", dicaPublica: "Muitos papéis cor-de-rosa e uma caneta vermelha.", tipo: "armadilha", valor: -300, pistaSecreta: "NÃO LICITES: isto vai tirar-te moedas!", revelacao: "Acerto da conta da luz e da água do inverno!" },
+  { id: "lm21", icone: "🍽️", nome: "Reserva de Restaurante", dicaPublica: "Mesa marcada para sexta à noite em grupo.", tipo: "armadilha", valor: -250, pistaSecreta: "ALERTA: armadilha escondida — deixa para outro!", revelacao: "Calhou-te pagar a conta toda dos cafés e sobremesas!" },
+  { id: "lm22", icone: "🛠️", nome: "Projeto de Bricolage", dicaPublica: "Uma caixa de móveis desmontados sem manual.", tipo: "armadilha", valor: -200, pistaSecreta: "Valor negativo! Empurra isto para a concorrência!", revelacao: "Faltam quatro parafusos e tiveste de chamar ajuda!" },
+  // Especiais altos
+  { id: "lm23", icone: "🎲", nome: "Caixa do Tudo ou Nada", dicaPublica: "Treme quando abanas — ou é muito boa ou péssima.", tipo: "tesouro", valor: 1300, pistaSecreta: "Boas notícias: desta vez está recheada (> 1000)!", revelacao: "Um jackpot gigante escondido por baixo de papéis!" },
+  { id: "lm24", icone: "🏴‍☠️", nome: "Baú do Pirata da Costa", dicaPublica: "Enferrujado, mas ainda cheira a maresia e dinheiro.", tipo: "tesouro", valor: 1700, pistaSecreta: "LOTE DE OURO: vale uma fortuna (> 1400)!", revelacao: "Dobro de moedas de ouro — negócio da década!" }
+];
+

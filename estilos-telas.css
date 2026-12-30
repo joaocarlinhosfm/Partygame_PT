@@ -2995,10 +2995,314 @@ body.app-mobile[data-jogo="resposta_tuga"] {
 body.app-mobile[data-jogo="trivia_tuga"] {
   background-image: radial-gradient(85% 45% at 50% 0%, rgba(16, 185, 129, 0.16), transparent 70%);
 }
+body.app-mobile[data-jogo="bomba_tuga"] {
+  background-image: radial-gradient(85% 45% at 50% 0%, rgba(239, 68, 68, 0.2), transparent 70%);
+}
+body.app-mobile[data-jogo="leilao_maluco"] {
+  background-image: radial-gradient(85% 45% at 50% 0%, rgba(234, 179, 8, 0.18), transparent 70%);
+}
+
+/* 7. Bomba à Tuga — alerta quente pulsante */
+body.app-tv[data-jogo="bomba_tuga"] .tv-palco-principal::before {
+  background:
+    radial-gradient(50% 50% at 50% 48%, rgba(239, 68, 68, 0.28), transparent 70%),
+    radial-gradient(40% 40% at 20% 80%, rgba(249, 115, 22, 0.22), transparent 70%);
+  animation: bgDerivaLenta 10s ease-in-out infinite;
+}
+
+body.app-tv[data-jogo="bomba_tuga"] .tv-palco-principal::after {
+  inset: 0;
+  background: repeating-linear-gradient(-45deg, rgba(239, 68, 68, 0.05) 0 18px, transparent 18px 46px);
+}
+
+/* 8. Leilão Maluco — gala dourada e esmeralda */
+body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::before {
+  background:
+    radial-gradient(48% 48% at 28% 22%, rgba(250, 204, 21, 0.22), transparent 72%),
+    radial-gradient(46% 46% at 76% 78%, rgba(16, 185, 129, 0.20), transparent 72%);
+  animation: bgDerivaLenta 16s ease-in-out infinite;
+}
+
+body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
+  inset: 0;
+  background: linear-gradient(125deg, rgba(250, 204, 21, 0.06), transparent 50%, rgba(16, 185, 129, 0.06));
+}
+
+/* ---- BOMBA À TUGA (TV & MOBILE) ---- */
+@keyframes btPulso {
+  0%, 100% { transform: scale(1) rotate(-3deg); }
+  50% { transform: scale(1.1) rotate(3deg); }
+}
+
+.bt-palco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.bt-topo {
+  display: flex;
+  gap: var(--sp-2);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.bt-centro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+}
+
+.bt-bomba-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 160px;
+}
+
+.bt-bomba-icone {
+  font-size: 112px;
+  line-height: 1;
+  animation: btPulso 1.1s ease-in-out infinite;
+}
+
+.bt-palco.intensidade-2 .bt-bomba-icone { animation-duration: 0.72s; }
+.bt-palco.intensidade-3 .bt-bomba-icone { animation-duration: 0.44s; filter: drop-shadow(0 0 22px rgba(249, 115, 22, 0.8)); }
+.bt-palco.intensidade-4 .bt-bomba-icone { animation-duration: 0.24s; filter: drop-shadow(0 0 32px rgba(239, 68, 68, 0.95)); }
+.bt-palco.is-explosao .bt-bomba-icone { animation: none; transform: scale(1.22); }
+
+.bt-portador-cartao {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-6);
+  border-radius: var(--r-card);
+  background: var(--surface-1);
+  border: 2px solid var(--cor-jog, var(--acento-2));
+}
+
+.bt-portador-info {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.bt-portador-nome {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.bt-aviso {
+  font-size: var(--fs-lg);
+  color: var(--texto-2);
+}
+
+.bt-jogadores-linha {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+.bt-jog-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-1);
+  border: 2px solid var(--surface-2);
+  font-weight: 700;
+}
+
+.bt-jog-chip.is-portador { border-color: #ef4444; background: rgba(239, 68, 68, 0.16); }
+.bt-jog-chip.is-vitima { border-color: #f97316; background: rgba(249, 115, 22, 0.24); }
+.bt-passes-num { color: var(--acento-2); }
+
+.bt-mob-alerta, .bt-mob-espera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+}
+
+.bt-badge-perigo {
+  padding: 4px 12px;
+  border-radius: var(--r-pill);
+  background: #ef4444;
+  color: #ffffff;
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.04em;
+}
+
+.bt-desafio-enunciado {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.bt-opcoes-grelha, .bt-alvos-grelha {
+  width: 100%;
+  display: grid;
+  gap: var(--sp-2);
+}
+
+.bt-opcoes-grelha.cols-2, .bt-alvos-grelha { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bt-opcoes-grelha.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.bt-btn-op { min-height: 58px; font-size: var(--fs-lg); font-weight: 800; }
+.bt-btn-op.is-emoji { font-size: 32px; }
+.bt-btn-op.is-certo { background: #16a34a; color: #fff; border-color: #4ade80; }
+.bt-btn-op.is-errado { background: #dc2626; color: #fff; border-color: #f87171; }
+.bt-btn-alvo { min-height: 54px; font-weight: 800; }
+.bt-btn-agitar { min-height: 76px; font-size: var(--fs-lg); font-weight: 800; }
+.bt-mob-status { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; }
+.bt-feedback-erro { color: #f87171; min-height: 1.2em; font-weight: 700; }
+
+/* ---- LEILÃO MALUCO (TV & MOBILE) ---- */
+.lm-palco {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+}
+
+.lm-lote-cartao {
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-2);
+  padding: var(--sp-6);
+  border-radius: calc(var(--r-card) + 4px);
+  background: var(--surface-1);
+  border: 2px solid var(--acento-2);
+}
+
+.lm-palco.is-urgente .lm-lote-cartao { border-color: #ef4444; }
+.lm-lote-icone { font-size: 72px; line-height: 1; }
+.lm-lote-nome { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; }
+.lm-lote-dica { font-size: var(--fs-base); color: var(--texto-2); }
+
+.lm-lance-placar {
+  margin-top: var(--sp-2);
+  padding: var(--sp-3) var(--sp-6);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.lm-lance-num {
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 800;
+  color: var(--acento-2);
+}
+
+.lm-lance-num small { font-size: var(--fs-base); color: var(--texto-2); }
+.lm-martelo-texto { font-weight: 700; color: var(--texto-1); }
+
+.lm-revelacao-bloco {
+  margin-top: var(--sp-2);
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  background: var(--surface-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+}
+
+.lm-revelacao-bloco.is-tesouro { border: 2px solid #22c55e; }
+.lm-revelacao-bloco.is-armadilha { border: 2px solid #ef4444; }
+.lm-valor-real { font-family: var(--font-display); font-size: var(--fs-xl); font-weight: 800; }
+
+.lm-carteiras {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-2);
+}
+
+.lm-carteira-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface-1);
+  border: 2px solid var(--surface-2);
+  font-weight: 700;
+}
+
+.lm-carteira-chip.is-lider { border-color: var(--acento-2); }
+
+.lm-mob-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.lm-mob-saldo, .lm-mob-atual {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-inner);
+  background: var(--surface-2);
+  font-weight: 700;
+}
+
+.lm-mob-atual.is-meu { border: 2px solid #22c55e; }
+
+.lm-pista-secreta {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-inner);
+  background: rgba(250, 204, 21, 0.14);
+  border: 2px solid var(--acento-2);
+  font-weight: 700;
+}
+
+.lm-botoes-lance {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.lm-btn-lance {
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-weight: 800;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .tv-palco-principal::before,
-  .tv-palco-principal::after {
+  .tv-palco-principal::after,
+  .bt-bomba-icone {
     animation: none !important;
   }
 }

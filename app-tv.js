@@ -42,6 +42,8 @@ import { JOGO_RODA_SORTE, resetarMotorRoda } from "./jogo-roda-sorte.js";
 import { JOGO_RABISCO_MALUCO, resetarReplayDesenho } from "./jogo-rabisco-maluco.js";
 import { JOGO_RESPOSTA_TUGA } from "./jogo-resposta-tuga.js";
 import { JOGO_TRIVIA_TUGA } from "./jogo-trivia-tuga.js";
+import { JOGO_BOMBA_TUGA } from "./jogo-bomba-tuga.js";
+import { JOGO_LEILAO_MALUCO } from "./jogo-leilao-maluco.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
@@ -49,7 +51,9 @@ const MODULOS_JOGO = {
   roda_sorte: JOGO_RODA_SORTE,
   rabisco_maluco: JOGO_RABISCO_MALUCO,
   resposta_tuga: JOGO_RESPOSTA_TUGA,
-  trivia_tuga: JOGO_TRIVIA_TUGA
+  trivia_tuga: JOGO_TRIVIA_TUGA,
+  bomba_tuga: JOGO_BOMBA_TUGA,
+  leilao_maluco: JOGO_LEILAO_MALUCO
 };
 
 const dom = {
@@ -221,7 +225,9 @@ const app = {
     roda_sorte: new Set(),
     rabisco_maluco: new Set(),
     resposta_tuga: new Set(),
-    trivia_tuga: new Set()
+    trivia_tuga: new Set(),
+    bomba_tuga: new Set(),
+    leilao_maluco: new Set()
   },
   sessaoJogo: {},
   ctxRondaAtiva: null,
@@ -1495,6 +1501,7 @@ function criarContextoRonda(prep) {
     mostrarTabelaIntermedia,
     mostrarPodioFinal,
     iniciarTemporizadorFase,
+    palcoJogo: dom.palcoJogo,
     esperar: (ms) => timers.esperar(ms),
     mostrarTimer: () => dom.timerBloco.classList.remove("is-oculto"),
     ocultarTimer: () => dom.timerBloco.classList.add("is-oculto"),

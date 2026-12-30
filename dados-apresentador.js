@@ -571,5 +571,85 @@ export const FALAS_TOZE = {
       "Sem rede de segurança! {nome} foi com tudo até ao fim!",
       "Olha {nome} a apostar os tomates todos na final! Isto vai ser épico!"
     ]
+  },
+
+  bt_inicio: {
+    emocao: "surpreso",
+    falas: [
+      "Atenção que acendi o pavio! Alguém que segure nisto depressa!",
+      "Bomba armada na sala! Não deixem essa tralha rebentar nas vossas mãos!",
+      "Tic-tac, família! Resolvam o desafio e atirem isso para o lado!"
+    ]
+  },
+
+  bt_muitos_passes: {
+    emocao: "festa",
+    falas: [
+      "Isto está a voar mais depressa que bola quente! Que caos na sala!",
+      "Ninguém quer ficar com a bomba! Já vai em {quantidade} passes seguidos!",
+      "A minha tensão está no máximo! Despachem essa bomba!"
+    ]
+  },
+
+  bt_explodiu: {
+    emocao: "gargalhada",
+    falas: [
+      "BOOM! {nome} ficou com as sobrancelhas em pé!",
+      "Rebentou na mão de {nome}! Alguém abra a janela para sair o fumo!",
+      "Ai que estouro, {nome}! A bomba adorou o teu colo!",
+      "BOOOOM! {nome} demorou mais meio segundo e pagou a fatura!"
+    ]
+  },
+
+  bt_mestre: {
+    emocao: "festa",
+    falas: [
+      "Que sangue-frio de {nome} — despachou a bomba {quantidade} vezes!",
+      "{nome} é o rei da batata quente! Nem suou!"
+    ]
+  },
+
+  lm_inicio: {
+    emocao: "boas_vindas",
+    falas: [
+      "Quem dá mais por esta preciosidade? Ou será lixo muito caro?!",
+      "Atenção à pista na TV! E cuidado com quem está a sorrir demais...",
+      "Lote na mesa! Quem tem coragem para abrir a licitação?"
+    ]
+  },
+
+  lm_disputa: {
+    emocao: "surpreso",
+    falas: [
+      "Isto está ao rubro entre {nomeA} e {nomeB}! Ninguém arreda pé!",
+      "Guerra aberta! {nomeA} e {nomeB} estão a perder a cabeça por esta caixa!",
+      "Que tensão! Quem vai dar a última martelada?"
+    ]
+  },
+
+  lm_lucro: {
+    emocao: "festa",
+    falas: [
+      "Que negócio da China, {nome}! Pagou {preco} e valia {valor}!",
+      "Mestre dos leilões! {nome} fez um lucro épico com esta caixa!",
+      "Roubo legalizado! {nome} limpou o lote por uma pechincha!"
+    ]
+  },
+
+  lm_roubo: {
+    emocao: "gargalhada",
+    falas: [
+      "Que barraca épica, {nome}! Pagou {preco} por uma caixa que valia {valor}!",
+      "Parabéns, {nome}! Acabaste de comprar o prejuízo mais caro da noite!",
+      "Ai, {nome}... alguém se está a rir muito à tua custa agora!"
+    ]
+  },
+
+  lm_sem_lances: {
+    emocao: "provocar",
+    falas: [
+      "Ninguém lhe pegou? Cobardes! Lá vai a caixa para o lixo!",
+      "Zero lances! Esta sala está muito poupadinha hoje!"
+    ]
   }
 };

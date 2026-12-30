@@ -1,7 +1,7 @@
 // ==========================================================================
 // SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root — v19)
 // ==========================================================================
-const CACHE_NAME = "serao-familia-pwa-v19";
+const CACHE_NAME = "serao-familia-pwa-v20";
 
 const ASSETS_PRECACHE = [
   "./jogar.html",
@@ -18,6 +18,8 @@ const ASSETS_PRECACHE = [
   "./jogo-rabisco-maluco.js",
   "./jogo-resposta-tuga.js",
   "./jogo-trivia-tuga.js",
+  "./jogo-bomba-tuga.js",
+  "./jogo-leilao-maluco.js",
   "./dados-perguntas.js",
   "./manifest.webmanifest",
   "./logo-serao.svg",

@@ -41,6 +41,8 @@ import { JOGO_RODA_SORTE } from "./jogo-roda-sorte.js";
 import { JOGO_RABISCO_MALUCO, limparTimerAutoDesenho } from "./jogo-rabisco-maluco.js";
 import { JOGO_RESPOSTA_TUGA } from "./jogo-resposta-tuga.js";
 import { JOGO_TRIVIA_TUGA } from "./jogo-trivia-tuga.js";
+import { JOGO_BOMBA_TUGA } from "./jogo-bomba-tuga.js";
+import { JOGO_LEILAO_MALUCO } from "./jogo-leilao-maluco.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
@@ -48,7 +50,9 @@ const MODULOS_JOGO = {
   roda_sorte: JOGO_RODA_SORTE,
   rabisco_maluco: JOGO_RABISCO_MALUCO,
   resposta_tuga: JOGO_RESPOSTA_TUGA,
-  trivia_tuga: JOGO_TRIVIA_TUGA
+  trivia_tuga: JOGO_TRIVIA_TUGA,
+  bomba_tuga: JOGO_BOMBA_TUGA,
+  leilao_maluco: JOGO_LEILAO_MALUCO
 };
 
 const dom = {
@@ -601,12 +605,16 @@ function aoAtualizarSalaMobile(sala) {
     const eRabisco = jogoId === "rabisco_maluco";
     const eTuga = jogoId === "resposta_tuga";
     const eTrivia = jogoId === "trivia_tuga";
+    const eBomba = jogoId === "bomba_tuga";
+    const eLeilao = jogoId === "leilao_maluco";
 
     const fasesAtivasPorJogo = {
       roda_sorte: ["DECISAO", "GIRAR", "CONSOANTE", "VOGAL", "RESOLVER", "RELAMPAGO_ABRIR", "RELAMPAGO_RESPONDER"],
       rabisco_maluco: ["DESENHAR", "INVENTAR_TITULO", "VOTAR_TITULO"],
       resposta_tuga: ["ESCREVER", "VOTAR_DUELO", "ESCREVER_FINAL", "VOTAR_FINAL"],
-      trivia_tuga: ["APOSTAR", "RESPONDER", "RESPONDER_FINAL"]
+      trivia_tuga: ["APOSTAR", "RESPONDER", "RESPONDER_FINAL"],
+      bomba_tuga: ["BOMBA_ATIVA"],
+      leilao_maluco: ["LM_LICITACAO"]
     };
     const fasesAtivas = fasesAtivasPorJogo[jogoId] || ["MENTIR", "VOTAR"];
     const faseAtivaInput = fasesAtivas.includes(fase);
@@ -621,6 +629,12 @@ function aoAtualizarSalaMobile(sala) {
             ? "Painel resolvido!"
             : "Olha para a TV";
         dom.esperaDesc.textContent = sala.ronda.dadosPublicos?.avisoPainel || "Acompanha o painel no ecrã principal.";
+      } else if (eBomba) {
+        dom.esperaTitulo.textContent = fase === "BOMBA_EXPLOSAO" ? "💥 BOOM!" : "💣 Prepara-te!";
+        dom.esperaDesc.textContent = sala.ronda.dadosPublicos?.avisoCentro || "Olha para a televisão!";
+      } else if (eLeilao) {
+        dom.esperaTitulo.textContent = fase === "LM_REVELACAO" ? "Resultado do lote!" : "🔨 Novo lote na TV";
+        dom.esperaDesc.textContent = sala.ronda.dadosPublicos?.avisoCentro || "Olha para a televisão!";
       } else if (eRabisco) {
         dom.esperaTitulo.textContent = fase === "APRESENTAR" ? "Obra em exposição!" : "Revelação na TV";
         dom.esperaDesc.textContent = fase === "APRESENTAR"
@@ -684,6 +698,12 @@ function aoAtualizarSalaMobile(sala) {
       const meuSaldo = (pub.saldosRonda || {})[meuUid] || 0;
       const bloq = ((pub.bloqueadosRelampago || {})[meuUid] || 0) > agoraServidor() ? 1 : 0;
       chaveRender = `rs|${sala.ronda.numero}|${fase}|${pub.jogadorAtualUid}|${pub.relampagoResponderUid}|${meuSaldo}|${pub.soFaltamVogais}|${pub.vogaisRestantes}|${bloq}`;
+    } else if (eBomba) {
+      chaveRender = `bt|${sala.ronda.numero}|${fase}|${pub.portadorUid}|${pub.desafioAtual?.id || ""}|${pub.totalPasses || 0}`;
+    } else if (eLeilao) {
+      const meuSaldo = (pub.saldosMoedas || {})[meuUid] ?? 2000;
+      const privRonda = sala.meuPrivado?.rondaNum || 0;
+      chaveRender = `lm|${sala.ronda.numero}|${fase}|${pub.lanceAtual || 0}|${pub.licitadorAtualUid || ""}|${meuSaldo}|${privRonda}|${sala.meuPrivado?.temPistaSecreta ? 1 : 0}`;
     } else if (eRabisco) {
       const resp = sala.ronda.respostas?.[meuUid];
       const voto = sala.ronda.votos?.[meuUid];

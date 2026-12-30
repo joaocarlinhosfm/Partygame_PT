@@ -104,6 +104,36 @@ export const CATALOGO_JOGOS = [
       "Tens 1 ajuda 50/50 por jogo para eliminar duas erradas e bónus por acertar várias seguidas!",
       "Na 8.ª ronda (Aposta Final) vês só a categoria, apostas os teus pontos e decides tudo no fim!"
     ]
+  },
+  {
+    id: "bomba_tuga",
+    nome: "Bomba à Tuga",
+    icone: "💣",
+    ativo: true,
+    minJogadores: 2,
+    maxJogadores: 10,
+    etiqueta: "NOVO",
+    descricao: "Batata quente em tempo real! Resolve micro-desafios no telemóvel para passar a bomba antes que expluda enquanto a sala agita o pavio.",
+    regras: [
+      "Quem tem a bomba resolve um micro-desafio rápido no telemóvel e atira-a logo para outro familiar.",
+      "Quem não tem a bomba pode carregar em Agitar para acelerar ligeiramente o pavio e criar pressão!",
+      "Cada passe dá +150 pts e sobreviver à explosão dá +400 pts (quem rebenta perde metade da ronda)."
+    ]
+  },
+  {
+    id: "leilao_maluco",
+    nome: "Leilão Maluco",
+    icone: "🔨",
+    ativo: true,
+    minJogadores: 2,
+    maxJogadores: 10,
+    etiqueta: "NOVO",
+    descricao: "Leilão ao vivo de caixas mistério! Alguns jogadores recebem pistas secretas — faz blefe ou apanha o melhor tesouro antes do martelo.",
+    regras: [
+      "Todos começam com 2000 moedas. Cada ronda põe em leilão uma caixa mistério com pista na TV.",
+      "Alguns jogadores recebem uma pista secreta no telemóvel — cuidado com os blefes!",
+      "Cada lance reinicia o martelo (5.5s). No fim ganham as moedas que sobram mais o valor real das caixas!"
+    ]
   }
 ];
 
@@ -338,6 +368,26 @@ class MotorAudio {
         [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => {
           this.nota(f, i === 5 ? 0.48 : 0.14, "triangle", 0.26, i * 0.12);
         });
+        break;
+      case "agitar":
+        this.nota(310, 0.055, "square", 0.16, 0);
+        this.nota(440, 0.055, "square", 0.18, 0.05);
+        break;
+      case "explosao":
+        this.nota(140, 0.18, "sawtooth", 0.4, 0);
+        this.nota(95, 0.28, "sawtooth", 0.42, 0.05);
+        this.nota(62, 0.52, "triangle", 0.45, 0.1);
+        this.nota(190, 0.12, "square", 0.25, 0.02);
+        break;
+      case "martelo":
+        // Pancada de martelo de leilão em madeira
+        this.nota(240, 0.06, "triangle", 0.34, 0);
+        this.nota(140, 0.08, "square", 0.2, 0);
+        this.nota(190, 0.05, "triangle", 0.18, 0.06);
+        break;
+      case "moeda":
+        this.nota(987.77, 0.075, "triangle", 0.2, 0);
+        this.nota(1318.51, 0.16, "triangle", 0.24, 0.06);
         break;
     }
   }
