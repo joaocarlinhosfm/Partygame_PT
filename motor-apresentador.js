@@ -309,13 +309,16 @@ export class ApresentadorToZe {
         osc.frequency.exponentialRampToValueAtTime(freq * 1.14, agora + 0.065);
 
         gain.gain.setValueAtTime(0.0001, agora);
-        gain.gain.exponentialRampToValueAtTime(0.07, agora + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.26, agora + 0.01);
         gain.gain.exponentialRampToValueAtTime(0.0001, agora + 0.085);
 
         osc.connect(gain);
         gain.connect(ctx.destination);
         osc.start(agora);
         osc.stop(agora + 0.095);
+        osc.onended = () => {
+          try { osc.disconnect(); gain.disconnect(); } catch {}
+        };
       }
       this.cartoonTimer = setTimeout(tocarSilaba, 95);
     };

@@ -210,6 +210,7 @@ export function renderizarQrCode(container, urlDestino) {
 class MotorAudio {
   constructor() {
     this.ctx = null;
+    this.saida = null;
     this.ativo = true;
   }
 
@@ -222,7 +223,23 @@ class MotorAudio {
     if (!this.ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
-        try { this.ctx = new AudioCtx(); } catch (e) { console.warn("AudioContext indisponível:", e); }
+        try {
+          this.ctx = new AudioCtx();
+          // Compressor suave + ganho mestre para igualar volume na TV sem distorção
+          const master = this.ctx.createGain();
+          master.gain.value = 1.65;
+          const comp = this.ctx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.knee.value = 18;
+          comp.ratio.value = 6;
+          comp.attack.value = 0.004;
+          comp.release.value = 0.14;
+          master.connect(comp);
+          comp.connect(this.ctx.destination);
+          this.saida = master;
+        } catch (e) {
+          console.warn("AudioContext indisponível:", e);
+        }
       }
     }
     if (this.ctx && this.ctx.state === "suspended") {
@@ -234,7 +251,7 @@ class MotorAudio {
     this.ativo = Boolean(v);
   }
 
-  nota(freq, duracao = 0.12, tipo = "triangle", volume = 0.12, atraso = 0) {
+  nota(freq, duracao = 0.12, tipo = "triangle", volume = 0.22, atraso = 0) {
     if (!this.ativo) return;
     this.desbloquear();
     if (!this.ctx) return;
@@ -242,75 +259,84 @@ class MotorAudio {
     const agora = this.ctx.currentTime + atraso;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
+    const ataque = Math.min(0.012, duracao * 0.18);
+    const vol = Math.max(0.001, Math.min(0.45, volume));
 
     osc.type = tipo;
     osc.frequency.setValueAtTime(freq, agora);
 
     gain.gain.setValueAtTime(0.0001, agora);
-    gain.gain.exponentialRampToValueAtTime(volume, agora + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, agora + duracao);
+    gain.gain.exponentialRampToValueAtTime(vol, agora + ataque);
+    gain.gain.exponentialRampToValueAtTime(0.0001, agora + Math.max(ataque + 0.01, duracao));
 
     osc.connect(gain);
-    gain.connect(this.ctx.destination);
+    gain.connect(this.saida || this.ctx.destination);
     osc.start(agora);
-    osc.stop(agora + duracao + 0.02);
+    osc.stop(agora + duracao + 0.03);
+    osc.onended = () => {
+      try { osc.disconnect(); gain.disconnect(); } catch {}
+    };
   }
 
   tocar(evento, extra = 0) {
     if (!this.ativo) return;
     switch (evento) {
       case "clique":
-        this.nota(540, 0.06, "sine", 0.09);
+        this.nota(540, 0.07, "sine", 0.18);
         break;
-      case "pino":
-        this.nota(880 + (extra % 4) * 55, 0.028, "triangle", 0.075);
+      case "pino": {
+        // Claque físico de duas camadas (paleta + madeira) audível na TV
+        const tom = (Math.abs(extra) % 4);
+        this.nota(980 + tom * 70, 0.042, "triangle", 0.26, 0);
+        this.nota(290 + tom * 22, 0.032, "square", 0.14, 0);
         break;
+      }
       case "letra":
-        this.nota(523.25 * Math.pow(1.06, Math.min(extra, 10)), 0.14, "triangle", 0.12);
+        this.nota(523.25 * Math.pow(1.06, Math.min(extra, 10)), 0.18, "triangle", 0.28);
         break;
       case "erro":
-        this.nota(220, 0.14, "sawtooth", 0.08, 0);
-        this.nota(180, 0.18, "sawtooth", 0.08, 0.11);
+        this.nota(220, 0.15, "sawtooth", 0.16, 0);
+        this.nota(175, 0.22, "sawtooth", 0.17, 0.12);
         break;
       case "bancarrota":
-        this.nota(311, 0.16, "sawtooth", 0.1, 0);
-        this.nota(277, 0.16, "sawtooth", 0.1, 0.15);
-        this.nota(246, 0.18, "sawtooth", 0.1, 0.30);
-        this.nota(196, 0.36, "sawtooth", 0.11, 0.46);
+        this.nota(311, 0.16, "sawtooth", 0.22, 0);
+        this.nota(277, 0.16, "sawtooth", 0.22, 0.15);
+        this.nota(246, 0.18, "sawtooth", 0.23, 0.30);
+        this.nota(185, 0.42, "sawtooth", 0.26, 0.46);
         break;
       case "buzzer":
-        this.nota(660, 0.09, "square", 0.1, 0);
-        this.nota(880, 0.16, "square", 0.11, 0.08);
+        this.nota(660, 0.1, "square", 0.2, 0);
+        this.nota(880, 0.18, "square", 0.22, 0.08);
         break;
       case "entrada":
-        this.nota(440, 0.1, "triangle", 0.11, 0);
-        this.nota(660, 0.14, "triangle", 0.12, 0.08);
+        this.nota(440, 0.11, "triangle", 0.22, 0);
+        this.nota(660, 0.15, "triangle", 0.24, 0.08);
         break;
       case "pronto":
-        this.nota(587, 0.08, "sine", 0.09, 0);
-        this.nota(880, 0.1, "sine", 0.09, 0.06);
+        this.nota(587, 0.09, "triangle", 0.22, 0);
+        this.nota(880, 0.14, "triangle", 0.24, 0.07);
         break;
       case "tick":
-        this.nota(760, 0.045, "square", 0.05);
+        this.nota(760, 0.05, "square", 0.12);
         break;
       case "revelar":
-        this.nota(330, 0.12, "triangle", 0.11, 0);
-        this.nota(494, 0.14, "triangle", 0.11, 0.09);
-        this.nota(659, 0.22, "triangle", 0.13, 0.18);
+        this.nota(330, 0.12, "triangle", 0.22, 0);
+        this.nota(494, 0.14, "triangle", 0.22, 0.09);
+        this.nota(659, 0.24, "triangle", 0.25, 0.18);
         break;
       case "mentira":
-        this.nota(380, 0.11, "sawtooth", 0.08, 0);
-        this.nota(290, 0.18, "sawtooth", 0.08, 0.1);
+        this.nota(380, 0.12, "sawtooth", 0.16, 0);
+        this.nota(290, 0.2, "sawtooth", 0.17, 0.1);
         break;
       case "verdade":
-        this.nota(523.25, 0.12, "triangle", 0.13, 0);
-        this.nota(659.25, 0.12, "triangle", 0.13, 0.09);
-        this.nota(783.99, 0.14, "triangle", 0.14, 0.18);
-        this.nota(1046.5, 0.34, "triangle", 0.15, 0.27);
+        this.nota(523.25, 0.12, "triangle", 0.25, 0);
+        this.nota(659.25, 0.12, "triangle", 0.25, 0.09);
+        this.nota(783.99, 0.14, "triangle", 0.26, 0.18);
+        this.nota(1046.5, 0.36, "triangle", 0.28, 0.27);
         break;
       case "podio":
         [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5].forEach((f, i) => {
-          this.nota(f, i === 5 ? 0.48 : 0.14, "triangle", 0.14, i * 0.12);
+          this.nota(f, i === 5 ? 0.48 : 0.14, "triangle", 0.26, i * 0.12);
         });
         break;
     }
