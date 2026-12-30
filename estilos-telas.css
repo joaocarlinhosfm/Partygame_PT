@@ -1920,7 +1920,11 @@ body.app-mobile {
   display: grid;
   place-items: center;
   padding: var(--sp-6);
-  background: rgba(13, 19, 38, 0.9);
+  background:
+    radial-gradient(52% 58% at 50% 52%, rgba(30, 58, 138, 0.42), transparent 68%),
+    rgba(6, 10, 24, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;

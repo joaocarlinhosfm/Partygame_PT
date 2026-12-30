@@ -256,7 +256,7 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
   const deltaPositivo = normalizarAngulo(alvoNormalizado - normalizarAngulo(angInicial));
 
   const forca = Math.max(0.35, Math.min(1, giro.forca || 0.7));
-  const voltas = Math.round(6 + forca * 4);
+  const voltas = Math.round(3 + forca * 2.5);
   const angFinal = angInicial + voltas * Math.PI * 2 + deltaPositivo;
 
   const wrapEl = canvas.closest(".rs-roda-wrap");
@@ -292,9 +292,12 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
 
   await desenharFrame(angInicial, -1, 0);
 
-  const duracaoMs = giro.duracaoMs || 6000;
+  const duracaoMs = giro.duracaoMs || 6200;
+  const suspense = giro.suspense === 2 ? 2 : giro.suspense === 1 ? 1 : 0;
+  const expoenteEase = suspense === 2 ? 3.2 : suspense === 1 ? 2.85 : 2.2;
   const inicio = performance.now();
   let ultimoPino = Math.floor(((angInicial + Math.PI / 2) / passo) + 10000);
+  let ultimoSomPinoMs = 0;
   let deflexaoPonteiro = 0;
   let ultimoFrame = inicio;
 
@@ -304,14 +307,17 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
     ultimoFrame = agora;
 
     const t = Math.min(1, (agora - inicio) / duracaoMs);
-    const ease = 1 - Math.pow(1 - t, 2.6);
+    const ease = 1 - Math.pow(1 - t, expoenteEase);
     const angAtual = angInicial + (angFinal - angInicial) * ease;
 
     const pinoAtual = Math.floor(((angAtual + Math.PI / 2) / passo) + 10000);
     if (pinoAtual !== ultimoPino) {
       ultimoPino = pinoAtual;
       deflexaoPonteiro = -0.46; // coice físico da paleta 3D ao bater no pino
-      audio.tocar("pino", pinoAtual);
+      if (agora - ultimoSomPinoMs >= 52) {
+        ultimoSomPinoMs = agora;
+        audio.tocar("pino", pinoAtual);
+      }
       if (!modo3D && ponteiroEl) {
         ponteiroEl.classList.remove("is-pino-hit");
         void ponteiroEl.offsetWidth;
@@ -745,7 +751,10 @@ export const JOGO_RODA_SORTE = {
     st.fatiaAtual = fatia;
 
     const forcaNorm = Math.max(0.35, Math.min(1, forca));
-    const duracaoMs = Math.round(5200 + forcaNorm * 2200);
+    const sorteioSuspense = Math.random();
+    const suspense = sorteioSuspense < 0.40 ? 0 : sorteioSuspense < 0.75 ? 1 : 2;
+    const extraSuspenseMs = suspense === 2 ? 2200 : suspense === 1 ? 1300 : 0;
+    const duracaoMs = Math.round(5200 + forcaNorm * 2200 + extraSuspenseMs);
     const pausaDramaticaMs = Math.round(900 + Math.random() * 500);
     ctx.ocultarTimer();
 
@@ -757,6 +766,7 @@ export const JOGO_RODA_SORTE = {
         indiceAlvo: idxFatia,
         forca: forcaNorm,
         desvio: (Math.random() - 0.5),
+        suspense,
         duracaoMs
       }
     });
