@@ -54,7 +54,7 @@ function desserializarTracos(bruto) {
     .filter((t) => t.length >= 3 && t.every((n) => Number.isFinite(n)));
 }
 
-function desenharTracosAte(ctx, tracos, cores, limitePontos) {
+function desenharTracosAte(ctx, listaTracos, cores, limitePontos) {
   ctx.save();
   ctx.fillStyle = "#faf8f5";
   ctx.fillRect(0, 0, LOGICO, LOGICO);
@@ -62,7 +62,6 @@ function desenharTracosAte(ctx, tracos, cores, limitePontos) {
   ctx.lineJoin = "round";
   ctx.lineWidth = 6;
 
-  const listaTracos = desserializarTracos(tracos);
   let desenhados = 0;
   for (const traco of listaTracos) {
     const cor = cores[traco[0]] || cores[0] || "#1e293b";
@@ -95,9 +94,9 @@ function desenharTracosAte(ctx, tracos, cores, limitePontos) {
   ctx.restore();
 }
 
-function contarPontosTracos(tracos) {
+function contarPontosTracos(listaTracos) {
   let total = 0;
-  for (const t of desserializarTracos(tracos)) {
+  for (const t of listaTracos) {
     total += Math.floor((t.length - 1) / 2);
   }
   return total;
@@ -107,7 +106,6 @@ function renderizarCanvasTV(canvas, tracos, cores, animarReplay, chaveUnica) {
   if (!canvas) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
-
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const px = Math.round(LOGICO * dpr);
   if (canvas.width !== px || canvas.height !== px) {
@@ -116,9 +114,10 @@ function renderizarCanvasTV(canvas, tracos, cores, animarReplay, chaveUnica) {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const totalPts = Math.max(1, contarPontosTracos(tracos));
+  const listaTracos = desserializarTracos(tracos);
+  const totalPts = Math.max(1, contarPontosTracos(listaTracos));
   if (!animarReplay || prefereMovimentoReduzido()) {
-    desenharTracosAte(ctx, tracos, cores, totalPts);
+    desenharTracosAte(ctx, listaTracos, cores, totalPts);
     return;
   }
 
@@ -134,7 +133,7 @@ function renderizarCanvasTV(canvas, tracos, cores, animarReplay, chaveUnica) {
     const t = Math.min(1, (agora - inicio) / duracaoMs);
     const ptsAgora = Math.max(1, Math.ceil(totalPts * t));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    desenharTracosAte(ctx, tracos, cores, ptsAgora);
+    desenharTracosAte(ctx, listaTracos, cores, ptsAgora);
     if (t < 1) {
       replayAtivo.rafId = requestAnimationFrame(step);
     }

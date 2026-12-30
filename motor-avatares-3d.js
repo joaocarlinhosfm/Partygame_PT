@@ -643,26 +643,38 @@ function descartarGrupo(grupo) {
 // ==========================================================================
 // 1. RETRATOS 3D EM CACHE (PNG DATA URL — ZERO CONTEXTOS WEBGL EXTRAS)
 // ==========================================================================
+const inFlightRetratos = new Map();
+
 async function obterRetratoAvatar3D(spec) {
   const norm = normalizarSpecAvatar(spec);
   const chave = chaveSpec(norm);
   if (cacheRetratos.has(chave)) return cacheRetratos.get(chave);
+  if (inFlightRetratos.has(chave)) return inFlightRetratos.get(chave);
 
-  const ok = await garantirEngine3D();
-  if (!ok) return null;
+  const promessa = (async () => {
+    const ok = await garantirEngine3D();
+    if (!ok) return null;
 
-  const boneco = criarBonecoAvatar3D(norm);
-  boneco.raiz.rotation.y = 0.28;
-  boneco.cabecaGrupo.rotation.y = -0.1;
+    const boneco = criarBonecoAvatar3D(norm);
+    boneco.raiz.rotation.y = 0.28;
+    boneco.cabecaGrupo.rotation.y = -0.1;
 
-  scenePartilhada.add(boneco.raiz);
-  rendererOffscreen.render(scenePartilhada, cameraPartilhada);
-  const dataUrl = rendererOffscreen.domElement.toDataURL("image/png");
-  scenePartilhada.remove(boneco.raiz);
-  descartarGrupo(boneco.raiz);
+    scenePartilhada.add(boneco.raiz);
+    rendererOffscreen.render(scenePartilhada, cameraPartilhada);
+    const dataUrl = rendererOffscreen.domElement.toDataURL("image/png");
+    scenePartilhada.remove(boneco.raiz);
+    descartarGrupo(boneco.raiz);
 
-  cacheRetratos.set(chave, dataUrl);
-  return dataUrl;
+    cacheRetratos.set(chave, dataUrl);
+    return dataUrl;
+  })();
+
+  inFlightRetratos.set(chave, promessa);
+  try {
+    return await promessa;
+  } finally {
+    inFlightRetratos.delete(chave);
+  }
 }
 
 export function aplicarRetratoAvatar3D(el, spec) {

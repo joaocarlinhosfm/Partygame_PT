@@ -347,18 +347,34 @@ function montarCenaRoda(canvas) {
   }
 }
 
+let ultimoTamanhoCss = 0;
+let ultimaAssinaturaPinos = "";
+
 export async function prepararRoda3D(canvas, fatias, indiceDestaque = -1) {
   const ok = await garantirThree();
   if (!ok || !canvas || !fatias?.length) return false;
+  const remount = !(rendererRoda && canvasVinculado === canvas && canvas.isConnected);
   if (!montarCenaRoda(canvas)) return false;
+  if (remount) {
+    ultimoTamanhoCss = 0;
+    ultimaAssinaturaPinos = "";
+  }
 
   const tamanhoCss = Math.max(320, Math.min(680, canvas.clientWidth || 520));
-  rendererRoda.setSize(tamanhoCss, tamanhoCss, false);
+  if (tamanhoCss !== ultimoTamanhoCss) {
+    ultimoTamanhoCss = tamanhoCss;
+    rendererRoda.setSize(tamanhoCss, tamanhoCss, false);
+  }
 
-  const assinatura = fatias.map((f) => `${f.rotulo}|${f.cor}`).join(",") + `#${indiceDestaque}`;
-  if (assinatura !== ultimaAssinaturaFatias) {
-    ultimaAssinaturaFatias = assinatura;
+  const assinaturaFatias = fatias.map((f) => `${f.rotulo}|${f.cor}`).join(",");
+  const assinaturaTextura = `${assinaturaFatias}#${indiceDestaque}`;
+  if (assinaturaTextura !== ultimaAssinaturaFatias) {
+    ultimaAssinaturaFatias = assinaturaTextura;
     desenharTexturaFace(fatias, indiceDestaque);
+  }
+  const assinaturaPinos = String(fatias.length);
+  if (assinaturaPinos !== ultimaAssinaturaPinos) {
+    ultimaAssinaturaPinos = assinaturaPinos;
     reconstruirPinos(fatias.length);
   }
   return true;
@@ -377,4 +393,5 @@ export function renderizarRoda3DFrame(anguloRad2D, deflexaoPonteiro = 0) {
 
 export function limparCacheTexturaRoda3D() {
   ultimaAssinaturaFatias = "";
+  ultimaAssinaturaPinos = "";
 }

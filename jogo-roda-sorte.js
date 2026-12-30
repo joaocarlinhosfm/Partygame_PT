@@ -12,7 +12,7 @@ import {
 } from "./motor-core.js";
 import { agoraServidor } from "./motor-firebase.js";
 import { aplicarRetratoAvatar3D } from "./motor-avatares-3d.js";
-import { prepararRoda3D, renderizarRoda3DFrame, limparCacheTexturaRoda3D } from "./motor-roda-3d.js";
+import { prepararRoda3D, renderizarRoda3DFrame } from "./motor-roda-3d.js";
 
 const VOGAIS = ["A", "E", "I", "O", "U"];
 const CONSOANTES = [
@@ -1269,9 +1269,13 @@ export const JOGO_RODA_SORTE = {
     const usadasEl = palco.querySelector("#rs-letras-usadas");
     if (usadasEl) {
       const usadas = paraLista(pub.letrasUsadas);
-      usadasEl.innerHTML = usadas.length
-        ? usadas.map((l) => `<span class="rs-letra-tag mono-tabular">${escaparHtml(l)}</span>`).join("")
-        : "";
+      const chaveUsadas = usadas.join(",");
+      if (usadasEl.dataset.chave !== chaveUsadas) {
+        usadasEl.dataset.chave = chaveUsadas;
+        usadasEl.innerHTML = usadas.length
+          ? usadas.map((l) => `<span class="rs-letra-tag mono-tabular">${escaparHtml(l)}</span>`).join("")
+          : "";
+      }
     }
 
     const avisoEl = palco.querySelector("#rs-aviso-centro");
@@ -1282,29 +1286,41 @@ export const JOGO_RODA_SORTE = {
       const ordem = paraLista(pub.ordemTurnos);
       const saldos = pub.saldosRonda || {};
       const escudos = pub.escudos || {};
-      rodapeEl.innerHTML = ordem
+      const chaveRodape = ordem
         .map((uid) => {
           const j = jogadores[uid];
           if (!j) return "";
-          const ativo = !pub.eRelampago && uid === pub.jogadorAtualUid;
-          const respondendoRel = pub.eRelampago && uid === pub.relampagoResponderUid;
-          const escudo = (escudos[uid] || 0) > 0;
-          return `
-            <div class="rs-jog-card ${ativo || respondendoRel ? "is-turno" : ""}">
-              <span class="rs-jog-avatar" data-rs-avatar-uid="${escaparHtml(uid)}">${escaparHtml(j.avatar)}</span>
-              <div class="rs-jog-dados">
-                <span class="rs-jog-nome">${escaparHtml(j.nome)}${escudo ? " 🛡️" : ""}</span>
-                <span class="rs-jog-saldo mono-tabular">${saldos[uid] || 0} pts</span>
-              </div>
-            </div>
-          `;
+          const ativo = !pub.eRelampago && uid === pub.jogadorAtualUid ? 1 : 0;
+          const respRel = pub.eRelampago && uid === pub.relampagoResponderUid ? 1 : 0;
+          return `${uid}:${j.nome}:${j.avatar}:${j.cor}:${j.acessorio || ""}:${saldos[uid] || 0}:${escudos[uid] || 0}:${ativo}:${respRel}`;
         })
-        .join("");
-      ordem.forEach((uid) => {
-        const j = jogadores[uid];
-        const avEl = rodapeEl.querySelector(`[data-rs-avatar-uid="${cssEscape(uid)}"]`);
-        if (j && avEl) aplicarRetratoAvatar3D(avEl, j);
-      });
+        .join("|");
+      if (rodapeEl.dataset.chave !== chaveRodape) {
+        rodapeEl.dataset.chave = chaveRodape;
+        rodapeEl.innerHTML = ordem
+          .map((uid) => {
+            const j = jogadores[uid];
+            if (!j) return "";
+            const ativo = !pub.eRelampago && uid === pub.jogadorAtualUid;
+            const respondendoRel = pub.eRelampago && uid === pub.relampagoResponderUid;
+            const escudo = (escudos[uid] || 0) > 0;
+            return `
+              <div class="rs-jog-card ${ativo || respondendoRel ? "is-turno" : ""}">
+                <span class="rs-jog-avatar" data-rs-avatar-uid="${escaparHtml(uid)}">${escaparHtml(j.avatar)}</span>
+                <div class="rs-jog-dados">
+                  <span class="rs-jog-nome">${escaparHtml(j.nome)}${escudo ? " 🛡️" : ""}</span>
+                  <span class="rs-jog-saldo mono-tabular">${saldos[uid] || 0} pts</span>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+        ordem.forEach((uid) => {
+          const j = jogadores[uid];
+          const avEl = rodapeEl.querySelector(`[data-rs-avatar-uid="${cssEscape(uid)}"]`);
+          if (j && avEl) aplicarRetratoAvatar3D(avEl, j);
+        });
+      }
     }
 
     const overlay = palco.querySelector("#rs-roda-overlay");

@@ -762,7 +762,11 @@ function aplicarTransformacaoAtorPraca(ator, totalAtores) {
 
   ator.el.style.left = `${ator.x.toFixed(2)}%`;
   ator.el.style.top = `${ator.y.toFixed(2)}%`;
-  ator.el.style.zIndex = String(Math.round(ator.y * 10));
+  const novoZ = Math.round(ator.y * 10);
+  if (ator.ultimoZIndex !== novoZ) {
+    ator.ultimoZIndex = novoZ;
+    ator.el.style.zIndex = String(novoZ);
+  }
   ator.el.style.setProperty("--escala-praca", escala.toFixed(3));
   ator.el.classList.toggle("is-andando", ator.andando && !ator.offline);
 }
@@ -787,10 +791,12 @@ function iniciarLoopPracaLobby() {
 
       for (const ator of lista) {
         if (ator.offline) {
-          ator.andando = false;
-          ator.rotAlvo = 0;
-          ator.palco?.definirEstadoPasseio(false, 0);
-          aplicarTransformacaoAtorPraca(ator, total);
+          if (ator.andando || ator.rotAlvo !== 0) {
+            ator.andando = false;
+            ator.rotAlvo = 0;
+            ator.palco?.definirEstadoPasseio(false, 0);
+            aplicarTransformacaoAtorPraca(ator, total);
+          }
           continue;
         }
 
