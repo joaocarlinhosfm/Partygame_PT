@@ -1,5 +1,5 @@
 // ==========================================================================
-// BANCO DE PERGUNTAS 100% PT-PT — QUEM DA FAMÍLIA? (50) & MENTIRA PEGADA (35)
+// BANCO DE CONTEÚDO 100% PT-PT — 6 MINIJOGOS (335 ITENS VERIFICADOS)
 // ==========================================================================
 
 export const PERGUNTAS_QUEM_FAMILIA = [

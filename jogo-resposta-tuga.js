@@ -2,7 +2,8 @@
 // JOGO 5 — RESPOSTA À TUGA (Duelos 1v1 + Goleadas + Final Medalhas — Completo)
 // ==========================================================================
 import { PERGUNTAS_RESPOSTA_TUGA, SIGLAS_FINAL_TUGA } from "./dados-perguntas.js";
-import { embaralhar, escaparHtml, cssEscape } from "./motor-core.js";
+import { embaralhar, escaparHtml, cssEscape, paraLista } from "./motor-core.js";
+import { agoraServidor } from "./motor-firebase.js";
 
 export const JOGO_RESPOSTA_TUGA = {
   id: "resposta_tuga",
@@ -70,7 +71,7 @@ export const JOGO_RESPOSTA_TUGA = {
           totalRondas,
           eFinal: true,
           fase: "ESCREVER_FINAL",
-          terminaEm: Date.now() + tempoEscrever * 1000,
+          terminaEm: agoraServidor() + tempoEscrever * 1000,
           duracaoSeg: tempoEscrever,
           perguntaId: perguntaFinal.id,
           dadosPublicos: {
@@ -89,7 +90,7 @@ export const JOGO_RESPOSTA_TUGA = {
     const n = Math.max(1, ativos.length);
     const duelos = [];
     const mapaPrivado = {};
-    ativos.forEach((j) => { mapaPrivado[j.uid] = { perguntasDuelo: [] }; });
+    ativos.forEach((j) => { mapaPrivado[j.uid] = { rondaNum: numero, perguntasDuelo: [] }; });
 
     const numDuelos = n === 2 ? 2 : n;
     const perguntas = this.escolherPerguntasDuelo(numDuelos, usadasSet, config.filtro);
@@ -126,7 +127,7 @@ export const JOGO_RESPOSTA_TUGA = {
         totalRondas,
         eFinal: false,
         fase: "ESCREVER",
-        terminaEm: Date.now() + tempoEscrever * 1000,
+        terminaEm: agoraServidor() + tempoEscrever * 1000,
         duracaoSeg: tempoEscrever,
         perguntaId: `rt_r${numero}`,
         dadosPublicos: {
@@ -152,12 +153,23 @@ export const JOGO_RESPOSTA_TUGA = {
   },
 
   async iniciarDuelos(ctx) {
-    ctx.timers.limparTudo();
     const st = ctx.estadoLocal;
-    const sala = ctx.obterSala();
-    if (!st || sala?.meta?.estado !== "RONDA") return;
+    if (!st || st.duelosIniciados) return;
+    st.duelosIniciados = true;
+    ctx.timers.limparTudo();
 
-    const respostas = sala.ronda?.respostas || {};
+    let sala = ctx.obterSala();
+    if (sala?.meta?.estado !== "RONDA") return;
+
+    const ativos = Object.values(sala.jogadores || {}).filter((j) => j.conectado !== false);
+    const completos = ativos.filter((j) => Boolean(sala.ronda?.respostas?.[j.uid]?.completo));
+    if (completos.length < ativos.length) {
+      const ok = await ctx.esperar(650);
+      if (!ok) return;
+      sala = ctx.obterSala();
+    }
+
+    const respostas = sala?.ronda?.respostas || {};
     st.respostasColetadas = {};
     for (const [uid, r] of Object.entries(respostas)) {
       if (r && r.mapa) st.respostasColetadas[uid] = r.mapa;
@@ -192,17 +204,21 @@ export const JOGO_RESPOSTA_TUGA = {
         ctx.mostrarTimer();
         ctx.audio.tocar("revelar");
 
-        await ctx.atualizarRonda({
-          fase: "VOTAR_DUELO",
-          duracaoSeg: seg,
-          terminaEm: Date.now() + seg * 1000,
-          votos: {},
-          dadosPublicos: {
-            ...(sala.ronda.dadosPublicos || {}),
-            dueloAtual: dueloPub,
-            revelacaoDuelo: null
-          }
-        });
+        try {
+          await ctx.atualizarRonda({
+            fase: "VOTAR_DUELO",
+            duracaoSeg: seg,
+            terminaEm: agoraServidor() + seg * 1000,
+            votos: null,
+            dadosPublicos: {
+              ...(sala.ronda.dadosPublicos || {}),
+              dueloAtual: dueloPub,
+              revelacaoDuelo: null
+            }
+          });
+        } catch (e) {
+          console.error("Erro ao abrir votação do duelo:", e);
+        }
 
         ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelarDuelo(ctx));
         return;
@@ -220,17 +236,25 @@ export const JOGO_RESPOSTA_TUGA = {
     const st = ctx.estadoLocal;
     const dueloPub = st.dueloAtualPub;
     const res = this.calcularResultadoDuelo(ctx.obterSala(), dueloPub, st.multiplicador);
-    await ctx.aplicarPontosRonda(res);
+    try {
+      await ctx.aplicarPontosRonda(res);
+    } catch (e) {
+      console.error("Erro ao aplicar pontos do duelo:", e);
+    }
 
     const rev = res.revelacaoDuelo;
-    await ctx.atualizarRonda({
-      fase: "REVELAR_DUELO",
-      dadosPublicos: {
-        ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
-        dueloAtual: dueloPub,
-        revelacaoDuelo: rev
-      }
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase: "REVELAR_DUELO",
+        dadosPublicos: {
+          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+          dueloAtual: dueloPub,
+          revelacaoDuelo: rev
+        }
+      });
+    } catch (e) {
+      console.error("Erro ao revelar duelo:", e);
+    }
 
     if (rev.goleadaA || rev.goleadaB) {
       ctx.audio.tocar("verdade");
@@ -253,12 +277,14 @@ export const JOGO_RESPOSTA_TUGA = {
   },
 
   async avancarVotarFinal(ctx) {
-    ctx.timers.limparTudo();
     const st = ctx.estadoLocal;
+    if (!st || st.finalVotacaoIniciada) return;
+    st.finalVotacaoIniciada = true;
+    ctx.timers.limparTudo();
+
     const sala = ctx.obterSala();
     const opcoes = this.construirOpcoesFinal(sala, st);
 
-    // Fix H6: se menos de 2 jogadores responderam, evita ecrã de votação vazio/preso
     if (!opcoes.length) {
       ctx.mostrarPodioFinal();
       return;
@@ -267,7 +293,11 @@ export const JOGO_RESPOSTA_TUGA = {
       const unico = opcoes[0];
       const pontosGanhos = { [unico.autorUid]: 750 };
       const resumos = { [unico.autorUid]: "Única resposta enviada na Final à Tuga! +750 pts" };
-      await ctx.aplicarPontosRonda({ pontosGanhos, resumos, estatisticasDelta: {} });
+      try {
+        await ctx.aplicarPontosRonda({ pontosGanhos, resumos, estatisticasDelta: {} });
+      } catch (e) {
+        console.error("Erro ao atribuir pontos únicos final RT:", e);
+      }
       await this.revelarFinal(ctx);
       return;
     }
@@ -277,17 +307,21 @@ export const JOGO_RESPOSTA_TUGA = {
     ctx.mostrarTimer();
     ctx.audio.tocar("revelar");
 
-    await ctx.atualizarRonda({
-      fase: "VOTAR_FINAL",
-      duracaoSeg: seg,
-      terminaEm: Date.now() + seg * 1000,
-      votos: {},
-      dadosPublicos: {
-        ...(sala?.ronda?.dadosPublicos || {}),
-        opcoesFinal: opcoes,
-        revelacaoFinal: null
-      }
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase: "VOTAR_FINAL",
+        duracaoSeg: seg,
+        terminaEm: agoraServidor() + seg * 1000,
+        votos: null,
+        dadosPublicos: {
+          ...(sala?.ronda?.dadosPublicos || {}),
+          opcoesFinal: opcoes,
+          revelacaoFinal: null
+        }
+      });
+    } catch (e) {
+      console.error("Erro ao abrir votação final RT:", e);
+    }
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelarFinal(ctx));
   },
@@ -298,19 +332,27 @@ export const JOGO_RESPOSTA_TUGA = {
 
     const st = ctx.estadoLocal;
     const res = this.calcularResultadoFinal(ctx.obterSala(), st);
-    await ctx.aplicarPontosRonda(res);
+    try {
+      await ctx.aplicarPontosRonda(res);
+    } catch (e) {
+      console.error("Erro ao aplicar pontos finais RT:", e);
+    }
 
     const itens = res.revelacaoFinal.itens || [];
     const totalPassos = Math.max(1, itens.length);
 
     for (let passo = 1; passo <= totalPassos; passo++) {
-      await ctx.atualizarRonda({
-        fase: "REVELAR_FINAL",
-        dadosPublicos: {
-          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
-          revelacaoFinal: { ...res.revelacaoFinal, passoVisivel: passo }
-        }
-      });
+      try {
+        await ctx.atualizarRonda({
+          fase: "REVELAR_FINAL",
+          dadosPublicos: {
+            ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+            revelacaoFinal: { ...res.revelacaoFinal, passoVisivel: passo }
+          }
+        });
+      } catch (e) {
+        console.error("Erro ao revelar passo final RT:", e);
+      }
       ctx.audio.tocar(passo === totalPassos ? "verdade" : "revelar");
       if (passo === totalPassos) ctx.fx.lancarConfetis(70);
       const ok = await ctx.esperar(passo === totalPassos ? 4500 : 2500);
@@ -571,7 +613,7 @@ export const JOGO_RESPOSTA_TUGA = {
                 <span class="rank-pontos mono-tabular">${rev.pctA}% · +${rev.ptsA}</span>
               </div>
               <div class="opcao-tv-etiquetas">
-                ${rev.votantesA.map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
+                ${paraLista(rev.votantesA).map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
               </div>
             ` : `<span class="meta-etiqueta">Opção A</span>`}
           </article>
@@ -586,7 +628,7 @@ export const JOGO_RESPOSTA_TUGA = {
                 <span class="rank-pontos mono-tabular">${rev.pctB}% · +${rev.ptsB}</span>
               </div>
               <div class="opcao-tv-etiquetas">
-                ${rev.votantesB.map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
+                ${paraLista(rev.votantesB).map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
               </div>
             ` : `<span class="meta-etiqueta">Opção B</span>`}
           </article>
@@ -596,7 +638,7 @@ export const JOGO_RESPOSTA_TUGA = {
     }
 
     if (ronda.fase === "VOTAR_FINAL") {
-      const opcoes = pub.opcoesFinal || [];
+      const opcoes = paraLista(pub.opcoesFinal);
       container.innerHTML = `
         <div class="cartao-pergunta-tv">
           <p class="texto-pergunta-tv">${escaparHtml(pub.perguntaFinal || "")}</p>
@@ -615,9 +657,10 @@ export const JOGO_RESPOSTA_TUGA = {
 
     if (ronda.fase === "REVELAR_FINAL" && pub.revelacaoFinal) {
       const rev = pub.revelacaoFinal;
-      const passo = rev.passoVisivel ?? rev.itens.length;
-      const visiveis = rev.itens.slice(0, passo);
-      const fim = passo >= rev.itens.length;
+      const itensRev = paraLista(rev.itens);
+      const passo = rev.passoVisivel ?? itensRev.length;
+      const visiveis = itensRev.slice(0, passo);
+      const fim = passo >= itensRev.length;
 
       let grelha = container.querySelector(".tv-grelha-opcoes[data-rt-fin]");
       if (!grelha) {
@@ -643,8 +686,8 @@ export const JOGO_RESPOSTA_TUGA = {
             </div>
             <span class="meta-etiqueta">${escaparHtml(it.autorAvatar)} ${escaparHtml(it.autorNome)}</span>
             <div class="opcao-tv-etiquetas">
-              ${it.medalhas.length
-                ? it.medalhas.map((m) => `<span class="etiqueta-votante">${m.med} ${escaparHtml(m.avatar)} ${escaparHtml(m.nome)}</span>`).join("")
+              ${paraLista(it.medalhas).length
+                ? paraLista(it.medalhas).map((m) => `<span class="etiqueta-votante">${m.med} ${escaparHtml(m.avatar)} ${escaparHtml(m.nome)}</span>`).join("")
                 : `<span class="etiqueta-votante">Sem medalhas</span>`}
             </div>
           `;
@@ -661,8 +704,16 @@ export const JOGO_RESPOSTA_TUGA = {
     const pub = ronda.dadosPublicos || {};
 
     if (ronda.fase === "ESCREVER") {
-      // Lê perguntas privadas de salas/$sala/privado/$meuUid (C2)
-      const minhasPerguntas = sala.meuPrivado?.perguntasDuelo || [];
+      if (sala.meuPrivado?.rondaNum !== ronda.numero) {
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <h3 class="m-titulo-centro">A preparar perguntas...</h3>
+            <p class="m-subtitulo-centro">A sincronizar os teus duelos com a TV.</p>
+          </div>
+        `;
+        return;
+      }
+      const minhasPerguntas = paraLista(sala.meuPrivado?.perguntasDuelo);
       const jaEnviadas = ronda.respostas?.[meuUid]?.mapa || {};
       const pendenteIdx = minhasPerguntas.findIndex((p) => !jaEnviadas[p.dueloId]);
 
@@ -752,7 +803,7 @@ export const JOGO_RESPOSTA_TUGA = {
         return;
       }
 
-      if (ronda.votos && ronda.votos[meuUid]) {
+      if (ronda.votos && (ronda.votos[meuUid]?.lado === "A" || ronda.votos[meuUid]?.lado === "B")) {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
             <h3 class="m-titulo-centro">Voto enviado</h3>
@@ -784,7 +835,7 @@ export const JOGO_RESPOSTA_TUGA = {
     }
 
     if (ronda.fase === "ESCREVER_FINAL") {
-      if (ronda.respostas && ronda.respostas[meuUid]) {
+      if (ronda.respostas && typeof ronda.respostas[meuUid]?.texto === "string") {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
             <h3 class="m-titulo-centro">Resposta final enviada!</h3>
@@ -850,7 +901,7 @@ export const JOGO_RESPOSTA_TUGA = {
     }
 
     if (ronda.fase === "VOTAR_FINAL") {
-      if (ronda.votos && ronda.votos[meuUid]) {
+      if (ronda.votos && typeof ronda.votos[meuUid]?.ouro === "string") {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
             <h3 class="m-titulo-centro">Medalhas distribuídas!</h3>
@@ -860,7 +911,7 @@ export const JOGO_RESPOSTA_TUGA = {
         return;
       }
 
-      const opcoes = (pub.opcoesFinal || []).filter((op) => op.autorUid !== meuUid);
+      const opcoes = paraLista(pub.opcoesFinal).filter((op) => op.autorUid !== meuUid);
       // Fix H6: se o jogador foi o único a responder, não bloqueia no ecrã de voto
       if (!opcoes.length) {
         container.innerHTML = `

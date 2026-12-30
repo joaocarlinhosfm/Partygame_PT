@@ -8,8 +8,10 @@ import {
   hashCurto,
   embaralhar,
   escaparHtml,
-  cssEscape
+  cssEscape,
+  paraLista
 } from "./motor-core.js";
+import { agoraServidor } from "./motor-firebase.js";
 
 export const JOGO_MENTIRA_PEGADA = {
   id: "mentira_pegada",
@@ -53,7 +55,7 @@ export const JOGO_MENTIRA_PEGADA = {
         totalRondas,
         eFinal,
         fase: "PERGUNTA",
-        terminaEm: Date.now() + 5000,
+        terminaEm: agoraServidor() + 5000,
         duracaoSeg: 5,
         perguntaId: facto.id,
         dadosPublicos: {
@@ -79,32 +81,45 @@ export const JOGO_MENTIRA_PEGADA = {
     ctx.marcarInicioFase();
     ctx.audio.tocar("clique");
 
-    await ctx.atualizarRonda({
-      fase: "MENTIR",
-      duracaoSeg: seg,
-      terminaEm: Date.now() + seg * 1000
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase: "MENTIR",
+        duracaoSeg: seg,
+        terminaEm: agoraServidor() + seg * 1000
+      });
+    } catch (e) {
+      console.error("Erro ao abrir fase MENTIR:", e);
+    }
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.avancarVotar(ctx));
   },
 
   async avancarVotar(ctx) {
+    const st = ctx.estadoLocal;
+    if (!st || st.votacaoIniciada) return;
+    st.votacaoIniciada = true;
     ctx.timers.limparTudo();
+
     const sala = ctx.obterSala();
-    const opcoesPublicas = this.construirOpcoesVotacao(sala, ctx.estadoLocal);
-    const seg = ctx.estadoLocal.tempoVotar;
+    const opcoesPublicas = this.construirOpcoesVotacao(sala, st);
+    const seg = st.tempoVotar;
     ctx.marcarInicioFase();
     ctx.audio.tocar("revelar");
 
-    await ctx.atualizarRonda({
-      fase: "VOTAR",
-      duracaoSeg: seg,
-      terminaEm: Date.now() + seg * 1000,
-      dadosPublicos: {
-        ...(sala?.ronda?.dadosPublicos || {}),
-        opcoesVotacao: opcoesPublicas
-      }
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase: "VOTAR",
+        duracaoSeg: seg,
+        terminaEm: agoraServidor() + seg * 1000,
+        votos: null,
+        dadosPublicos: {
+          ...(sala?.ronda?.dadosPublicos || {}),
+          opcoesVotacao: opcoesPublicas
+        }
+      });
+    } catch (e) {
+      console.error("Erro ao abrir fase VOTAR (MP):", e);
+    }
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelar(ctx));
   },
@@ -115,20 +130,28 @@ export const JOGO_MENTIRA_PEGADA = {
 
     const sala = ctx.obterSala();
     const res = this.calcularResultados(sala, ctx.estadoLocal);
-    await ctx.aplicarPontosRonda(res);
+    try {
+      await ctx.aplicarPontosRonda(res);
+    } catch (e) {
+      console.error("Erro ao aplicar pontos MP:", e);
+    }
 
     const revBase = res.revelacao;
     const totalPassos = Math.max(1, revBase.passos.length);
 
     for (let passo = 1; passo <= totalPassos; passo++) {
       const passoAtualObj = revBase.passos[passo - 1];
-      await ctx.atualizarRonda({
-        fase: "REVELAR",
-        dadosPublicos: {
-          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
-          revelacao: { ...revBase, passoVisivel: passo }
-        }
-      });
+      try {
+        await ctx.atualizarRonda({
+          fase: "REVELAR",
+          dadosPublicos: {
+            ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+            revelacao: { ...revBase, passoVisivel: passo }
+          }
+        });
+      } catch (e) {
+        console.error("Erro ao revelar passo MP:", e);
+      }
 
       if (passoAtualObj?.tipo === "mentira") {
         ctx.audio.tocar("mentira");
@@ -364,7 +387,7 @@ export const JOGO_MENTIRA_PEGADA = {
     }
 
     if (ronda.fase === "VOTAR") {
-      const opcoes = pub.opcoesVotacao || [];
+      const opcoes = paraLista(pub.opcoesVotacao);
       container.innerHTML = `
         <div class="cartao-pergunta-tv">
           <p class="texto-pergunta-tv">${this.formatarFraseComLacuna(pub.frase)}</p>
@@ -382,8 +405,9 @@ export const JOGO_MENTIRA_PEGADA = {
 
     if (ronda.fase === "REVELAR" && pub.revelacao) {
       const rev = pub.revelacao;
-      const passoAtual = Math.min(rev.passoVisivel ?? rev.passos.length, rev.passos.length);
-      const visiveis = rev.passos.slice(0, passoAtual);
+      const passosRev = paraLista(rev.passos);
+      const passoAtual = Math.min(rev.passoVisivel ?? passosRev.length, passosRev.length);
+      const visiveis = passosRev.slice(0, passoAtual);
       const mostrouVerdade = visiveis.some((p) => p.tipo === "verdade");
 
       let grelha = container.querySelector(".tv-grelha-opcoes[data-mp-rev]");
@@ -423,8 +447,8 @@ export const JOGO_MENTIRA_PEGADA = {
               <span class="meta-etiqueta">Verdade</span>
             </div>
             <div class="opcao-tv-etiquetas">
-              ${p.acertaram.length
-                ? p.acertaram.map((j) => `<span class="etiqueta-votante">${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")
+              ${paraLista(p.acertaram).length
+                ? paraLista(p.acertaram).map((j) => `<span class="etiqueta-votante">${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")
                 : `<span class="etiqueta-votante">Ninguém acertou!</span>`}
             </div>
           `;
@@ -433,10 +457,10 @@ export const JOGO_MENTIRA_PEGADA = {
           card.innerHTML = `
             <div class="opcao-tv-topo">
               <span class="opcao-tv-titulo">🤥 ${escaparHtml(p.texto)}</span>
-              <span class="meta-etiqueta">Mentira de ${escaparHtml(p.autoresNomes.join(" e "))}</span>
+              <span class="meta-etiqueta">Mentira de ${escaparHtml(paraLista(p.autoresNomes).join(" e "))}</span>
             </div>
             <div class="opcao-tv-etiquetas">
-              ${p.enganados.map((j) => `<span class="etiqueta-votante">Caiu: ${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")}
+              ${paraLista(p.enganados).map((j) => `<span class="etiqueta-votante">Caiu: ${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")}
             </div>
           `;
         }
@@ -451,7 +475,7 @@ export const JOGO_MENTIRA_PEGADA = {
     const pub = ronda.dadosPublicos || {};
 
     if (ronda.fase === "MENTIR") {
-      const jaEnviou = Boolean(ronda.respostas && ronda.respostas[meuUid]);
+      const jaEnviou = Boolean(ronda.respostas && typeof ronda.respostas[meuUid]?.texto === "string");
       if (jaEnviou) {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
@@ -539,7 +563,7 @@ export const JOGO_MENTIRA_PEGADA = {
     }
 
     if (ronda.fase === "VOTAR") {
-      const jaVotou = Boolean(ronda.votos && ronda.votos[meuUid]);
+      const jaVotou = Boolean(ronda.votos && typeof ronda.votos[meuUid]?.opcaoId === "string");
       if (jaVotou) {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
@@ -550,8 +574,8 @@ export const JOGO_MENTIRA_PEGADA = {
         return;
       }
 
-      const opcoes = (pub.opcoesVotacao || []).filter(
-        (op) => !(op.autoresBloqueados || []).includes(meuUid)
+      const opcoes = paraLista(pub.opcoesVotacao).filter(
+        (op) => !paraLista(op.autoresBloqueados).includes(meuUid)
       );
       let escolhidaId = null;
       let enviandoVoto = false;

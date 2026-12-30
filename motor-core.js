@@ -105,6 +105,13 @@ export function prefereMovimentoReduzido() {
     window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+export function paraLista(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  if (typeof val === "object") return Object.values(val);
+  return [];
+}
+
 export function cssEscape(valor) {
   const s = String(valor ?? "");
   if (typeof CSS !== "undefined" && typeof CSS.escape === "function") {
@@ -382,6 +389,10 @@ export class GestorTimers {
     for (const item of this.contagens) {
       if (this.pausado) return item.restanteMs;
       return Math.max(0, item.restanteMs - (performance.now() - item.inicio));
+    }
+    for (const tarefa of this.tarefas) {
+      if (this.pausado) return tarefa.restanteMs;
+      return Math.max(0, tarefa.terminaEm - performance.now());
     }
     return 0;
   }

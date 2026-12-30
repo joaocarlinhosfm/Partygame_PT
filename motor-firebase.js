@@ -25,6 +25,8 @@ let fbAuth = null;
 let fbDb = null;
 let meuUid = null;
 let slotReacaoIdx = 0;
+let offsetServidorMs = 0;
+let offsetSubscrito = false;
 
 const CANAL_NOME = "serao_em_familia_local_v1";
 const busLocal = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CANAL_NOME) : null;
@@ -138,6 +140,13 @@ export async function iniciarConexao() {
     fbDb = fbMod.getDatabase(fbApp);
   }
 
+  if (!offsetSubscrito && fbDb) {
+    offsetSubscrito = true;
+    fbMod.onValue(fbMod.ref(fbDb, ".info/serverTimeOffset"), (snap) => {
+      offsetServidorMs = Number(snap.val()) || 0;
+    });
+  }
+
   const cred = await fbMod.signInAnonymously(fbAuth);
   meuUid = cred.user.uid;
   return { uid: meuUid, modoLocal: false };
@@ -145,6 +154,10 @@ export async function iniciarConexao() {
 
 export function obterMeuUid() {
   return meuUid;
+}
+
+export function agoraServidor() {
+  return Date.now() + offsetServidorMs;
 }
 
 // ==========================================================================
@@ -155,10 +168,23 @@ function storageSessao() {
 }
 
 export function guardarSessao(codigo, dados) {
+  const cod = codigo.toUpperCase();
   try {
-    storageSessao().setItem(`serao_sessao_${codigo.toUpperCase()}`, JSON.stringify(dados));
+    storageSessao().setItem(`serao_sessao_${cod}`, JSON.stringify(dados));
+    if (!MODO_LOCAL) {
+      localStorage.setItem("serao_ultima_sala_mobile", cod);
+    }
   } catch (e) {
     console.warn("Sem permissão de armazenamento local:", e);
+  }
+}
+
+export function obterUltimaSalaMobile() {
+  if (MODO_LOCAL) return "";
+  try {
+    return localStorage.getItem("serao_ultima_sala_mobile") || "";
+  } catch {
+    return "";
   }
 }
 

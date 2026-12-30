@@ -1,5 +1,5 @@
 // ==========================================================================
-// APP TV — MÁQUINA DE ESTADOS DO ANFITRIÃO (v8: Modular, Pausa Real, 6 Jogos)
+// APP TV — MÁQUINA DE ESTADOS DO ANFITRIÃO (6 Jogos, Pausa Real, Sincronização RTDB)
 // ==========================================================================
 import {
   MODO_LOCAL,
@@ -16,7 +16,8 @@ import {
   encerrarSala,
   guardarUltimaSalaTV,
   obterUltimaSalaTV,
-  limparUltimaSalaTV
+  limparUltimaSalaTV,
+  agoraServidor
 } from "./motor-firebase.js";
 
 import {
@@ -528,9 +529,10 @@ async function aoAtualizarSala(sala) {
     });
   }
 
-  if (listaJogadores.length > 0 && (!meta.vipUid || !jogadoresMap[meta.vipUid])) {
-    const primeiroAtivo = listaJogadores.find((j) => j.conectado !== false) || listaJogadores[0];
-    if (primeiroAtivo) {
+  const vipAtual = meta.vipUid ? jogadoresMap[meta.vipUid] : null;
+  if (listaJogadores.length > 0 && (!vipAtual || vipAtual.conectado === false)) {
+    const primeiroAtivo = listaJogadores.find((j) => j.conectado !== false) || (!vipAtual ? listaJogadores[0] : null);
+    if (primeiroAtivo && primeiroAtivo.uid !== meta.vipUid) {
       await atualizarMeta(app.codigoSala, { vipUid: primeiroAtivo.uid });
       return;
     }
@@ -743,6 +745,7 @@ function criarContextoRonda(prep) {
     toze,
     palcoJogo: dom.palcoJogo,
     obterSala: () => app.sala,
+    agoraServidor,
     atualizarRonda: (patch) => atualizarRonda(app.codigoSala, patch),
     aplicarPontosRonda,
     mostrarTabelaIntermedia,
@@ -891,9 +894,31 @@ function atualizarRondaTV(sala, listaJogadores) {
 
   const jaConcluiu = (uid) => {
     const sub = mapaSubmissoes[uid];
-    if (!sub) return false;
-    if (jogoId === "resposta_tuga" && ronda.fase === "ESCREVER") return Boolean(sub.completo);
-    if (jogoId === "trivia_tuga" && ronda.fase === "APOSTAR") return typeof sub.aposta === "number";
+    if (!sub || typeof sub !== "object") return false;
+    if (jogoId === "quem_familia" && ronda.fase === "VOTAR") {
+      return typeof sub.alvoUid === "string" && sub.alvoUid.length > 0;
+    }
+    if (jogoId === "mentira_pegada") {
+      if (ronda.fase === "MENTIR") return typeof sub.texto === "string" && sub.texto.trim().length > 0;
+      if (ronda.fase === "VOTAR") return typeof sub.opcaoId === "string" && sub.opcaoId.length > 0;
+    }
+    if (jogoId === "rabisco_maluco") {
+      if (ronda.fase === "DESENHAR") return typeof sub.tracos === "string" || Array.isArray(sub.tracos) || Boolean(sub.vazio);
+      if (ronda.fase === "INVENTAR_TITULO") return typeof sub.texto === "string" && sub.texto.trim().length > 0;
+      if (ronda.fase === "VOTAR_TITULO") return typeof sub.opcaoId === "string" && sub.opcaoId.length > 0;
+    }
+    if (jogoId === "resposta_tuga") {
+      if (ronda.fase === "ESCREVER") return Boolean(sub.completo);
+      if (ronda.fase === "VOTAR_DUELO") return sub.lado === "A" || sub.lado === "B";
+      if (ronda.fase === "ESCREVER_FINAL") return typeof sub.texto === "string" && sub.texto.trim().length > 0;
+      if (ronda.fase === "VOTAR_FINAL") return typeof sub.ouro === "string" && sub.ouro.length > 0;
+    }
+    if (jogoId === "trivia_tuga") {
+      if (ronda.fase === "APOSTAR") return typeof sub.aposta === "number";
+      if (ronda.fase === "RESPONDER" || ronda.fase === "RESPONDER_FINAL") {
+        return Number.isInteger(sub.opcaoIdx) && sub.opcaoIdx >= 0 && sub.opcaoIdx <= 3;
+      }
+    }
     return true;
   };
 
@@ -1131,7 +1156,7 @@ async function alternarPausa(forcarEstado) {
     fecharModalAcessivel(dom.modalPausa);
     const rest = timers.obterTempoRestantePrincipal();
     if (app.sala?.ronda && rest > 0) {
-      await atualizarRonda(app.codigoSala, { terminaEm: Date.now() + Math.round(rest) });
+      await atualizarRonda(app.codigoSala, { terminaEm: agoraServidor() + Math.round(rest) });
     }
     await atualizarMeta(app.codigoSala, { pausado: false });
     timers.retomar();

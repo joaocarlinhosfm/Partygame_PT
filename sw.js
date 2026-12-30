@@ -1,0 +1,91 @@
+// ==========================================================================
+// SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root)
+// ==========================================================================
+const CACHE_NAME = "serao-familia-pwa-v11";
+
+const ASSETS_PRECACHE = [
+  "./jogar.html",
+  "./estilos-base.css",
+  "./estilos-telas.css",
+  "./app-mobile.js",
+  "./motor-firebase.js",
+  "./motor-core.js",
+  "./jogo-quem-familia.js",
+  "./jogo-mentira-pegada.js",
+  "./jogo-roda-sorte.js",
+  "./jogo-rabisco-maluco.js",
+  "./jogo-resposta-tuga.js",
+  "./jogo-trivia-tuga.js",
+  "./dados-perguntas.js",
+  "./manifest.webmanifest",
+  "./logo-serao.svg",
+  "./icon-192.png",
+  "./icon-512.png",
+  "./icon-maskable-512.png",
+  "./apple-touch-icon.png"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_PRECACHE))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((chaves) =>
+      Promise.all(
+        chaves
+          .filter((chave) => chave !== CACHE_NAME)
+          .map((chave) => caches.delete(chave))
+      )
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+
+  const url = new URL(req.url);
+
+  // Nunca intercetar tráfego da Firebase, Google APIs ou CDNs externos
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Navegação HTML (ex.: jogar.html?sala=K7M2): Network-First com fallback para shell em cache
+  if (req.mode === "navigate" || url.pathname.endsWith(".html")) {
+    event.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copia = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put("./jogar.html", copia));
+          }
+          return res;
+        })
+        .catch(() => caches.match("./jogar.html", { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Ficheiros estáticos locais (JS, CSS, SVG, PNG): Stale-While-Revalidate
+  event.respondWith(
+    caches.match(req, { ignoreSearch: true }).then((cached) => {
+      const fetchRede = fetch(req)
+        .then((res) => {
+          if (res && res.ok) {
+            const copia = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(req, copia));
+          }
+          return res;
+        })
+        .catch(() => cached);
+
+      return cached || fetchRede;
+    })
+  );
+});

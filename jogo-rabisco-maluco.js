@@ -9,8 +9,10 @@ import {
   embaralhar,
   escaparHtml,
   cssEscape,
-  prefereMovimentoReduzido
+  prefereMovimentoReduzido,
+  paraLista
 } from "./motor-core.js";
+import { agoraServidor } from "./motor-firebase.js";
 
 const PARES_CORES = [
   ["#e11d48", "#1e3a8a"],
@@ -40,25 +42,14 @@ export function limparTimerAutoDesenho() {
   autoEnvioTimerId = 0;
 }
 
-function normalizarListaFirebase(val) {
-  if (!val) return [];
-  if (Array.isArray(val)) return val;
-  if (typeof val === "object") {
-    return Object.keys(val)
-      .sort((a, b) => Number(a) - Number(b))
-      .map((k) => val[k]);
-  }
-  return [];
-}
-
 function desserializarTracos(bruto) {
   if (!bruto) return [];
   let lista = bruto;
   if (typeof bruto === "string") {
     try { lista = JSON.parse(bruto); } catch { return []; }
   }
-  return normalizarListaFirebase(lista)
-    .map((t) => normalizarListaFirebase(t).map(Number))
+  return paraLista(lista)
+    .map((t) => paraLista(t).map(Number))
     .filter((t) => t.length >= 3 && t.every((n) => Number.isFinite(n)));
 }
 
@@ -73,7 +64,6 @@ function desenharTracosAte(ctx, tracos, cores, limitePontos) {
   const listaTracos = desserializarTracos(tracos);
   let desenhados = 0;
   for (const traco of listaTracos) {
-    if (!Array.isArray(traco) || traco.length < 3) continue;
     const cor = cores[traco[0]] || cores[0] || "#1e293b";
     ctx.strokeStyle = cor;
     ctx.fillStyle = cor;
@@ -107,7 +97,7 @@ function desenharTracosAte(ctx, tracos, cores, limitePontos) {
 function contarPontosTracos(tracos) {
   let total = 0;
   for (const t of desserializarTracos(tracos)) {
-    if (Array.isArray(t) && t.length >= 3) total += Math.floor((t.length - 1) / 2);
+    total += Math.floor((t.length - 1) / 2);
   }
   return total;
 }
@@ -196,7 +186,7 @@ export const JOGO_RABISCO_MALUCO = {
       promptsPorUid[j.uid] = exp;
       coresPorUid[j.uid] = cores;
       // Cada jogador só recebe a sua própria expressão em salas/$sala/privado/$uid (C2)
-      mapaPrivado[j.uid] = { promptDesenho: exp.texto, cores };
+      mapaPrivado[j.uid] = { rondaNum: numero, promptDesenho: exp.texto, cores };
     });
 
     return {
@@ -218,7 +208,7 @@ export const JOGO_RABISCO_MALUCO = {
         totalRondas,
         eFinal,
         fase: "DESENHAR",
-        terminaEm: Date.now() + tempoDesenhar * 1000,
+        terminaEm: agoraServidor() + tempoDesenhar * 1000,
         duracaoSeg: tempoDesenhar,
         perguntaId: `rm_ciclo_${numero}`,
         dadosPublicos: {
@@ -334,7 +324,7 @@ export const JOGO_RABISCO_MALUCO = {
     await ctx.atualizarRonda({
       fase: "INVENTAR_TITULO",
       duracaoSeg: seg,
-      terminaEm: Date.now() + seg * 1000
+      terminaEm: agoraServidor() + seg * 1000
     });
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.avancarVotarTitulo(ctx));
@@ -353,7 +343,7 @@ export const JOGO_RABISCO_MALUCO = {
     await ctx.atualizarRonda({
       fase: "VOTAR_TITULO",
       duracaoSeg: seg,
-      terminaEm: Date.now() + seg * 1000,
+      terminaEm: agoraServidor() + seg * 1000,
       dadosPublicos: {
         ...(sala?.ronda?.dadosPublicos || {}),
         opcoesVotacao: opcoes
@@ -683,7 +673,7 @@ export const JOGO_RABISCO_MALUCO = {
 
     if (ronda.fase === "VOTAR_TITULO") {
       legenda.textContent = "Qual é o título verdadeiro?";
-      const opcoes = pub.opcoesVotacao || [];
+      const opcoes = paraLista(pub.opcoesVotacao);
       direito.innerHTML = `
         <div class="rm-lista-opcoes-tv">
           ${opcoes.map((op, i) => `
@@ -753,7 +743,9 @@ export const JOGO_RABISCO_MALUCO = {
     const pub = ronda.dadosPublicos || {};
 
     if (ronda.fase === "DESENHAR") {
-      if (ronda.respostas && ronda.respostas[meuUid]) {
+      const respAtual = ronda.respostas?.[meuUid];
+      const jaDesenhou = Boolean(respAtual && (typeof respAtual.tracos === "string" || Array.isArray(respAtual.tracos) || respAtual.vazio));
+      if (jaDesenhou) {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
             <h3 class="m-titulo-centro">Obra enviada!</h3>
@@ -763,10 +755,20 @@ export const JOGO_RABISCO_MALUCO = {
         return;
       }
 
-      // Lê a expressão secreta do nó privado isolado salas/$sala/privado/$meuUid (C2)
       const priv = sala.meuPrivado || {};
+      if (priv.rondaNum !== ronda.numero) {
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <h3 class="m-titulo-centro">A preparar a tua tela...</h3>
+            <p class="m-subtitulo-centro">A receber a expressão secreta da TV.</p>
+          </div>
+        `;
+        return;
+      }
+
       const meuPrompt = priv.promptDesenho || "Um gato feliz";
-      const cores = Array.isArray(priv.cores) && priv.cores.length >= 2 ? priv.cores : PARES_CORES[0];
+      const coresPriv = paraLista(priv.cores);
+      const cores = coresPriv.length >= 2 ? coresPriv : PARES_CORES[0];
 
       container.innerHTML = `
         <div class="m-pergunta-box">
@@ -903,9 +905,9 @@ export const JOGO_RABISCO_MALUCO = {
 
       btnEnviar.addEventListener("click", () => enviarAgora(false));
 
-      const msAteAuto = Math.max(400, (ronda.terminaEm || Date.now() + 60000) - Date.now() - 1800);
+      const msAteAuto = Math.max(400, (ronda.terminaEm || agoraServidor() + 60000) - agoraServidor() - 1800);
       autoEnvioTimerId = setTimeout(() => {
-        if (document.body.contains(canvas) && !enviado && totalPontos >= 1) {
+        if (document.body.contains(canvas) && !enviado) {
           enviarAgora(true);
         }
       }, msAteAuto);
@@ -926,7 +928,7 @@ export const JOGO_RABISCO_MALUCO = {
     }
 
     if (ronda.fase === "INVENTAR_TITULO") {
-      if (ronda.respostas && ronda.respostas[meuUid]) {
+      if (ronda.respostas && typeof ronda.respostas[meuUid]?.texto === "string") {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
             <h3 class="m-titulo-centro">Título enviado</h3>
@@ -1003,7 +1005,7 @@ export const JOGO_RABISCO_MALUCO = {
     }
 
     if (ronda.fase === "VOTAR_TITULO") {
-      if (ronda.votos && ronda.votos[meuUid]) {
+      if (ronda.votos && typeof ronda.votos[meuUid]?.opcaoId === "string") {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
             <h3 class="m-titulo-centro">Voto enviado</h3>
@@ -1013,7 +1015,7 @@ export const JOGO_RABISCO_MALUCO = {
         return;
       }
 
-      const opcoes = (pub.opcoesVotacao || []).filter((op) => !(op.autoresBloqueados || []).includes(meuUid));
+      const opcoes = paraLista(pub.opcoesVotacao).filter((op) => !paraLista(op.autoresBloqueados).includes(meuUid));
       let escolhida = null;
       let enviando = false;
 

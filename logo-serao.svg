@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="42%" r="64%">
+      <stop offset="0%" stop-color="#223363"/>
+      <stop offset="58%" stop-color="#121c38"/>
+      <stop offset="100%" stop-color="#0d1326"/>
+    </radialGradient>
+    <linearGradient id="tvFrame" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b86"/>
+      <stop offset="52%" stop-color="#ff4d6d"/>
+      <stop offset="100%" stop-color="#d6244b"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="screenBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#121c3b"/>
+      <stop offset="100%" stop-color="#080d1d"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Fundo Estúdio Festa Néon -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#bgGlow)"/>
+  <rect x="6" y="6" width="500" height="500" rx="106" fill="none" stroke="rgba(255,255,255,0.10)" stroke-width="4"/>
+
+  <g transform="translate(256, 256) scale(0.90) translate(-256, -256)">
+    <!-- Estrelas / Confetis de Estúdio -->
+    <circle cx="88" cy="110" r="10" fill="#38bdf8" opacity="0.9"/>
+    <circle cx="428" cy="122" r="8" fill="#facc15" opacity="0.95"/>
+    <rect x="406" y="394" width="24" height="10" rx="5" transform="rotate(-24 418 399)" fill="#22c55e" opacity="0.9"/>
+    <rect x="80" y="390" width="22" height="10" rx="5" transform="rotate(26 91 395)" fill="#ff4d6d" opacity="0.85"/>
+
+    <!-- Antenas da TV com pontas luminosas (Estúdio Tó-Zé) -->
+    <line x1="214" y1="140" x2="154" y2="74" stroke="url(#goldGrad)" stroke-width="15" stroke-linecap="round"/>
+    <line x1="298" y1="140" x2="358" y2="74" stroke="url(#goldGrad)" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="150" cy="70" r="20" fill="#facc15"/>
+    <circle cx="144" cy="64" r="6" fill="#ffffff" opacity="0.75"/>
+    <circle cx="362" cy="70" r="20" fill="#38bdf8"/>
+    <circle cx="356" cy="64" r="6" fill="#ffffff" opacity="0.75"/>
+
+    <!-- Pés da TV -->
+    <line x1="168" y1="400" x2="142" y2="438" stroke="#94a3b8" stroke-width="17" stroke-linecap="round"/>
+    <line x1="344" y1="400" x2="370" y2="438" stroke="#94a3b8" stroke-width="17" stroke-linecap="round"/>
+
+    <!-- Sombra sob a TV -->
+    <rect x="64" y="148" width="384" height="274" rx="56" fill="#040712" opacity="0.52"/>
+
+    <!-- Corpo Principal da Smart TV (Coral Festa Néon) -->
+    <rect x="64" y="132" width="384" height="274" rx="54" fill="url(#tvFrame)"/>
+    <rect x="70" y="138" width="372" height="262" rx="48" fill="none" stroke="rgba(255,255,255,0.24)" stroke-width="4"/>
+
+    <!-- Ecrã Interior Escuro -->
+    <rect x="92" y="158" width="328" height="198" rx="30" fill="url(#screenBg)"/>
+    <rect x="94" y="160" width="324" height="194" rx="28" fill="none" stroke="rgba(56,189,248,0.18)" stroke-width="2"/>
+    <path d="M122 158 L222 158 L156 356 L92 356 L92 188 Q92 158 122 158 Z" fill="#ffffff" opacity="0.045"/>
+
+    <!-- Monograma Geométrico "SF" -->
+    <path d="M236 213
+             C236 193 216 184 188 184
+             C155 184 136 199 136 221
+             C136 243 153 253 183 259
+             L201 263
+             C214 266 220 271 220 280
+             C220 291 208 297 190 297
+             C171 297 159 290 154 279
+             L127 291
+             C137 315 160 327 191 327
+             C227 327 251 309 251 279
+             C251 254 235 241 203 234
+             L185 230
+             C172 227 167 223 167 217
+             C167 210 175 205 189 205
+             C203 205 212 210 216 219 Z"
+          fill="#f8fafc"/>
+
+    <path d="M276 188
+             L378 188
+             L378 217
+             L311 217
+             L311 245
+             L365 245
+             L365 273
+             L311 273
+             L311 324
+             L276 324 Z"
+          fill="url(#goldGrad)"/>
+
+    <!-- 4 Botões de Comando na Moldura Inferior -->
+    <circle cx="192" cy="381" r="10.5" fill="#38bdf8"/>
+    <circle cx="234" cy="381" r="10.5" fill="#22c55e"/>
+    <circle cx="276" cy="381" r="10.5" fill="#facc15"/>
+    <circle cx="318" cy="381" r="10.5" fill="#f8fafc"/>
+  </g>
+</svg>

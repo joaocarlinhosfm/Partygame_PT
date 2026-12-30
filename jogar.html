@@ -2,8 +2,17 @@
 <html lang="pt-PT" data-tema="festa_neon">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Serão em Família — Comando</title>
+  <meta name="theme-color" content="#0d1326">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Serão Família">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="logo-serao.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
@@ -18,13 +27,14 @@
 
   <header class="mobile-header">
     <div class="mobile-identidade">
-      <span class="mobile-avatar-mini" id="mobile-header-avatar" aria-hidden="true">SF</span>
+      <span class="mobile-avatar-mini" id="mobile-header-avatar" aria-hidden="true"><img src="logo-serao.svg" alt="" class="mobile-logo-img"></span>
       <div class="mobile-identidade-txt">
         <span class="mobile-nome-topo" id="mobile-header-nome">Serão em Família</span>
         <span class="mobile-sala-topo mono-tabular is-oculto" id="mobile-header-sala"></span>
       </div>
     </div>
     <div class="mobile-topo-direita">
+      <button type="button" class="btn btn-secundario btn-instalar-mini is-oculto" id="btn-m-instalar-topo">Instalar</button>
       <span class="badge-vip is-oculto" id="mobile-badge-vip">VIP</span>
       <span class="mobile-pontos-topo mono-tabular is-oculto" id="mobile-header-pontos">0 pts</span>
     </div>
@@ -35,7 +45,19 @@
     <!-- M1. ENTRADA NA SALA -->
     <section class="tela tela-m-entrar is-active" data-tela="ENTRAR">
       <div class="m-container">
-        <h1 class="m-titulo">Entrar na sala</h1>
+                <h1 class="m-titulo">Entrar na sala</h1>
+
+        <div class="cartao pwa-install-card is-oculto" id="m-pwa-banner" role="region" aria-label="Instalar aplicação">
+          <img src="logo-serao.svg" alt="" class="pwa-install-logo">
+          <div class="pwa-install-corpo">
+            <strong class="pwa-install-titulo" id="m-pwa-titulo">Instalar no telemóvel</strong>
+            <p class="pwa-install-desc" id="m-pwa-desc">Adiciona ao ecrã principal para jogar em ecrã inteiro.</p>
+          </div>
+          <div class="pwa-install-acoes">
+            <button type="button" class="btn btn-primario" id="btn-m-pwa-instalar">Instalar</button>
+            <button type="button" class="btn btn-ghost btn-icone" id="btn-m-pwa-fechar" aria-label="Fechar aviso de instalação">✕</button>
+          </div>
+        </div>
 
         <div class="cartao cartao-reconectar is-oculto" id="m-caixa-reconectar">
           <p class="texto-apoio" id="m-reconectar-desc"></p>

@@ -7,8 +7,10 @@ import {
   escaparHtml,
   cssEscape,
   audio,
-  prefereMovimentoReduzido
+  prefereMovimentoReduzido,
+  paraLista
 } from "./motor-core.js";
+import { agoraServidor } from "./motor-firebase.js";
 
 const VOGAIS = ["A", "E", "I", "O", "U"];
 const CONSOANTES = [
@@ -387,7 +389,7 @@ export const JOGO_RODA_SORTE = {
         totalRondas,
         eFinal,
         fase: precisaSorteio ? "SORTEIO" : (eRelampago ? "RELAMPAGO_INTRO" : "PAINEL_INTRO"),
-        terminaEm: Date.now() + (precisaSorteio ? 6400 : 3200),
+        terminaEm: agoraServidor() + (precisaSorteio ? 6400 : 3200),
         duracaoSeg: precisaSorteio ? 6 : 3,
         perguntaId: painel.id,
         dadosPublicos: {
@@ -468,28 +470,32 @@ export const JOGO_RODA_SORTE = {
     const rest = contarRestantes(st.matriz);
     const jogadorAtualUid = st.ordem[st.indiceTurno] || st.ordem[0] || "";
 
-    await ctx.atualizarRonda({
-      fase,
-      duracaoSeg,
-      terminaEm: duracaoSeg > 0 ? Date.now() + duracaoSeg * 1000 : 0,
-      dadosPublicos: {
-        ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
-        versao: st.versao,
-        tema: st.painel.tema,
-        eRelampago: st.eRelampago,
-        grelha: serializarGrelhaPublica(st.matriz, extras.destacadas || []),
-        textoMascarado: obterTextoMascarado(st.matriz),
-        letrasUsadas: [...st.letrasUsadas],
-        ordemTurnos: [...st.ordem],
-        jogadorAtualUid,
-        saldosRonda: { ...st.saldosRonda },
-        escudos: { ...st.escudos },
-        soFaltamVogais: rest.consoantes === 0 && rest.vogais > 0,
-        vogaisRestantes: rest.vogais,
-        bloqueadosRelampago: { ...st.bloqueadosRelampago },
-        ...extras
-      }
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase,
+        duracaoSeg,
+        terminaEm: duracaoSeg > 0 ? agoraServidor() + duracaoSeg * 1000 : 0,
+        dadosPublicos: {
+          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+          versao: st.versao,
+          tema: st.painel.tema,
+          eRelampago: st.eRelampago,
+          grelha: serializarGrelhaPublica(st.matriz, extras.destacadas || []),
+          textoMascarado: obterTextoMascarado(st.matriz),
+          letrasUsadas: [...st.letrasUsadas],
+          ordemTurnos: [...st.ordem],
+          jogadorAtualUid,
+          saldosRonda: { ...st.saldosRonda },
+          escudos: { ...st.escudos },
+          soFaltamVogais: rest.consoantes === 0 && rest.vogais > 0,
+          vogaisRestantes: rest.vogais,
+          bloqueadosRelampago: { ...st.bloqueadosRelampago },
+          ...extras
+        }
+      });
+    } catch (e) {
+      console.error("Erro ao sincronizar estado da Roda da Família:", e);
+    }
   },
 
   async iniciarTurno(ctx, avisoCustom = "") {
@@ -561,7 +567,7 @@ export const JOGO_RODA_SORTE = {
 
         if (cmd.acao === "BUZZER") {
           const bloqAte = st.bloqueadosRelampago[uid] || 0;
-          if (bloqAte > Date.now()) continue;
+          if (bloqAte > agoraServidor()) continue;
           await executarComLock(() => this.ativarResponderRelampago(ctx, uid));
           return;
         }
@@ -1013,7 +1019,7 @@ export const JOGO_RODA_SORTE = {
     const jogadores = sala.jogadores || {};
 
     if (ronda.fase === "SORTEIO") {
-      const ordem = pub.ordemTurnos || [];
+      const ordem = paraLista(pub.ordemTurnos);
       const fatiasJog = ordem.map((uid, i) => {
         const j = jogadores[uid] || { nome: "?", avatar: "🙂", cor: "#ff4d6d" };
         return {
@@ -1126,7 +1132,7 @@ export const JOGO_RODA_SORTE = {
 
     const usadasEl = palco.querySelector("#rs-letras-usadas");
     if (usadasEl) {
-      const usadas = pub.letrasUsadas || [];
+      const usadas = paraLista(pub.letrasUsadas);
       usadasEl.innerHTML = usadas.length
         ? usadas.map((l) => `<span class="rs-letra-tag mono-tabular">${escaparHtml(l)}</span>`).join("")
         : "";
@@ -1137,7 +1143,7 @@ export const JOGO_RODA_SORTE = {
 
     const rodapeEl = palco.querySelector("#rs-jogadores-rodape");
     if (rodapeEl) {
-      const ordem = pub.ordemTurnos || [];
+      const ordem = paraLista(pub.ordemTurnos);
       const saldos = pub.saldosRonda || {};
       const escudos = pub.escudos || {};
       rodapeEl.innerHTML = ordem
@@ -1197,7 +1203,7 @@ export const JOGO_RODA_SORTE = {
 
     if (ronda.fase === "RELAMPAGO_ABRIR") {
       const bloqueadoAte = (pub.bloqueadosRelampago || {})[meuUid] || 0;
-      const estaBloqueado = bloqueadoAte > Date.now();
+      const estaBloqueado = bloqueadoAte > agoraServidor();
       container.innerHTML = `
         <div class="m-pergunta-box">${escaparHtml(pub.tema || "")}</div>
         <div class="cartao m-cartao-espera">
@@ -1354,7 +1360,7 @@ export const JOGO_RODA_SORTE = {
 
     if (ronda.fase === "CONSOANTE" || ronda.fase === "VOGAL") {
       const eVogal = ronda.fase === "VOGAL";
-      const usadas = new Set(pub.letrasUsadas || []);
+      const usadas = new Set(paraLista(pub.letrasUsadas));
       const lista = eVogal ? VOGAIS : CONSOANTES;
       let escolhida = "";
       let enviou = false;

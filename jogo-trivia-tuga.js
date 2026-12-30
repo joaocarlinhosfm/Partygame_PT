@@ -2,7 +2,8 @@
 // JOGO 6 — TRÍVIA À PORTUGUESA (A/B/C/D + 50/50 + Aposta Final — Completo)
 // ==========================================================================
 import { PERGUNTAS_TRIVIA_TUGA } from "./dados-perguntas.js";
-import { embaralhar, escaparHtml, cssEscape } from "./motor-core.js";
+import { embaralhar, escaparHtml, cssEscape, paraLista } from "./motor-core.js";
+import { agoraServidor } from "./motor-firebase.js";
 
 const OPCOES_META = [
   { letra: "A", forma: "▲", cls: "tr-opt-a" },
@@ -97,7 +98,7 @@ export const JOGO_TRIVIA_TUGA = {
         totalRondas,
         eFinal,
         fase: eFinal ? "APOSTAR" : "LER",
-        terminaEm: Date.now() + Math.round((eFinal ? tempoApostar : tempoLer) * 1000),
+        terminaEm: agoraServidor() + Math.round((eFinal ? tempoApostar : tempoLer) * 1000),
         duracaoSeg: eFinal ? tempoApostar : Math.ceil(tempoLer),
         perguntaId: pergunta.id,
         dadosPublicos: {
@@ -137,33 +138,40 @@ export const JOGO_TRIVIA_TUGA = {
 
     const triviaSessao = ctx.sessaoJogo.trivia;
     const seg = st.tempoResponder;
-    st.tempoInicioResponder = Date.now();
+    st.tempoInicioResponder = agoraServidor();
     ctx.marcarInicioFase();
     ctx.mostrarTimer();
     ctx.audio.tocar("clique");
 
-    await ctx.atualizarRonda({
-      fase: eFinal ? "RESPONDER_FINAL" : "RESPONDER",
-      duracaoSeg: seg,
-      terminaEm: Date.now() + seg * 1000,
-      votos: {},
-      dadosPublicos: {
-        ...(sala.ronda.dadosPublicos || {}),
-        textoPergunta: st.pergunta.pergunta,
-        opcoes: st.opcoesBaralhadas,
-        usou5050: { ...triviaSessao.usou5050 },
-        series: { ...triviaSessao.series }
-      }
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase: eFinal ? "RESPONDER_FINAL" : "RESPONDER",
+        duracaoSeg: seg,
+        terminaEm: agoraServidor() + seg * 1000,
+        votos: null,
+        dadosPublicos: {
+          ...(sala.ronda.dadosPublicos || {}),
+          textoPergunta: st.pergunta.pergunta,
+          opcoes: st.opcoesBaralhadas,
+          usou5050: { ...triviaSessao.usou5050 },
+          series: { ...triviaSessao.series }
+        }
+      });
+    } catch (e) {
+      console.error("Erro ao abrir opções Trívia:", e);
+    }
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelar(ctx, eFinal));
   },
 
   async fecharApostasFinal(ctx) {
-    ctx.timers.limparTudo();
     const st = ctx.estadoLocal;
+    if (!st || st.apostasFechadas) return;
+    st.apostasFechadas = true;
+    ctx.timers.limparTudo();
+
     const sala = ctx.obterSala();
-    if (!st || sala?.meta?.estado !== "RONDA") return;
+    if (sala?.meta?.estado !== "RONDA") return;
 
     const jogadores = sala.jogadores || {};
     const respostas = sala.ronda?.respostas || {};
@@ -193,14 +201,18 @@ export const JOGO_TRIVIA_TUGA = {
     ctx.ocultarTimer();
     ctx.audio.tocar("revelar");
 
-    await ctx.atualizarRonda({
-      fase: "LER_FINAL",
-      dadosPublicos: {
-        ...(sala.ronda.dadosPublicos || {}),
-        textoPergunta: st.pergunta.pergunta,
-        opcoes: st.opcoesBaralhadas
-      }
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase: "LER_FINAL",
+        dadosPublicos: {
+          ...(sala.ronda.dadosPublicos || {}),
+          textoPergunta: st.pergunta.pergunta,
+          opcoes: st.opcoesBaralhadas
+        }
+      });
+    } catch (e) {
+      console.error("Erro ao revelar pergunta final Trívia:", e);
+    }
 
     ctx.timers.agendar(() => this.avancarResponder(ctx, true), Math.round(st.tempoLer * 1000));
   },
@@ -212,17 +224,25 @@ export const JOGO_TRIVIA_TUGA = {
     const st = ctx.estadoLocal;
     const triviaSessao = ctx.sessaoJogo.trivia;
     const res = this.calcularResultados(ctx.obterSala(), st, triviaSessao);
-    await ctx.aplicarPontosRonda(res);
+    try {
+      await ctx.aplicarPontosRonda(res);
+    } catch (e) {
+      console.error("Erro ao aplicar pontos Trívia:", e);
+    }
 
-    await ctx.atualizarRonda({
-      fase: eFinal ? "REVELAR_FINAL" : "REVELAR_TRIVIA",
-      dadosPublicos: {
-        ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
-        series: { ...triviaSessao.series },
-        usou5050: { ...triviaSessao.usou5050 },
-        revelacao: res.revelacao
-      }
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase: eFinal ? "REVELAR_FINAL" : "REVELAR_TRIVIA",
+        dadosPublicos: {
+          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+          series: { ...triviaSessao.series },
+          usou5050: { ...triviaSessao.usou5050 },
+          revelacao: res.revelacao
+        }
+      });
+    } catch (e) {
+      console.error("Erro ao revelar Trívia:", e);
+    }
 
     const rev = res.revelacao;
     if (rev.todosErraram) {
@@ -310,7 +330,7 @@ export const JOGO_TRIVIA_TUGA = {
         estatisticasDelta[uid].triviaCertas = 1;
         estatisticasDelta[uid].triviaMaiorSerie = triviaSessao.maiorSerie[uid];
 
-        const decorrido = Math.max(0, (voto.ts || Date.now()) - (tempoInicioResponder || Date.now()));
+        const decorrido = Math.max(0, (voto.ts || agoraServidor()) - (tempoInicioResponder || agoraServidor()));
         const restante = Math.max(0, duracaoMs - decorrido);
         const bonusVel = Math.round((restante / Math.max(1, duracaoMs)) * 500);
         const bonusSerie = novaSerie === 2 ? 150 : novaSerie === 3 ? 300 : novaSerie >= 4 ? 450 : 0;
@@ -405,7 +425,7 @@ export const JOGO_TRIVIA_TUGA = {
       return;
     }
 
-    const opcoes = pub.opcoes || [];
+    const opcoes = paraLista(pub.opcoes);
     const rev = (ronda.fase === "REVELAR_TRIVIA" || ronda.fase === "REVELAR_FINAL") ? pub.revelacao : null;
 
     container.innerHTML = `
@@ -421,7 +441,8 @@ export const JOGO_TRIVIA_TUGA = {
           const meta = OPCOES_META[idx];
           const eCerta = rev && rev.indiceCerto === idx;
           const eErrada = rev && rev.indiceCerto !== idx;
-          const votantes = rev ? (rev.escolhasPorOpcao[idx] || []) : [];
+          const escolhasMap = rev?.escolhasPorOpcao || {};
+          const votantes = rev ? paraLista(escolhasMap[idx]) : [];
           return `
             <article class="tr-opcao-tv ${meta.cls} ${eCerta ? "is-certa" : ""} ${eErrada ? "is-errada" : ""} ${!rev ? "stagger-item" : ""}" style="--i:${idx}">
               <div class="tr-opcao-topo">
@@ -438,9 +459,9 @@ export const JOGO_TRIVIA_TUGA = {
         }).join("")}
       </div>
       ${rev && rev.curiosidade ? `<div class="tr-curiosidade is-novo-reveal">${escaparHtml(rev.curiosidade)}</div>` : ""}
-      ${rev && rev.resultadosApostas && rev.resultadosApostas.length ? `
+      ${rev && paraLista(rev.resultadosApostas).length ? `
         <div class="tr-apostas-resumo is-novo-reveal">
-          ${rev.resultadosApostas.map((a) => `
+          ${paraLista(rev.resultadosApostas).map((a) => `
             <span class="etiqueta-votante ${a.acertou ? "is-ganhou" : "is-perdeu"}">
               ${escaparHtml(a.avatar)} ${escaparHtml(a.nome)} <strong class="mono-tabular">${a.delta >= 0 ? `+${a.delta}` : a.delta}</strong>
             </span>
@@ -534,7 +555,7 @@ export const JOGO_TRIVIA_TUGA = {
     }
 
     if (ronda.fase === "RESPONDER" || ronda.fase === "RESPONDER_FINAL") {
-      if (ronda.votos && ronda.votos[meuUid]) {
+      if (ronda.votos && Number.isInteger(ronda.votos[meuUid]?.opcaoIdx)) {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
             <h3 class="m-titulo-centro">Resposta registada</h3>
@@ -545,10 +566,10 @@ export const JOGO_TRIVIA_TUGA = {
       }
 
       const eFinal = ronda.fase === "RESPONDER_FINAL";
-      const opcoes = pub.opcoes || [];
+      const opcoes = paraLista(pub.opcoes);
       const jaUsou5050Partida = Boolean((pub.usou5050 || {})[meuUid]);
       const ativou5050Nesta = Boolean(ronda.respostas?.[meuUid]?.usou5050);
-      const eliminadas = ativou5050Nesta ? (pub.eliminadas5050 || []) : [];
+      const eliminadas = ativou5050Nesta ? paraLista(pub.eliminadas5050).map(Number) : [];
       const serie = (pub.series || {})[meuUid] || 0;
 
       let enviou = false;
@@ -605,7 +626,7 @@ export const JOGO_TRIVIA_TUGA = {
         if (enviou || btn5050.disabled) return;
         btn5050.disabled = true;
         btn5050.textContent = "50/50 ativado!";
-        (pub.eliminadas5050 || []).forEach((elIdx) => {
+        paraLista(pub.eliminadas5050).forEach((elIdx) => {
           const b = container.querySelector(`.tr-btn-opcao[data-idx="${cssEscape(elIdx)}"]`);
           if (b) {
             b.disabled = true;

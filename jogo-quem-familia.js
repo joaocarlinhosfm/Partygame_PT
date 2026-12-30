@@ -2,7 +2,8 @@
 // JOGO 1 — QUEM DA FAMÍLIA? (Votação Social — Módulo Plug-in Completo)
 // ==========================================================================
 import { PERGUNTAS_QUEM_FAMILIA } from "./dados-perguntas.js";
-import { escaparHtml, cssEscape } from "./motor-core.js";
+import { escaparHtml, cssEscape, paraLista } from "./motor-core.js";
+import { agoraServidor } from "./motor-firebase.js";
 
 export const JOGO_QUEM_FAMILIA = {
   id: "quem_familia",
@@ -41,7 +42,7 @@ export const JOGO_QUEM_FAMILIA = {
         totalRondas,
         eFinal,
         fase: "PERGUNTA",
-        terminaEm: Date.now() + 4000,
+        terminaEm: agoraServidor() + 4000,
         duracaoSeg: 4,
         perguntaId: pergunta.id,
         dadosPublicos: {
@@ -64,11 +65,16 @@ export const JOGO_QUEM_FAMILIA = {
     ctx.marcarInicioFase();
     ctx.audio.tocar("clique");
 
-    await ctx.atualizarRonda({
-      fase: "VOTAR",
-      duracaoSeg: seg,
-      terminaEm: Date.now() + seg * 1000
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase: "VOTAR",
+        duracaoSeg: seg,
+        terminaEm: agoraServidor() + seg * 1000,
+        votos: null
+      });
+    } catch (e) {
+      console.error("Erro ao abrir fase VOTAR (QF):", e);
+    }
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelar(ctx));
   },
@@ -79,19 +85,27 @@ export const JOGO_QUEM_FAMILIA = {
 
     const sala = ctx.obterSala();
     const res = this.calcularResultados(sala);
-    await ctx.aplicarPontosRonda(res);
+    try {
+      await ctx.aplicarPontosRonda(res);
+    } catch (e) {
+      console.error("Erro ao aplicar pontos QF:", e);
+    }
 
     const revBase = res.revelacao;
     const totalPassos = Math.max(1, revBase.itens.length);
 
     for (let passo = 1; passo <= totalPassos; passo++) {
-      await ctx.atualizarRonda({
-        fase: "REVELAR",
-        dadosPublicos: {
-          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
-          revelacao: { ...revBase, passoVisivel: passo }
-        }
-      });
+      try {
+        await ctx.atualizarRonda({
+          fase: "REVELAR",
+          dadosPublicos: {
+            ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+            revelacao: { ...revBase, passoVisivel: passo }
+          }
+        });
+      } catch (e) {
+        console.error("Erro ao revelar passo QF:", e);
+      }
       ctx.audio.tocar(passo === totalPassos ? "verdade" : "revelar");
 
       if (passo === totalPassos) {
@@ -249,9 +263,10 @@ export const JOGO_QUEM_FAMILIA = {
 
     if (ronda.fase === "REVELAR" && pub.revelacao) {
       const rev = pub.revelacao;
-      const passo = rev.passoVisivel ?? rev.itens.length;
-      const visiveis = rev.itens.slice(0, passo);
-      const fimRevelacao = passo >= rev.itens.length;
+      const itensRev = paraLista(rev.itens);
+      const passo = rev.passoVisivel ?? itensRev.length;
+      const visiveis = itensRev.slice(0, passo);
+      const fimRevelacao = passo >= itensRev.length;
 
       let grelha = container.querySelector(".tv-grelha-opcoes[data-qf-rev]");
       if (!grelha) {
@@ -281,7 +296,7 @@ export const JOGO_QUEM_FAMILIA = {
               <span class="opcao-tv-votos-num mono-tabular">${item.votos} ${item.votos === 1 ? "voto" : "votos"}</span>
             </div>
             <div class="opcao-tv-etiquetas">
-              ${item.votantes.map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
+              ${paraLista(item.votantes).map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
             </div>
           `;
           grelha.appendChild(card);
@@ -295,7 +310,7 @@ export const JOGO_QUEM_FAMILIA = {
     const ronda = sala.ronda;
     if (!ronda || ronda.fase !== "VOTAR") return;
 
-    const jaVotou = Boolean(ronda.votos && ronda.votos[meuUid]);
+    const jaVotou = Boolean(ronda.votos && typeof ronda.votos[meuUid]?.alvoUid === "string");
     if (jaVotou) {
       container.innerHTML = `
         <div class="cartao m-cartao-espera">

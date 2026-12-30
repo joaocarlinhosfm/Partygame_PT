@@ -1,5 +1,5 @@
 // ==========================================================================
-// APP MOBILE — COMANDO DO JOGADOR (v8: A11y, Limite Sala, Privado por UID)
+// APP MOBILE — COMANDO DO JOGADOR (A11y, Limite Sala, Privado por UID, Relógio Servidor)
 // ==========================================================================
 import {
   iniciarConexao,
@@ -15,14 +15,17 @@ import {
   escutarConectividade,
   guardarSessao,
   obterSessaoGuardada,
-  limparSessao
+  limparSessao,
+  obterUltimaSalaMobile,
+  agoraServidor
 } from "./motor-firebase.js";
 
 import {
   AVATARES,
   CORES_JOGADOR,
   REACOES_EMOJIS,
-  CATALOGO_JOGOS
+  CATALOGO_JOGOS,
+  paraLista
 } from "./motor-core.js";
 
 import { JOGO_QUEM_FAMILIA } from "./jogo-quem-familia.js";
@@ -45,6 +48,12 @@ const dom = {
   bannerRede: document.getElementById("mobile-banner-rede"),
   bannerTexto: document.getElementById("mobile-banner-texto"),
   headerAvatar: document.getElementById("mobile-header-avatar"),
+  btnInstalarTopo: document.getElementById("btn-m-instalar-topo"),
+  pwaBanner: document.getElementById("m-pwa-banner"),
+  pwaTitulo: document.getElementById("m-pwa-titulo"),
+  pwaDesc: document.getElementById("m-pwa-desc"),
+  btnPwaInstalar: document.getElementById("btn-m-pwa-instalar"),
+  btnPwaFechar: document.getElementById("btn-m-pwa-fechar"),
   headerNome: document.getElementById("mobile-header-nome"),
   headerSala: document.getElementById("mobile-header-sala"),
   badgeVip: document.getElementById("mobile-badge-vip"),
@@ -99,10 +108,14 @@ const estadoM = {
   ultimoRenderJogoChave: "",
   ultimaReacaoTs: 0,
   timerInterval: null,
-  entrando: false
+  ultimaChaveTimer: "",
+  fimLocalFallbackMs: 0,
+  entrando: false,
+  eventoInstalacaoPwa: null
 };
 
 async function inicializarMobile() {
+  inicializarPwa();
   montarSeletorAvatar();
   montarBarrasReacoes();
   ligarEventosMobile();
@@ -122,9 +135,10 @@ async function inicializarMobile() {
 
   const params = new URLSearchParams(window.location.search);
   const salaUrl = (params.get("sala") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
-  if (salaUrl) {
-    dom.inpCodigo.value = salaUrl;
-    verificarSessaoGuardada(salaUrl);
+  const salaFallback = salaUrl || obterUltimaSalaMobile();
+  if (salaFallback) {
+    dom.inpCodigo.value = salaFallback;
+    verificarSessaoGuardada(salaFallback);
   }
 }
 
@@ -283,7 +297,7 @@ function ligarEventosMobile() {
     estadoM.sala = null;
     dom.headerSala.textContent = "";
     dom.headerSala.classList.add("is-oculto");
-    dom.headerAvatar.textContent = "SF";
+    dom.headerAvatar.innerHTML = `<img src="logo-serao.svg" alt="" class="mobile-logo-img">`;
     dom.headerNome.textContent = "Serão em Família";
     dom.badgeVip.classList.add("is-oculto");
     dom.headerPontos.classList.add("is-oculto");
@@ -375,6 +389,7 @@ function aoAtualizarSalaMobile(sala) {
   dom.headerPontos.textContent = `${eu.pontos || 0} pts`;
 
   if (meta.pausado) {
+    clearInterval(estadoM.timerInterval);
     mostrarTelaMobile("ESPERA");
     dom.esperaTitulo.textContent = "Jogo em pausa";
     dom.esperaDesc.textContent = "À espera que o jogo continue na TV.";
@@ -456,39 +471,63 @@ function aoAtualizarSalaMobile(sala) {
       return;
     }
 
+    // Guarda S2: aguarda sincronização do nó privado da ronda atual antes de abrir input privado
+    const precisaPrivado = (eRabisco && fase === "DESENHAR") || (eTuga && fase === "ESCREVER");
+    if (precisaPrivado && sala.meuPrivado?.rondaNum !== sala.ronda.numero) {
+      estadoM.ultimoRenderJogoChave = "";
+      mostrarTelaMobile("ESPERA");
+      dom.esperaTitulo.textContent = "A preparar a ronda...";
+      dom.esperaDesc.textContent = "A receber os teus dados secretos da TV.";
+      dom.vipAtalhos.classList.toggle("is-oculto", !souVip);
+      dom.btnVipSaltar.classList.add("is-oculto");
+      dom.btnVipPausa.textContent = "Pausar jogo";
+      return;
+    }
+
     mostrarTelaMobile("JOGO");
     dom.rondaEtiqueta.textContent = `Ronda ${sala.ronda.numero} de ${sala.ronda.totalRondas}`;
-    atualizarTimerMobile(sala.ronda.terminaEm);
+    atualizarTimerMobile(
+      sala.ronda.terminaEm,
+      sala.ronda.duracaoSeg || 0,
+      `${sala.ronda.numero}|${fase}|${sala.ronda.terminaEm || 0}`
+    );
 
     let chaveRender = "";
     const pub = sala.ronda.dadosPublicos || {};
     if (eRoda) {
       const meuSaldo = (pub.saldosRonda || {})[meuUid] || 0;
-      const bloq = ((pub.bloqueadosRelampago || {})[meuUid] || 0) > Date.now() ? 1 : 0;
+      const bloq = ((pub.bloqueadosRelampago || {})[meuUid] || 0) > agoraServidor() ? 1 : 0;
       chaveRender = `rs|${sala.ronda.numero}|${fase}|${pub.jogadorAtualUid}|${pub.relampagoResponderUid}|${meuSaldo}|${pub.soFaltamVogais}|${pub.vogaisRestantes}|${bloq}`;
     } else if (eRabisco) {
+      const resp = sala.ronda.respostas?.[meuUid];
+      const voto = sala.ronda.votos?.[meuUid];
       const sub = fase === "VOTAR_TITULO"
-        ? Boolean(sala.ronda.votos?.[meuUid])
-        : Boolean(sala.ronda.respostas?.[meuUid]);
-      const temPriv = sala.meuPrivado?.promptDesenho ? 1 : 0;
-      chaveRender = `rm|${sala.ronda.numero}|${fase}|${pub.obraAtual?.obraId || ""}|${sub}|${temPriv}`;
+        ? Boolean(voto && typeof voto.opcaoId === "string")
+        : fase === "INVENTAR_TITULO"
+          ? Boolean(resp && typeof resp.texto === "string")
+          : Boolean(resp && (typeof resp.tracos === "string" || Array.isArray(resp.tracos) || resp.vazio));
+      const privRonda = sala.meuPrivado?.rondaNum || 0;
+      chaveRender = `rm|${sala.ronda.numero}|${fase}|${pub.obraAtual?.obraId || ""}|${sub}|${privRonda}`;
     } else if (eTrivia) {
       const feito = fase === "APOSTAR"
         ? (typeof sala.ronda.respostas?.[meuUid]?.aposta === "number" ? 1 : 0)
-        : (sala.ronda.votos?.[meuUid] ? 1 : 0);
+        : (Number.isInteger(sala.ronda.votos?.[meuUid]?.opcaoIdx) ? 1 : 0);
       chaveRender = `tr|${sala.ronda.numero}|${fase}|${feito}`;
     } else if (eTuga) {
       const subCount = fase === "ESCREVER"
         ? Object.keys(sala.ronda.respostas?.[meuUid]?.mapa || {}).length
         : fase === "ESCREVER_FINAL"
-          ? (sala.ronda.respostas?.[meuUid] ? 1 : 0)
+          ? (typeof sala.ronda.respostas?.[meuUid]?.texto === "string" ? 1 : 0)
           : (sala.ronda.votos?.[meuUid] ? 1 : 0);
-      const nPriv = (sala.meuPrivado?.perguntasDuelo || []).length;
-      chaveRender = `rt|${sala.ronda.numero}|${fase}|${pub.dueloAtual?.id || ""}|${subCount}|${nPriv}`;
+      const privRonda = sala.meuPrivado?.rondaNum || 0;
+      const nPriv = paraLista(sala.meuPrivado?.perguntasDuelo).length;
+      chaveRender = `rt|${sala.ronda.numero}|${fase}|${pub.dueloAtual?.id || ""}|${subCount}|${privRonda}|${nPriv}`;
     } else {
+      const resp = sala.ronda.respostas?.[meuUid];
+      const voto = sala.ronda.votos?.[meuUid];
       const jaSubmeteu = fase === "MENTIR"
-        ? Boolean(sala.ronda.respostas?.[meuUid])
-        : Boolean(sala.ronda.votos?.[meuUid]);
+        ? Boolean(resp && typeof resp.texto === "string")
+        : Boolean(voto && (typeof voto.alvoUid === "string" || typeof voto.opcaoId === "string"));
       chaveRender = `${jogoId}|${sala.ronda.numero}|${fase}|${jaSubmeteu}`;
     }
 
@@ -553,18 +592,136 @@ function atualizarLobbyMobile(sala, souVip) {
   }
 }
 
-function atualizarTimerMobile(terminaEm) {
+function atualizarTimerMobile(terminaEm, duracaoSeg = 0, chaveFase = "") {
   clearInterval(estadoM.timerInterval);
+  if (chaveFase && chaveFase !== estadoM.ultimaChaveTimer) {
+    estadoM.ultimaChaveTimer = chaveFase;
+    estadoM.fimLocalFallbackMs = duracaoSeg > 0 ? Date.now() + duracaoSeg * 1000 : 0;
+  }
+
   const atualizar = () => {
-    if (!terminaEm) {
+    if (!terminaEm && !estadoM.fimLocalFallbackMs) {
       dom.timerNumero.textContent = "—";
       return;
     }
-    const seg = Math.max(0, Math.ceil((terminaEm - Date.now()) / 1000));
+    let restanteMs = terminaEm ? (terminaEm - agoraServidor()) : 0;
+    // Se o relógio do servidor ainda não sincronizou e terminaEm parecer expirado logo no arranque da fase
+    if (restanteMs <= 0 && estadoM.fimLocalFallbackMs > Date.now() && duracaoSeg > 0) {
+      restanteMs = estadoM.fimLocalFallbackMs - Date.now();
+    }
+    const seg = Math.max(0, Math.ceil(restanteMs / 1000));
     dom.timerNumero.textContent = `${seg}s`;
   };
   atualizar();
   estadoM.timerInterval = setInterval(atualizar, 250);
+}
+
+
+// ==========================================================================
+// PWA INSTALÁVEL (ANDROID beforeinstallprompt + iOS SAFARI + SERVICE WORKER)
+// ==========================================================================
+const CHAVE_PWA_DISPENSADO = "serao_pwa_dispensado_v1";
+
+function estaEmModoAppInstalada() {
+  return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+}
+
+function detetarPlataformaIos() {
+  const ua = window.navigator.userAgent || "";
+  const isIosUa = /iPhone|iPad|iPod/i.test(ua);
+  const isIpadOs = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  return isIosUa || isIpadOs;
+}
+
+function isBrowserInAppIos() {
+  const ua = window.navigator.userAgent || "";
+  return /CriOS|FxiOS|EdgiOS|Instagram|FBAN|FBAV|WhatsApp/i.test(ua);
+}
+
+function inicializarPwa() {
+  if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Registo de Service Worker ignorado:", err);
+    });
+  }
+
+  if (estaEmModoAppInstalada()) {
+    return;
+  }
+
+  const dispensado = localStorage.getItem(CHAVE_PWA_DISPENSADO) === "1";
+
+  const esconderBanner = () => {
+    dom.pwaBanner?.classList.add("is-oculto");
+  };
+
+  const dispararPromptNativo = async () => {
+    if (!estadoM.eventoInstalacaoPwa) return;
+    const ev = estadoM.eventoInstalacaoPwa;
+    estadoM.eventoInstalacaoPwa = null;
+    try {
+      await ev.prompt();
+      const escolha = await ev.userChoice;
+      if (escolha?.outcome === "accepted") {
+        esconderBanner();
+        dom.btnInstalarTopo?.classList.add("is-oculto");
+      }
+    } catch (e) {
+      console.warn("Erro ao abrir prompt de instalação PWA:", e);
+    }
+  };
+
+  // 1) Android / Chromium: captura beforeinstallprompt logo ao abrir pelo código QR
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    estadoM.eventoInstalacaoPwa = e;
+    dom.btnInstalarTopo?.classList.remove("is-oculto");
+
+    if (!dispensado && dom.pwaBanner) {
+      dom.pwaTitulo.textContent = "Instalar App Comando";
+      dom.pwaDesc.textContent = "Instala no telemóvel para jogar em ecrã inteiro sem barras do browser.";
+      dom.btnPwaInstalar.classList.remove("is-oculto");
+      dom.pwaBanner.classList.remove("is-oculto");
+    }
+  });
+
+  window.addEventListener("appinstalled", () => {
+    estadoM.eventoInstalacaoPwa = null;
+    esconderBanner();
+    dom.btnInstalarTopo?.classList.add("is-oculto");
+    try { localStorage.setItem(CHAVE_PWA_DISPENSADO, "1"); } catch {}
+  });
+
+  dom.btnPwaInstalar?.addEventListener("click", dispararPromptNativo);
+  dom.btnInstalarTopo?.addEventListener("click", () => {
+    if (estadoM.eventoInstalacaoPwa) {
+      dispararPromptNativo();
+    } else if (detetarPlataformaIos()) {
+      mostrarGuiaIos(true);
+    }
+  });
+
+  dom.btnPwaFechar?.addEventListener("click", () => {
+    esconderBanner();
+    try { localStorage.setItem(CHAVE_PWA_DISPENSADO, "1"); } catch {}
+  });
+
+  // 2) iOS / iPadOS: mostra guia visual para Partilhar -> Adicionar ao ecrã principal
+  const mostrarGuiaIos = (forcar = false) => {
+    if (!dom.pwaBanner) return;
+    if (!forcar && dispensado) return;
+    dom.btnInstalarTopo?.classList.remove("is-oculto");
+    dom.btnPwaInstalar?.classList.add("is-oculto");
+    dom.pwaTitulo.textContent = "Instalar no iPhone / iPad";
+    dom.pwaDesc.innerHTML = isBrowserInAppIos()
+      ? 'Abre este link no <strong>Safari</strong>, toca em <strong>Partilhar</strong> (□↑) e escolhe <strong>Adicionar ao ecrã principal</strong>.'
+      : 'Toca em <strong>Partilhar</strong> (□↑) na barra do Safari e escolhe <strong>Adicionar ao ecrã principal</strong>.';
+    dom.pwaBanner.classList.remove("is-oculto");
+  };
+
+  if (detetarPlataformaIos()) {
+    mostrarGuiaIos(false);
+  }
 }
 
 inicializarMobile();
