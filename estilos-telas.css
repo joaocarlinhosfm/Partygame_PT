@@ -179,8 +179,9 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
 }
 
 .toze-viewport {
-  width: 248px;
-  height: 248px;
+  height: min(340px, 44vh);
+  max-width: 272px;
+  aspect-ratio: 4 / 5;
   position: relative;
   flex-shrink: 0;
 }

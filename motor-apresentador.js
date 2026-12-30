@@ -345,11 +345,11 @@ export class ApresentadorToZe {
       powerPreference: "high-performance"
     });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(320, 320, false);
+    renderer.setSize(320, 400, false);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-    camera.position.set(0, 0.45, 5.1);
+    const camera = new THREE.PerspectiveCamera(38, 0.8, 0.1, 100);
+    camera.position.set(0, 0.48, 4.65);
 
     // Iluminação quente de estúdio de TV
     scene.add(new THREE.AmbientLight(0xffffff, 0.85));
@@ -364,6 +364,7 @@ export class ApresentadorToZe {
     // Grupo raiz do Tó-Zé
     const boneco = new THREE.Group();
     boneco.position.y = -0.35;
+    boneco.scale.setScalar(1.04);
     scene.add(boneco);
 
     // Materiais estilo vinyl toy premium
