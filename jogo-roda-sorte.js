@@ -398,7 +398,7 @@ export const JOGO_RODA_SORTE = {
     let proximoInicialUid = "";
     if (ordem.length && sessaoJogo.ultimoVencedorRodaUid) {
       const idxPrev = ordem.indexOf(sessaoJogo.ultimoVencedorRodaUid);
-      if (idxPrev !== -1) proximoInicialUid = ordem[(idxPrev + 1) % ordem.length];
+      if (idxPrev !== -1) proximoInicialUid = ordem[idxPrev];
     }
 
     const saldosRonda = {};
