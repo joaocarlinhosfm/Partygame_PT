@@ -136,6 +136,7 @@ function obterTextoMascarado(matriz) {
 // MOTOR VISUAL DA RODA EM CANVAS HiDPI
 // ==========================================================================
 let animacaoRodaAtiva = { id: 0, giroId: "" };
+let aoTerminarSorteio = null;
 let ultimoAnguloPorTipo = { jogadores: 0, premios: 0 };
 let seqLocalMobile = 0;
 
@@ -147,6 +148,7 @@ function normalizarAngulo(rad) {
 export function resetarMotorRoda() {
   cancelAnimationFrame(animacaoRodaAtiva.id);
   animacaoRodaAtiva = { id: 0, giroId: "" };
+  aoTerminarSorteio = null;
 }
 
 function desenharRodaCanvas(canvas, fatias, anguloRad, indiceDestaque = -1) {
@@ -282,6 +284,11 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
       resultadoEl.textContent = fatias[giro.indiceAlvo]?.rotulo || "";
       resultadoEl.classList.add("is-visivel");
     }
+    if (tipo === "jogadores" && typeof aoTerminarSorteio === "function") {
+      const cb = aoTerminarSorteio;
+      aoTerminarSorteio = null;
+      cb(giro.id);
+    }
     return;
   }
 
@@ -348,6 +355,11 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
       if (resultadoEl) {
         resultadoEl.textContent = fatias[giro.indiceAlvo]?.rotulo || "";
         resultadoEl.classList.add("is-visivel");
+      }
+      if (tipo === "jogadores" && typeof aoTerminarSorteio === "function") {
+        const cb = aoTerminarSorteio;
+        aoTerminarSorteio = null;
+        cb(giro.id);
       }
     }
   };
@@ -446,8 +458,8 @@ export const JOGO_RODA_SORTE = {
         totalRondas,
         eFinal,
         fase: precisaSorteio ? "SORTEIO" : (eRelampago ? "RELAMPAGO_INTRO" : "PAINEL_INTRO"),
-        terminaEm: agoraServidor() + (precisaSorteio ? 6400 : (eRelampago ? 5500 : 4500)),
-        duracaoSeg: precisaSorteio ? 6 : (eRelampago ? 6 : 5),
+        terminaEm: agoraServidor() + (precisaSorteio ? 10500 : (eRelampago ? 5500 : 4500)),
+        duracaoSeg: precisaSorteio ? 10 : (eRelampago ? 6 : 5),
         perguntaId: painel.id,
         dadosPublicos: {
           versao: 1,
@@ -494,8 +506,13 @@ export const JOGO_RODA_SORTE = {
 
     if (ctx.rondaFirebase.fase === "SORTEIO") {
       const gen = ctx.timers.geracao;
-      const pausaSorteioMs = Math.round(900 + Math.random() * 500);
-      ctx.timers.agendar(async () => {
+      let anuncioFeito = false;
+
+      const anunciarVencedorSorteio = async () => {
+        if (anuncioFeito) return;
+        anuncioFeito = true;
+        aoTerminarSorteio = null;
+
         const sala = ctx.obterSala();
         if (ctx.timers.geracao !== gen || sala?.meta?.estado !== "RONDA") return;
         const inicioUid = sala?.ronda?.dadosPublicos?.jogadorAtualUid || ctx.rondaFirebase.dadosPublicos.jogadorAtualUid;
@@ -503,11 +520,19 @@ export const JOGO_RODA_SORTE = {
         ctx.audio.tocar("verdade");
         ctx.toze.falarEvento("rs_sorteio", { nome: nomeIni });
         await this.sincronizarPublico(ctx, "SORTEIO", {
-          avisoPainel: `${nomeIni} começa a rodar!`
+          avisoPainel: `🎉 ${nomeIni} começa a rodar!`
         });
         if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
-        ctx.timers.agendar(() => this.iniciarTurno(ctx), 1800);
-      }, 5200 + pausaSorteioMs);
+        ctx.timers.agendar(() => this.iniciarTurno(ctx), 4500);
+      };
+
+      // Dispara exatamente quando a roda 3D/2D termina de girar (mesmo se WebGL demorar a arrancar)
+      aoTerminarSorteio = () => {
+        ctx.timers.agendar(anunciarVencedorSorteio, 350);
+      };
+
+      // Fallback de segurança caso o separador/rAF fique suspenso
+      ctx.timers.agendar(anunciarVencedorSorteio, 11500);
     } else if (ctx.rondaFirebase.fase === "RELAMPAGO_INTRO") {
       ctx.toze.falarEvento("rs_relampago");
       ctx.timers.agendar(() => this.iniciarPainelRelampago(ctx), 5500);
