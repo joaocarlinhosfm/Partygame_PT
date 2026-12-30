@@ -538,27 +538,54 @@ export const JOGO_BOMBA_TUGA = {
 
     if (!tenhoBomba) {
       const portador = jogadores[pub.portadorUid] || { nome: "Alguém" };
-      const emCooldown = Date.now() < ultimoCooldownAgitarMs;
       container.innerHTML = `
         <div class="bt-mob-espera">
           <div class="bt-mob-status">😅 Estás a salvo!</div>
           <p class="texto-apoio">A bomba está com <strong>${escaparHtml(portador.nome)}</strong>.</p>
-          <button type="button" class="btn btn-primario btn-full bt-btn-agitar" id="btn-bt-agitar" ${emCooldown ? "disabled" : ""}>
-            ${emCooldown ? "A recarregar..." : "🫨 AGITAR A BOMBA!"}
+          <button type="button" class="btn btn-primario btn-full bt-btn-agitar" id="btn-bt-agitar">
+            🫨 AGITAR A BOMBA!
           </button>
           <p class="nota-discreta">Acelera ligeiramente o pavio para meter pressão!</p>
         </div>
       `;
-      container.querySelector("#btn-bt-agitar")?.addEventListener("click", (ev) => {
-        const btn = ev.currentTarget;
+      const btnAgitar = container.querySelector("#btn-bt-agitar");
+      const atualizarCooldown = () => {
+        if (!btnAgitar || !btnAgitar.isConnected) {
+          clearInterval(window.__btCooldownTimer);
+          window.__btCooldownTimer = 0;
+          return;
+        }
+        const restante = ultimoCooldownAgitarMs - Date.now();
+        if (restante > 0) {
+          btnAgitar.disabled = true;
+          btnAgitar.textContent = `A recarregar (${(restante / 1000).toFixed(1)}s)...`;
+        } else {
+          btnAgitar.disabled = false;
+          btnAgitar.textContent = "🫨 AGITAR A BOMBA!";
+          clearInterval(window.__btCooldownTimer);
+          window.__btCooldownTimer = 0;
+        }
+      };
+
+      clearInterval(window.__btCooldownTimer);
+      if (ultimoCooldownAgitarMs > Date.now()) {
+        atualizarCooldown();
+        window.__btCooldownTimer = setInterval(atualizarCooldown, 100);
+      }
+
+      btnAgitar?.addEventListener("click", () => {
         ultimoCooldownAgitarMs = Date.now() + 2500;
-        btn.disabled = true;
-        btn.textContent = "Agitada! 🔥";
         navigator.vibrate?.(45);
         enviarCmd({ tipo: "AGITAR" });
+        atualizarCooldown();
+        clearInterval(window.__btCooldownTimer);
+        window.__btCooldownTimer = setInterval(atualizarCooldown, 100);
       });
       return;
     }
+
+    clearInterval(window.__btCooldownTimer);
+    window.__btCooldownTimer = 0;
 
     if (!desafio) return;
     if (estadoDesafioLocal.id !== desafio.id) {

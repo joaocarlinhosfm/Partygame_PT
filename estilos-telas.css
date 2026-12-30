@@ -3128,12 +3128,39 @@ body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
 .bt-jog-chip.is-vitima { border-color: #f97316; background: rgba(249, 115, 22, 0.24); }
 .bt-passes-num { color: var(--acento-2); }
 
+@keyframes btAlertaBorda {
+  0%, 100% {
+    border-color: rgba(239, 68, 68, 0.95);
+    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45), inset 0 0 18px rgba(239, 68, 68, 0.16);
+  }
+  50% {
+    border-color: rgba(249, 115, 22, 0.95);
+    box-shadow: 0 0 22px 4px rgba(239, 68, 68, 0.55), inset 0 0 28px rgba(239, 68, 68, 0.28);
+  }
+}
+
 .bt-mob-alerta, .bt-mob-espera {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--sp-3);
   text-align: center;
+}
+
+.bt-mob-alerta {
+  width: 100%;
+  padding: var(--sp-4);
+  border-radius: var(--r-card);
+  border: 3px solid #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+  animation: btAlertaBorda 0.9s ease-in-out infinite;
+}
+
+.bt-mob-alerta.is-escolher {
+  animation: none;
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.1);
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.25);
 }
 
 .bt-badge-perigo {
@@ -3302,7 +3329,8 @@ body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
 @media (prefers-reduced-motion: reduce) {
   .tv-palco-principal::before,
   .tv-palco-principal::after,
-  .bt-bomba-icone {
+  .bt-bomba-icone,
+  .bt-mob-alerta {
     animation: none !important;
   }
 }
