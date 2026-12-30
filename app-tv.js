@@ -62,6 +62,14 @@ const dom = {
   btnPausa: document.getElementById("btn-tv-pausa"),
   btnFull: document.getElementById("btn-tv-fullscreen"),
 
+  splashVistaInicio: document.getElementById("splash-vista-inicio"),
+  splashVistaModos: document.getElementById("splash-vista-modos"),
+  splashVistaJogos: document.getElementById("splash-vista-jogos"),
+  btnSplashIrModos: document.getElementById("btn-splash-ir-modos"),
+  btnSplashIrJogos: document.getElementById("btn-splash-ir-jogos"),
+  btnSplashVoltarModos: document.getElementById("btn-splash-voltar-modos"),
+  btnSplashVoltarJogos: document.getElementById("btn-splash-voltar-jogos"),
+  splashModoAtualBadge: document.getElementById("splash-modo-atual-badge"),
   splashModos: document.getElementById("tv-splash-modos"),
   splashJogos: document.getElementById("tv-splash-jogos"),
   btnSplashRetomar: document.getElementById("btn-splash-retomar"),
@@ -353,8 +361,15 @@ function focarPadraoTelaTV(nomeEstado) {
   requestAnimationFrame(() => {
     if (obterModalAbertoTV()) return;
     let alvo = null;
-    if (nomeEstado === "SPLASH") alvo = document.querySelector(".app-tv .splash-modos-grelha .cartao-modo.is-ativo") || document.querySelector(".app-tv .splash-jogos-grelha .cartao-jogo:not(:disabled)");
-    else if (nomeEstado === "MENU") alvo = document.querySelector(".app-tv .tela.is-active .cartao-jogo:not(:disabled)");
+    if (nomeEstado === "SPLASH") {
+      if (dom.splashVistaModos && !dom.splashVistaModos.classList.contains("is-oculto")) {
+        alvo = document.querySelector(".app-tv .splash-modos-grelha .cartao-modo.is-ativo") || document.querySelector(".app-tv .splash-modos-grelha .cartao-modo");
+      } else if (dom.splashVistaJogos && !dom.splashVistaJogos.classList.contains("is-oculto")) {
+        alvo = document.querySelector(".app-tv .splash-jogos-grelha .cartao-jogo:not(:disabled)");
+      } else {
+        alvo = dom.btnSplashIrModos || document.querySelector(".app-tv .splash-escolha-dupla button");
+      }
+    } else if (nomeEstado === "MENU") alvo = document.querySelector(".app-tv .tela.is-active .cartao-jogo:not(:disabled)");
     else if (nomeEstado === "LOBBY") alvo = dom.btnComecar && !dom.btnComecar.disabled ? dom.btnComecar : dom.btnTrocarJogo;
     else if (nomeEstado === "PODIO") alvo = dom.btnPodioRepetir;
     if (!alvo || alvo.offsetParent === null || alvo.disabled) {
@@ -365,6 +380,15 @@ function focarPadraoTelaTV(nomeEstado) {
       try { alvo.focus({ preventScroll: true }); } catch { alvo.focus(); }
     }
   });
+}
+
+function mostrarVistaSplash(vista = "inicio", focar = true) {
+  dom.splashVistaInicio?.classList.toggle("is-oculto", vista !== "inicio");
+  dom.splashVistaModos?.classList.toggle("is-oculto", vista !== "modos");
+  dom.splashVistaJogos?.classList.toggle("is-oculto", vista !== "jogos");
+  if (focar && document.body.dataset.estado === "SPLASH") {
+    focarPadraoTelaTV("SPLASH");
+  }
 }
 
 function moverFocoEspacialDpad(tecla) {
@@ -452,6 +476,7 @@ function mostrarTelaTV(nomeEstado) {
 
   toze.definirPalco(nomeEstado.toLowerCase());
   toze.definirVisivel3D(nomeEstado !== "SPLASH");
+  if (nomeEstado === "SPLASH") mostrarVistaSplash("inicio", false);
   focarPadraoTelaTV(nomeEstado);
 }
 
@@ -490,6 +515,10 @@ function sincronizarCamposDefinicoes() {
 }
 
 function sincronizarBadgesModoHub() {
+  const modoAtual = MODOS_JOGO.find((m) => !m.acaoDireta && m.id === app.config.modoJogo);
+  if (dom.splashModoAtualBadge && modoAtual) {
+    dom.splashModoAtualBadge.textContent = `Modo: ${modoAtual.nome}`;
+  }
   dom.splashModos?.querySelectorAll(".cartao-modo").forEach((btn) => {
     const ativo = btn.dataset.modo === app.config.modoJogo;
     btn.classList.toggle("is-ativo", ativo);
@@ -555,13 +584,7 @@ function aplicarModoJogo(modoId) {
     modoJogo: modo.id,
     ...modo.config
   });
-  dom.splashModos?.querySelectorAll(".cartao-modo").forEach((btn) => {
-    const ativo = btn.dataset.modo === modo.id;
-    btn.classList.toggle("is-ativo", ativo);
-    btn.setAttribute("aria-pressed", ativo ? "true" : "false");
-    const badge = btn.querySelector(".modo-badge");
-    if (badge) badge.classList.toggle("is-oculto", !ativo);
-  });
+  mostrarVistaSplash("jogos");
 }
 
 function renderizarHubInicial() {
@@ -604,6 +627,22 @@ function renderizarHubInicial() {
 }
 
 function ligarEventosUI() {
+  dom.btnSplashIrModos?.addEventListener("click", () => {
+    audio.tocar("clique");
+    mostrarVistaSplash("modos");
+  });
+  dom.btnSplashIrJogos?.addEventListener("click", () => {
+    audio.tocar("clique");
+    mostrarVistaSplash("jogos");
+  });
+  dom.btnSplashVoltarModos?.addEventListener("click", () => {
+    audio.tocar("clique");
+    mostrarVistaSplash("inicio");
+  });
+  dom.btnSplashVoltarJogos?.addEventListener("click", () => {
+    audio.tocar("clique");
+    mostrarVistaSplash("inicio");
+  });
   dom.btnSplashRetomar.addEventListener("click", () => retomarSalaExistente(obterUltimaSalaTV()));
   dom.btnSplashTema.addEventListener("click", () => {
     const novo = app.config.tema === "festa_neon" ? "tabuleiro_quente" : "festa_neon";
@@ -774,6 +813,13 @@ function ligarEventosUI() {
       if (dom.modalDef.classList.contains("is-aberto")) {
         e.preventDefault();
         fecharModalAcessivel(dom.modalDef);
+      } else if (document.body.dataset.estado === "SPLASH" && (
+        (dom.splashVistaModos && !dom.splashVistaModos.classList.contains("is-oculto")) ||
+        (dom.splashVistaJogos && !dom.splashVistaJogos.classList.contains("is-oculto"))
+      )) {
+        e.preventDefault();
+        audio.tocar("clique");
+        mostrarVistaSplash("inicio");
       } else if (["REGRAS", "RONDA", "TABELA"].includes(document.body.dataset.estado)) {
         e.preventDefault();
         alternarPausa();

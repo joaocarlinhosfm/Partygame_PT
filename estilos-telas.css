@@ -253,6 +253,73 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
   gap: var(--sp-5);
 }
 
+.splash-inicio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-4);
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.splash-escolha-dupla {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4);
+  margin-top: var(--sp-3);
+}
+
+.btn-splash-escolha {
+  padding: var(--sp-6) var(--sp-5);
+  border-radius: calc(var(--r-card) + 4px);
+  border: 2px solid var(--surface-2);
+  background: var(--surface-1);
+  color: var(--texto-1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--sp-2);
+  cursor: pointer;
+  transition: transform 0.18s var(--ease-local), border-color 0.18s var(--ease-local), background-color 0.18s var(--ease-local);
+}
+
+.btn-splash-escolha.is-primario {
+  border-color: var(--acento-2);
+  background: var(--surface-2);
+}
+
+.btn-splash-escolha:hover {
+  transform: translateY(-3px);
+  border-color: var(--acento-2);
+  background: var(--surface-2);
+}
+
+.splash-escolha-icone {
+  font-size: 40px;
+  line-height: 1;
+}
+
+.splash-escolha-titulo {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+}
+
+.splash-escolha-desc {
+  font-size: var(--fs-sm);
+  color: var(--texto-2);
+}
+
+.splash-sub-topo {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+
 .splash-topo {
   display: flex;
   align-items: flex-end;
@@ -268,22 +335,24 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
 }
 
 .subtitulo-hero {
-  font-size: var(--fs-md);
+  font-size: var(--fs-lg);
   color: var(--texto-2);
-  max-width: 48ch;
+  max-width: 44ch;
 }
 
 .splash-acoes {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
   gap: var(--sp-2);
+  margin-top: var(--sp-2);
 }
 
 .splash-secao {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-2);
+  gap: var(--sp-4);
 }
 
 .splash-modos-grelha {
@@ -374,6 +443,7 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
 }
 
 @media (max-width: 680px) {
+  .splash-escolha-dupla,
   .splash-modos-grelha,
   .splash-jogos-grelha {
     grid-template-columns: 1fr;

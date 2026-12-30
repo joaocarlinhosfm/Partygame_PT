@@ -87,13 +87,24 @@
     <!-- ZONA 2: PALCO DOS JOGOS (100% da restante largura) -->
     <main class="tv-palco-principal">
 
-      <!-- 0. ARRANQUE — ESCOLHA DE MODO OU JOGO INDIVIDUAL -->
+      <!-- 0. ARRANQUE — 2 BOTÕES PRINCIPAIS (MODO OU JOGO INDIVIDUAL) -->
       <section class="tela tela-splash is-active" data-tela="SPLASH">
-        <div class="splash-hub">
-          <div class="splash-topo">
-            <div class="splash-titulos">
-              <h1 class="titulo-hero">Serão em Família</h1>
-              <p class="subtitulo-hero">Escolhe um modo de jogo ou arranca logo num jogo individual.</p>
+        <div class="splash-hub" data-splash-vista="inicio">
+          <!-- Vista principal: limpa, só 2 botões -->
+          <div class="splash-inicio" id="splash-vista-inicio">
+            <h1 class="titulo-hero">Serão em Família</h1>
+            <p class="subtitulo-hero">Joga na televisão usando os telemóveis como comando.</p>
+            <div class="splash-escolha-dupla">
+              <button type="button" class="btn-splash-escolha is-primario" id="btn-splash-ir-modos">
+                <span class="splash-escolha-icone" aria-hidden="true">🎛️</span>
+                <span class="splash-escolha-titulo">Modo de jogo</span>
+                <span class="splash-escolha-desc">Clássico, Turbo, Café/Zen ou Surpresa</span>
+              </button>
+              <button type="button" class="btn-splash-escolha" id="btn-splash-ir-jogos">
+                <span class="splash-escolha-icone" aria-hidden="true">🎮</span>
+                <span class="splash-escolha-titulo">Jogo individual</span>
+                <span class="splash-escolha-desc">Escolhe diretamente um dos 6 jogos</span>
+              </button>
             </div>
             <div class="splash-acoes">
               <button type="button" class="btn btn-secundario is-oculto" id="btn-splash-retomar">Retomar sala</button>
@@ -101,13 +112,22 @@
             </div>
           </div>
 
-          <div class="splash-secao">
-            <span class="rotulo-campo">1. Escolhe o modo</span>
+          <!-- Sub-vista: Modos de jogo -->
+          <div class="splash-secao is-oculto" id="splash-vista-modos">
+            <div class="splash-sub-topo">
+              <button type="button" class="btn btn-ghost" id="btn-splash-voltar-modos">← Voltar</button>
+              <h2 class="titulo-secao">Escolhe o modo de jogo</h2>
+            </div>
             <div class="splash-modos-grelha" id="tv-splash-modos" role="group" aria-label="Modos de jogo"></div>
           </div>
 
-          <div class="splash-secao">
-            <span class="rotulo-campo">2. Ou escolhe um jogo individual</span>
+          <!-- Sub-vista: Jogos individuais -->
+          <div class="splash-secao is-oculto" id="splash-vista-jogos">
+            <div class="splash-sub-topo">
+              <button type="button" class="btn btn-ghost" id="btn-splash-voltar-jogos">← Voltar</button>
+              <h2 class="titulo-secao">Escolhe um jogo</h2>
+              <span class="modo-badge" id="splash-modo-atual-badge">Serão Clássico</span>
+            </div>
             <div class="splash-jogos-grelha" id="tv-splash-jogos" role="group" aria-label="Jogos individuais"></div>
           </div>
 
