@@ -31,7 +31,7 @@
     <rect x="406" y="394" width="24" height="10" rx="5" transform="rotate(-24 418 399)" fill="#22c55e" opacity="0.9"/>
     <rect x="80" y="390" width="22" height="10" rx="5" transform="rotate(26 91 395)" fill="#ff4d6d" opacity="0.85"/>
 
-    <!-- Antenas da TV com pontas luminosas (Estúdio Tó-Zé) -->
+    <!-- Antenas da TV com pontas luminosas (Estúdio Mila) -->
     <line x1="214" y1="140" x2="154" y2="74" stroke="url(#goldGrad)" stroke-width="15" stroke-linecap="round"/>
     <line x1="298" y1="140" x2="358" y2="74" stroke="url(#goldGrad)" stroke-width="15" stroke-linecap="round"/>
     <circle cx="150" cy="70" r="20" fill="#facc15"/>

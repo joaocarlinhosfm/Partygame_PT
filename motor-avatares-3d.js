@@ -1,7 +1,7 @@
 // ==========================================================================
 // MOTOR DE AVATARES 3D — VINYL TOY PROCEDURAL (1 WebGLRenderer Partilhado)
 // ==========================================================================
-// Renderiza os 12 personagens em 3D (estilo Tó-Zé) personalizados com cor e
+// Renderiza os 12 personagens em 3D (estilo Mila) personalizados com cor e
 // acessório, usando um único contexto WebGL offscreen para retratos em cache
 // e palcos animados (Seletor Mobile, Lobby e Pódio TV) com fallback automático.
 import { AVATARES, CORES_JOGADOR, ACESSORIOS_AVATAR, prefereMovimentoReduzido, escaparHtml } from "./motor-core.js";

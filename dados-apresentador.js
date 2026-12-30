@@ -1,5 +1,5 @@
 // ==========================================================================
-// GUIÃO PT-PT DO APRESENTADOR 3D TÓ-ZÉ (POOL UNIFICADO SEM RESTRIÇÕES)
+// GUIÃO PT-PT DA APRESENTADORA 3D MILA (POOL UNIFICADO SEM RESTRIÇÕES)
 // ==========================================================================
 
 export const FALAS_TOZE = {
@@ -7,7 +7,7 @@ export const FALAS_TOZE = {
     emocao: "acenar",
     falas: [
       "Boa noite, sala! Escolham lá o jogo antes que o sofá arrefeça!",
-      "Bem-vindos ao Serão em Família! O microfone está quente e eu estou pronto!",
+      "Bem-vindos ao Serão em Família! O microfone está quente e eu estou pronta!",
       "Quem manda no comando hoje? Escolham um minijogo e vamos a isto!",
       "Fato passado a ferro, laço alinhado e zero paciência para empates! Escolham o jogo!",
       "Atenção que hoje ninguém sai deste sofá sem rir ou sem reclamar dos pontos!",
@@ -70,7 +70,7 @@ export const FALAS_TOZE = {
     falas: [
       "O código QR não morde, malta! Apontem lá essa câmara que o serão não se faz sozinho.",
       "Estou aqui de microfone na mão... falta alguém encontrar os óculos para ler o código?",
-      "Se demorarem mais um bocadinho, eu próprio pego num telemóvel e jogo contra mim!",
+      "Se demorarem mais um bocadinho, eu própria pego num telemóvel e jogo contra mim!",
       "Malta, eu ganho à hora mas não é para ficar a olhar para um código parado!",
       "Bora lá, pessoal! O código não vai ficar aí até ao Natal!",
       "Isto é para jogar hoje ou só quando a próxima novela acabar?",
@@ -146,7 +146,7 @@ export const FALAS_TOZE = {
       "100% dos votos em {nome}! Nem tentem disfarçar, é verdade absoluta!",
       "Todos apontaram para {nome}! Agora não vale ficar ofendido!",
       "{nome} levou todos os votos! A reputação acabou de ficar oficialmente carimbada!",
-      "Fogo, {nome}, até eu votava em ti e nem estou aí sentado!"
+      "Fogo, {nome}, até eu votava em ti e nem estou aí sentada!"
     ]
   },
 

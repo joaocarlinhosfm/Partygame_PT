@@ -130,7 +130,7 @@ export class ApresentadorToZe {
   }
 
   definirPalco(modo) {
-    // Estúdio dedicado à esquerda (280px): orienta o olhar do Tó-Zé para o palco à direita
+    // Estúdio dedicado à esquerda (280px): orienta o olhar da Mila para o palco à direita
     if (modo === "lobby") this.olharPara(0.42, 0.12);
     else if (modo === "ronda" || modo === "tabela") this.olharPara(0.36, 0.16);
     else if (modo === "podio") this.olharPara(0.28, 0.08);
@@ -335,7 +335,7 @@ export class ApresentadorToZe {
       this.construirCena3D(THREE);
       this.usando3D = true;
     } catch (e) {
-      console.warn("WebGL/Three.js indisponível, a ativar Tó-Zé SVG:", e);
+      console.warn("WebGL/Three.js indisponível, a ativar Mila SVG:", e);
       this.ativarSvgFallback();
     }
   }
@@ -364,7 +364,7 @@ export class ApresentadorToZe {
     rimLight.position.set(-3.5, 2, -2);
     scene.add(rimLight);
 
-    // Grupo raiz do Tó-Zé
+    // Grupo raiz da Mila
     const boneco = new THREE.Group();
     boneco.position.y = -0.35;
     boneco.scale.setScalar(1.04);

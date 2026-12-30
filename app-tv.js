@@ -552,7 +552,7 @@ function aplicarConfigLocal(cfg) {
   app.config = { ...app.config, ...cfg };
   document.documentElement.dataset.tema = app.config.tema;
   audio.definirAtivo(app.config.somAtivo);
-  toze.definirSomGlobal(app.config.somAtivo); // Sincroniza mute global com Tó-Zé
+  toze.definirSomGlobal(app.config.somAtivo); // Sincroniza mute global com a Mila
   dom.btnSom.setAttribute("aria-pressed", String(Boolean(app.config.somAtivo)));
   dom.btnSom.querySelector(".ico-som-on")?.classList.toggle("is-oculto", !app.config.somAtivo);
   dom.btnSom.querySelector(".ico-som-off")?.classList.toggle("is-oculto", Boolean(app.config.somAtivo));
