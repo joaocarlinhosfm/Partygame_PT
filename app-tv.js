@@ -40,7 +40,8 @@ import {
   VOGAIS,
   serializarGrelhaPublica,
   contarRestantes,
-  obterTextoMascarado
+  obterTextoMascarado,
+  resetarMotorRoda
 } from "./jogo-roda-sorte.js";
 
 const MODULOS_JOGO = {
@@ -634,6 +635,7 @@ async function comecarRonda(numero) {
   app.ultimaChaveRondaRender = "";
   app.avisoFaltaUm = false;
   app.avisoRapido = false;
+  resetarMotorRoda();
   dom.palcoJogo.innerHTML = "";
   dom.statusJogadores.innerHTML = "";
 
@@ -677,6 +679,7 @@ async function comecarRonda(numero) {
     dom.timerBloco.classList.add("is-oculto");
 
     if (prep.rondaFirebase.fase === "SORTEIO") {
+      const pausaSorteioMs = Math.round(900 + Math.random() * 500);
       timers.agendar(async () => {
         const inicioUid = prep.rondaFirebase.dadosPublicos.jogadorAtualUid;
         const nomeIni = app.sala?.jogadores?.[inicioUid]?.nome || "Jogador";
@@ -688,8 +691,8 @@ async function comecarRonda(numero) {
             avisoPainel: `${nomeIni} começa a rodar!`
           }
         });
-        timers.agendar(() => iniciarTurnoRodaSorte(), 2000);
-      }, 3900);
+        timers.agendar(() => iniciarTurnoRodaSorte(), 1800);
+      }, 5200 + pausaSorteioMs);
     } else if (prep.rondaFirebase.fase === "RELAMPAGO_INTRO") {
       toze.falarEvento("rs_relampago");
       timers.agendar(() => iniciarPainelRelampago(), 3000);
@@ -1003,16 +1006,18 @@ async function executarGiroRodaSorte(uid, forca) {
   const fatia = FATIAS_PREMIOS[idxFatia];
   st.fatiaAtual = fatia;
 
-  const duracaoMs = Math.round(3000 + Math.max(0.35, Math.min(1, forca)) * 1200);
+  const forcaNorm = Math.max(0.35, Math.min(1, forca));
+  const duracaoMs = Math.round(5200 + forcaNorm * 2200);
+  const pausaDramaticaMs = Math.round(900 + Math.random() * 500); // Aleatória entre 0.9s e 1.4s
   dom.timerBloco.classList.add("is-oculto");
 
   await sincronizarPublicoRodaSorte("GIRAR", {
     avisoPainel: `${nome} lançou a roda!`,
     giro: {
-      id: `giro_${Date.now()}`,
+      id: `giro_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       tipo: "premios",
       indiceAlvo: idxFatia,
-      forca,
+      forca: forcaNorm,
       desvio: (Math.random() - 0.5),
       duracaoMs
     }
@@ -1059,7 +1064,7 @@ async function executarGiroRodaSorte(uid, forca) {
 
     audio.tocar("pronto");
     pedirLetraRodaSorte(uid, false);
-  }, duracaoMs + 450);
+  }, duracaoMs + pausaDramaticaMs);
 }
 
 async function pedirLetraRodaSorte(uid, eVogal) {

@@ -124,20 +124,33 @@ export function obterTextoMascarado(matriz) {
 }
 
 // ==========================================================================
-// MOTOR VISUAL DA RODA EM CANVAS HiDPI (Sorteio de Jogadores + Roda Prémios)
+// MOTOR VISUAL DA RODA EM CANVAS HiDPI (Abrandamento gradual + Ponteiro vivo)
 // ==========================================================================
 let animacaoRodaAtiva = { id: 0, giroId: "" };
+let ultimoAnguloPorTipo = { jogadores: 0, premios: 0 };
+let seqLocalMobile = 0;
 
-function desenharRodaCanvas(canvas, fatias, anguloRad) {
-  if (!canvas) return;
+function normalizarAngulo(rad) {
+  const volta = Math.PI * 2;
+  return ((rad % volta) + volta) % volta;
+}
+
+export function resetarMotorRoda() {
+  cancelAnimationFrame(animacaoRodaAtiva.id);
+  animacaoRodaAtiva = { id: 0, giroId: "" };
+}
+
+function desenharRodaCanvas(canvas, fatias, anguloRad, indiceDestaque = -1) {
+  if (!canvas || !fatias.length) return;
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
 
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const tamanhoCss = Math.max(260, Math.min(360, canvas.clientWidth || 320));
-  if (canvas.width !== Math.round(tamanhoCss * dpr)) {
-    canvas.width = Math.round(tamanhoCss * dpr);
-    canvas.height = Math.round(tamanhoCss * dpr);
+  const tamanhoCss = Math.max(280, Math.min(380, canvas.clientWidth || 340));
+  const pxAlvo = Math.round(tamanhoCss * dpr);
+  if (canvas.width !== pxAlvo || canvas.height !== pxAlvo) {
+    canvas.width = pxAlvo;
+    canvas.height = pxAlvo;
   }
 
   ctx.save();
@@ -168,9 +181,20 @@ function desenharRodaCanvas(canvas, fatias, anguloRad) {
     ctx.closePath();
     ctx.fillStyle = f.cor;
     ctx.fill();
-    ctx.strokeStyle = "rgba(255,255,255,0.22)";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+
+    if (i === indiceDestaque) {
+      ctx.save();
+      ctx.fillStyle = "rgba(255, 255, 255, 0.24)";
+      ctx.fill();
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = "rgba(255,255,255,0.22)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
 
     // Texto radial nítido
     ctx.save();
@@ -211,46 +235,78 @@ function desenharRodaCanvas(canvas, fatias, anguloRad) {
   ctx.restore();
 }
 
-function animarRodaParaAlvo(canvas, fatias, giro) {
+function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, resultadoEl = null } = {}) {
   if (!canvas || !fatias.length || !giro) return;
   const n = fatias.length;
   const passo = (Math.PI * 2) / n;
-  // Ponteiro fixo no topo (-PI/2): calcula o ângulo exato para o centro da fatia alvo ficar no topo
-  const centroFatia = giro.indiceAlvo * passo + passo / 2;
-  const angBase = -Math.PI / 2 - centroFatia;
-  const voltas = Math.max(3, Math.round(3 + (giro.forca || 0.7) * 3));
-  const angFinal = angBase + voltas * Math.PI * 2 + (giro.desvio || 0) * passo * 0.28;
-  const angInicial = giro.angInicial || 0;
-
-  if (prefereMovimentoReduzido()) {
-    desenharRodaCanvas(canvas, fatias, angFinal);
-    return;
-  }
+  const tipo = giro.tipo === "jogadores" ? "jogadores" : "premios";
 
   if (animacaoRodaAtiva.giroId === giro.id) return;
   cancelAnimationFrame(animacaoRodaAtiva.id);
   animacaoRodaAtiva.giroId = giro.id;
 
-  const duracaoMs = giro.duracaoMs || 3600;
+  // Continuidade real: parte exatamente do ângulo onde a roda parou anteriormente
+  const angInicial = ultimoAnguloPorTipo[tipo] || 0;
+  const centroFatia = giro.indiceAlvo * passo + passo / 2;
+  const alvoNormalizado = normalizarAngulo(-Math.PI / 2 - centroFatia + (giro.desvio || 0) * passo * 0.28);
+  const deltaPositivo = normalizarAngulo(alvoNormalizado - normalizarAngulo(angInicial));
+
+  // Mais voltas (6 a 10) para desaceleração longa e cheia de emoção
+  const forca = Math.max(0.35, Math.min(1, giro.forca || 0.7));
+  const voltas = Math.round(6 + forca * 4);
+  const angFinal = angInicial + voltas * Math.PI * 2 + deltaPositivo;
+
+  if (prefereMovimentoReduzido()) {
+    ultimoAnguloPorTipo[tipo] = normalizarAngulo(angFinal);
+    desenharRodaCanvas(canvas, fatias, angFinal, giro.indiceAlvo);
+    if (resultadoEl) {
+      resultadoEl.textContent = fatias[giro.indiceAlvo]?.rotulo || "";
+      resultadoEl.classList.add("is-visivel");
+    }
+    return;
+  }
+
+  if (resultadoEl) {
+    resultadoEl.textContent = "";
+    resultadoEl.classList.remove("is-visivel");
+  }
+
+  // Desenho imediato no frame 0 para nunca piscar em branco
+  desenharRodaCanvas(canvas, fatias, angInicial, -1);
+
+  const duracaoMs = giro.duracaoMs || 6000;
   const inicio = performance.now();
-  let ultimoPino = -1;
+  let ultimoPino = Math.floor(((angInicial + Math.PI / 2) / passo) + 10000);
 
   const step = (agora) => {
+    if (animacaoRodaAtiva.giroId !== giro.id) return;
     const t = Math.min(1, (agora - inicio) / duracaoMs);
-    // Ease-out quíntico (desaceleração natural de roda pesada)
-    const ease = 1 - Math.pow(1 - t, 4.2);
+    // Desaceleração física realista (expoente 2.6): abranda gradualmente e percorre as últimas fatias pino a pino até parar
+    const ease = 1 - Math.pow(1 - t, 2.6);
     const angAtual = angInicial + (angFinal - angInicial) * ease;
 
-    desenharRodaCanvas(canvas, fatias, angAtual);
+    const terminou = t >= 1;
+    desenharRodaCanvas(canvas, fatias, angAtual, terminou ? giro.indiceAlvo : -1);
 
     const pinoAtual = Math.floor(((angAtual + Math.PI / 2) / passo) + 10000);
     if (pinoAtual !== ultimoPino) {
       ultimoPino = pinoAtual;
       audio.tocar("pino", pinoAtual);
+      if (ponteiroEl) {
+        ponteiroEl.classList.remove("is-pino-hit");
+        void ponteiroEl.offsetWidth;
+        ponteiroEl.classList.add("is-pino-hit");
+      }
     }
 
-    if (t < 1 && animacaoRodaAtiva.giroId === giro.id) {
+    if (!terminou) {
       animacaoRodaAtiva.id = requestAnimationFrame(step);
+    } else {
+      ultimoAnguloPorTipo[tipo] = normalizarAngulo(angFinal);
+      if (resultadoEl) {
+        resultadoEl.textContent = fatias[giro.indiceAlvo]?.rotulo || "";
+        resultadoEl.classList.add("is-visivel");
+      }
     }
   };
 
@@ -330,8 +386,8 @@ export const JOGO_RODA_SORTE = {
         totalRondas,
         eFinal,
         fase: precisaSorteio ? "SORTEIO" : (eRelampago ? "RELAMPAGO_INTRO" : "PAINEL_INTRO"),
-        terminaEm: Date.now() + (precisaSorteio ? 4200 : 3200),
-        duracaoSeg: precisaSorteio ? 4 : 3,
+        terminaEm: Date.now() + (precisaSorteio ? 6400 : 3200),
+        duracaoSeg: precisaSorteio ? 6 : 3,
         perguntaId: painel.id,
         dadosPublicos: {
           tema: painel.tema,
@@ -353,7 +409,7 @@ export const JOGO_RODA_SORTE = {
                 indiceAlvo: indiceSorteado,
                 forca: 0.78,
                 desvio: (Math.random() - 0.5),
-                duracaoMs: 3600
+                duracaoMs: 5200
               }
             : null,
           avisoPainel: precisaSorteio
@@ -394,9 +450,10 @@ export const JOGO_RODA_SORTE = {
           <div class="rs-sorteio-palco stagger-item">
             <h3 class="titulo-secao">Quem começa a rodar?</h3>
             <div class="rs-roda-wrap">
-              <div class="rs-ponteiro" aria-hidden="true"></div>
+              <div class="rs-ponteiro" id="rs-ponteiro-sorteio" aria-hidden="true"></div>
               <canvas id="rs-canvas-roda" class="rs-canvas-roda"></canvas>
             </div>
+            <div class="rs-roda-resultado" id="rs-resultado-sorteio"></div>
             <p class="texto-apoio" id="rs-aviso-roda">${escaparHtml(pub.avisoPainel || "")}</p>
           </div>
         `;
@@ -406,7 +463,9 @@ export const JOGO_RODA_SORTE = {
       }
 
       const canvas = container.querySelector("#rs-canvas-roda");
-      animarRodaParaAlvo(canvas, fatiasJog, pub.giro);
+      const ponteiroEl = container.querySelector("#rs-ponteiro-sorteio");
+      const resultadoEl = container.querySelector("#rs-resultado-sorteio");
+      animarRodaParaAlvo(canvas, fatiasJog, pub.giro, { ponteiroEl, resultadoEl });
       return;
     }
 
@@ -431,9 +490,13 @@ export const JOGO_RODA_SORTE = {
           <div class="rs-jogadores-rodape" id="rs-jogadores-rodape"></div>
 
           <div class="rs-roda-overlay" id="rs-roda-overlay">
-            <div class="rs-roda-wrap">
-              <div class="rs-ponteiro" aria-hidden="true"></div>
-              <canvas id="rs-canvas-premios" class="rs-canvas-roda"></canvas>
+            <div class="rs-roda-modal">
+              <p class="rs-roda-subtitulo" id="rs-roda-subtitulo"></p>
+              <div class="rs-roda-wrap">
+                <div class="rs-ponteiro" id="rs-ponteiro-premios" aria-hidden="true"></div>
+                <canvas id="rs-canvas-premios" class="rs-canvas-roda"></canvas>
+              </div>
+              <div class="rs-roda-resultado" id="rs-roda-resultado"></div>
             </div>
           </div>
         </div>
@@ -531,13 +594,21 @@ export const JOGO_RODA_SORTE = {
         .join("");
     }
 
-    // Overlay da Roda dos Prémios
+    // Overlay da Roda dos Prémios (cobre toda a tela da ronda sem cortes)
     const overlay = palco.querySelector("#rs-roda-overlay");
     if (overlay) {
       overlay.classList.toggle("is-visivel", eGirar);
       if (eGirar && pub.giro) {
+        const sub = overlay.querySelector("#rs-roda-subtitulo");
+        if (sub) sub.textContent = pub.avisoPainel || "A rodar a roda...";
         const canvas = overlay.querySelector("#rs-canvas-premios");
-        animarRodaParaAlvo(canvas, FATIAS_PREMIOS, pub.giro);
+        const ponteiroEl = overlay.querySelector("#rs-ponteiro-premios");
+        const resultadoEl = overlay.querySelector("#rs-roda-resultado");
+        // Força layout antes de medir o canvas e arrancar a animação
+        void overlay.offsetWidth;
+        animarRodaParaAlvo(canvas, FATIAS_PREMIOS, pub.giro, { ponteiroEl, resultadoEl });
+      } else if (!eGirar && animacaoRodaAtiva.giroId && animacaoRodaAtiva.giroId.startsWith("giro_")) {
+        resetarMotorRoda();
       }
     }
   },
@@ -555,10 +626,11 @@ export const JOGO_RODA_SORTE = {
     const nomeAtual = jogadores[pub.jogadorAtualUid]?.nome || "Jogador";
 
     const enviarAcao = async (acao, dados = {}) => {
-      const prevSeq = sala.ronda?.respostas?.[meuUid]?.seq || 0;
+      const seqSala = sala.ronda?.respostas?.[meuUid]?.seq || 0;
+      seqLocalMobile = Math.max(seqLocalMobile, seqSala) + 1;
       await aoEnviarResposta({
         acao,
-        seq: prevSeq + 1,
+        seq: seqLocalMobile,
         ...dados
       });
     };

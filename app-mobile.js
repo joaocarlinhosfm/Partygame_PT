@@ -369,6 +369,7 @@ function aoAtualizarSalaMobile(sala) {
     const faseAtivaInput = eRoda ? fasesAtivasRoda.includes(fase) : (fase === "MENTIR" || fase === "VOTAR");
 
     if (!faseAtivaInput) {
+      estadoM.ultimoRenderJogoChave = "";
       mostrarTelaMobile("ESPERA");
       if (eRoda) {
         dom.esperaTitulo.textContent = fase === "SORTEIO"
@@ -422,6 +423,7 @@ function aoAtualizarSalaMobile(sala) {
   }
 
   if (meta.estado === "TABELA") {
+    estadoM.ultimoRenderJogoChave = "";
     mostrarTelaMobile("ESPERA");
     dom.esperaTitulo.textContent = eu.ultimoDelta > 0 ? `+${eu.ultimoDelta} pontos!` : "Classificação na TV";
     dom.esperaDesc.textContent = eu.resumoRonda || "Prepara-te para a próxima ronda!";

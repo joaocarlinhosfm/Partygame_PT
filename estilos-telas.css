@@ -1361,7 +1361,6 @@ body.app-mobile {
 }
 
 .rs-jogo-palco {
-  position: relative;
   width: 100%;
   max-width: 980px;
   display: flex;
@@ -1532,15 +1531,15 @@ body.app-mobile {
   color: var(--acento-2);
 }
 
-/* Roda Canvas + Ponteiro */
+/* Roda Canvas + Overlay a 100% da tela da ronda + Ponteiro vivo */
 .rs-roda-overlay {
   position: absolute;
   inset: 0;
-  z-index: 20;
+  z-index: 30;
   display: grid;
   place-items: center;
-  background: rgba(13, 19, 38, 0.82);
-  border-radius: var(--r-card);
+  padding: var(--sp-6);
+  background: rgba(13, 19, 38, 0.9);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -1550,13 +1549,29 @@ body.app-mobile {
 .rs-roda-overlay.is-visivel {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
   transition: opacity 0.22s var(--ease-local), visibility 0s 0s;
+}
+
+.rs-roda-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.rs-roda-subtitulo {
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  color: var(--texto-1);
+  text-align: center;
 }
 
 .rs-roda-wrap {
   position: relative;
-  width: clamp(260px, 34vh, 340px);
-  height: clamp(260px, 34vh, 340px);
+  width: clamp(280px, 42vh, 380px);
+  height: clamp(280px, 42vh, 380px);
   display: grid;
   place-items: center;
 }
@@ -1569,15 +1584,44 @@ body.app-mobile {
 
 .rs-ponteiro {
   position: absolute;
-  top: -8px;
+  top: -10px;
   left: 50%;
   transform: translateX(-50%);
+  transform-origin: top center;
   width: 0;
   height: 0;
-  border-left: 12px solid transparent;
-  border-right: 12px solid transparent;
-  border-top: 22px solid var(--acento-2);
+  border-left: 13px solid transparent;
+  border-right: 13px solid transparent;
+  border-top: 24px solid var(--acento-2);
   z-index: 3;
+}
+
+.rs-ponteiro.is-pino-hit {
+  animation: ponteiroPino 0.12s ease-out;
+}
+
+@keyframes ponteiroPino {
+  0% { transform: translateX(-50%) rotate(-18deg); }
+  100% { transform: translateX(-50%) rotate(0deg); }
+}
+
+.rs-roda-resultado {
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-6);
+  border-radius: var(--r-pill);
+  background: var(--acento-2);
+  color: #0f172a;
+  font-family: var(--font-display);
+  font-size: var(--fs-xl);
+  font-weight: 800;
+  opacity: 0;
+  transform: translateY(8px) scale(0.94);
+  transition: opacity 0.24s var(--ease-local), transform 0.28s var(--ease-settle);
+}
+
+.rs-roda-resultado.is-visivel {
+  opacity: 1;
+  transform: translateY(0) scale(1);
 }
 
 /* Mobile: Zona Swipe + Teclado Tátil + Buzzer Relâmpago */
