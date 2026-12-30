@@ -40,6 +40,28 @@ export function limparTimerAutoDesenho() {
   autoEnvioTimerId = 0;
 }
 
+function normalizarListaFirebase(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  if (typeof val === "object") {
+    return Object.keys(val)
+      .sort((a, b) => Number(a) - Number(b))
+      .map((k) => val[k]);
+  }
+  return [];
+}
+
+function desserializarTracos(bruto) {
+  if (!bruto) return [];
+  let lista = bruto;
+  if (typeof bruto === "string") {
+    try { lista = JSON.parse(bruto); } catch { return []; }
+  }
+  return normalizarListaFirebase(lista)
+    .map((t) => normalizarListaFirebase(t).map(Number))
+    .filter((t) => t.length >= 3 && t.every((n) => Number.isFinite(n)));
+}
+
 function desenharTracosAte(ctx, tracos, cores, limitePontos) {
   ctx.save();
   ctx.fillStyle = "#faf8f5";
@@ -48,8 +70,9 @@ function desenharTracosAte(ctx, tracos, cores, limitePontos) {
   ctx.lineJoin = "round";
   ctx.lineWidth = 6;
 
+  const listaTracos = desserializarTracos(tracos);
   let desenhados = 0;
-  for (const traco of tracos || []) {
+  for (const traco of listaTracos) {
     if (!Array.isArray(traco) || traco.length < 3) continue;
     const cor = cores[traco[0]] || cores[0] || "#1e293b";
     ctx.strokeStyle = cor;
@@ -83,7 +106,7 @@ function desenharTracosAte(ctx, tracos, cores, limitePontos) {
 
 function contarPontosTracos(tracos) {
   let total = 0;
-  for (const t of tracos || []) {
+  for (const t of desserializarTracos(tracos)) {
     if (Array.isArray(t) && t.length >= 3) total += Math.floor((t.length - 1) / 2);
   }
   return total;
@@ -217,22 +240,35 @@ export const JOGO_RABISCO_MALUCO = {
   },
 
   async iniciarExposicao(ctx) {
-    ctx.timers.limparTudo();
     const st = ctx.estadoLocal;
-    const sala = ctx.obterSala();
-    if (!st || sala?.meta?.estado !== "RONDA") return;
+    if (!st || st.exposicaoIniciada) return;
+    st.exposicaoIniciada = true;
+    ctx.timers.limparTudo();
 
-    const respostas = sala.ronda?.respostas || {};
+    let sala = ctx.obterSala();
+    if (sala?.meta?.estado !== "RONDA") return;
+
+    // Margem de 900ms para receber auto-envios dos telemóveis em caso de diferença de relógio
+    const totalEsperado = Object.keys(st.promptsPorUid || {}).length;
+    const jaRecebidos = Object.keys(sala.ronda?.respostas || {}).length;
+    if (jaRecebidos < totalEsperado) {
+      const ok = await ctx.esperar(900);
+      if (!ok) return;
+      sala = ctx.obterSala();
+    }
+
+    const respostas = sala?.ronda?.respostas || {};
     const desenhos = [];
 
     for (const [uid, exp] of Object.entries(st.promptsPorUid || {})) {
       const r = respostas[uid];
-      if (!r || r.vazio || !Array.isArray(r.tracos) || !r.tracos.length) continue;
+      const tracosLimpos = desserializarTracos(r?.tracos);
+      if (!r || r.vazio || !tracosLimpos.length) continue;
       desenhos.push({
         autorUid: uid,
         expressao: exp,
-        cores: st.coresPorUid[uid],
-        tracos: r.tracos
+        cores: st.coresPorUid[uid] || PARES_CORES[0],
+        tracos: tracosLimpos
       });
     }
 
@@ -268,19 +304,23 @@ export const JOGO_RABISCO_MALUCO = {
     ctx.audio.tocar("revelar");
     ctx.toze.falarEvento("rm_obra_arte", {}, 3600);
 
-    await ctx.atualizarRonda({
-      fase: "APRESENTAR",
-      respostas: {},
-      votos: {},
-      dadosPublicos: {
-        ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
-        obraAtual: obraPub,
-        opcoesVotacao: [],
-        revelacao: null
-      }
-    });
+    try {
+      await ctx.atualizarRonda({
+        fase: "APRESENTAR",
+        respostas: null,
+        votos: null,
+        dadosPublicos: {
+          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+          obraAtual: obraPub,
+          opcoesVotacao: [],
+          revelacao: null
+        }
+      });
+    } catch (e) {
+      console.error("Erro ao transitar para APRESENTAR:", e);
+    }
 
-    ctx.timers.agendar(() => this.avancarInventarTitulo(ctx), 2500);
+    ctx.timers.agendar(() => this.avancarInventarTitulo(ctx), 2600);
   },
 
   async avancarInventarTitulo(ctx) {
@@ -852,7 +892,7 @@ export const JOGO_RABISCO_MALUCO = {
         btnEnviar.disabled = true;
         btnEnviar.textContent = "A enviar obra...";
         try {
-          await aoEnviarResposta({ tracos, vazio: totalPontos < 2 });
+          await aoEnviarResposta({ tracos: JSON.stringify(tracos), vazio: totalPontos < 2 });
         } catch (e) {
           console.warn("Erro ao enviar desenho:", e);
           enviado = false;
@@ -863,9 +903,9 @@ export const JOGO_RABISCO_MALUCO = {
 
       btnEnviar.addEventListener("click", () => enviarAgora(false));
 
-      const msAteAuto = Math.max(500, (ronda.terminaEm || Date.now() + 60000) - Date.now() - 1200);
+      const msAteAuto = Math.max(400, (ronda.terminaEm || Date.now() + 60000) - Date.now() - 1800);
       autoEnvioTimerId = setTimeout(() => {
-        if (document.body.contains(canvas) && !enviado && totalPontos >= 2) {
+        if (document.body.contains(canvas) && !enviado && totalPontos >= 1) {
           enviarAgora(true);
         }
       }, msAteAuto);
