@@ -4,17 +4,17 @@
 // Para jogar online com a família em vários telemóveis:
 // 1) Cria o projeto no Firebase Console (guia no README.md)
 // 2) Cola as tuas credenciais no objeto FIREBASE_CONFIG abaixo.
-// Enquanto estiver vazio, o jogo corre automaticamente em MODO TESTE LOCAL
-// (podes abrir a TV num separador e vários comandos noutros separadores).
+import { AVATARES, CORES_JOGADOR } from "./motor-core.js";
 
 export const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  databaseURL: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: ""
+  apiKey: "AIzaSyBO-Ti--BzXRMQJ8GZ4FDZicyeBUnYUiZ0",
+  authDomain: "partygame-pt.firebaseapp.com",
+  databaseURL: "https://partygame-pt-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "partygame-pt",
+  storageBucket: "partygame-pt.firebasestorage.app",
+  messagingSenderId: "584524937689",
+  appId: "1:584524937689:web:800f7bb651ba820ab181c8",
+  measurementId: "G-MMKTJ5QPBJ"
 };
 
 export const MODO_LOCAL = !FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.databaseURL;
@@ -24,11 +24,20 @@ let fbApp = null;
 let fbAuth = null;
 let fbDb = null;
 let meuUid = null;
+let slotReacaoIdx = 0;
 
-// Canal de sincronização para Modo Teste Local
 const CANAL_NOME = "serao_em_familia_local_v1";
 const busLocal = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CANAL_NOME) : null;
 const ouvintesLocais = new Map();
+
+function sanitizarAvatar(av) {
+  return AVATARES.includes(av) ? av : AVATARES[0];
+}
+
+function sanitizarCor(cor) {
+  if (CORES_JOGADOR.includes(cor)) return cor;
+  return /^#[0-9a-fA-F]{6}$/.test(String(cor || "")) ? cor : CORES_JOGADOR[0];
+}
 
 function chaveSalaLocal(codigo) {
   return `serao_sala_${codigo.toUpperCase()}`;
@@ -38,7 +47,8 @@ function lerSalaLocal(codigo) {
   try {
     const bruto = localStorage.getItem(chaveSalaLocal(codigo));
     return bruto ? JSON.parse(bruto) : null;
-  } catch {
+  } catch (e) {
+    console.warn("Falha ao ler sala local:", e);
     return null;
   }
 }
@@ -56,13 +66,24 @@ function gravarSalaLocal(codigo, dados) {
   }
 }
 
+function filtrarSalaParaConsumidor(dados, comoAnfitriao) {
+  if (!dados) return null;
+  const copia = structuredClone(dados);
+  if (!comoAnfitriao) {
+    const meuPriv = copia.privado && meuUid ? copia.privado[meuUid] || null : null;
+    delete copia.privado;
+    copia.meuPrivado = meuPriv;
+  }
+  return copia;
+}
+
 function notificarOuvintesLocais(codigo, dados) {
   const cod = codigo.toUpperCase();
   const lista = ouvintesLocais.get(cod);
   if (!lista) return;
-  for (const cb of lista) {
+  for (const entry of lista) {
     try {
-      cb(dados ? structuredClone(dados) : null);
+      entry.cb(filtrarSalaParaConsumidor(dados, entry.comoAnfitriao));
     } catch (e) {
       console.error("Erro ao notificar ouvinte local:", e);
     }
@@ -80,8 +101,12 @@ if (MODO_LOCAL) {
   window.addEventListener("storage", (ev) => {
     if (!ev.key || !ev.key.startsWith("serao_sala_")) return;
     const cod = ev.key.replace("serao_sala_", "");
-    const dados = ev.newValue ? JSON.parse(ev.newValue) : null;
-    notificarOuvintesLocais(cod, dados);
+    try {
+      const dados = ev.newValue ? JSON.parse(ev.newValue) : null;
+      notificarOuvintesLocais(cod, dados);
+    } catch (e) {
+      console.warn("Erro ao interpretar evento storage:", e);
+    }
   });
 }
 
@@ -123,7 +148,7 @@ export function obterMeuUid() {
 }
 
 // ==========================================================================
-// PERSISTÊNCIA DE RECONEXÃO (localStorage em produção, sessionStorage em local)
+// PERSISTÊNCIA DE RECONEXÃO
 // ==========================================================================
 function storageSessao() {
   return MODO_LOCAL ? sessionStorage : localStorage;
@@ -132,14 +157,17 @@ function storageSessao() {
 export function guardarSessao(codigo, dados) {
   try {
     storageSessao().setItem(`serao_sessao_${codigo.toUpperCase()}`, JSON.stringify(dados));
-  } catch {}
+  } catch (e) {
+    console.warn("Sem permissão de armazenamento local:", e);
+  }
 }
 
 export function obterSessaoGuardada(codigo) {
   try {
     const raw = storageSessao().getItem(`serao_sessao_${codigo.toUpperCase()}`);
     return raw ? JSON.parse(raw) : null;
-  } catch {
+  } catch (e) {
+    console.warn("Falha ao ler sessão guardada:", e);
     return null;
   }
 }
@@ -171,7 +199,7 @@ export function limparUltimaSalaTV() {
 }
 
 // ==========================================================================
-// OPERAÇÕES DA SALA (API UNIFICADA FIREBASE / LOCAL)
+// OPERAÇÕES DA SALA (TV + TELEMÓVEIS)
 // ==========================================================================
 export async function criarSala(codigo, metaInicial) {
   const cod = codigo.toUpperCase();
@@ -184,6 +212,7 @@ export async function criarSala(codigo, metaInicial) {
     jogadores: {},
     reacoes: {},
     ronda: null,
+    privado: {},
     comandosVip: null
   };
 
@@ -203,24 +232,83 @@ export async function salaExiste(codigo) {
   return snap.exists();
 }
 
-export function escutarSala(codigo, callback) {
+export async function obterResumoEntradaSala(codigo) {
+  const cod = codigo.toUpperCase();
+  if (MODO_LOCAL) {
+    const s = lerSalaLocal(cod);
+    if (!s) return null;
+    return { meta: s.meta || {}, jogadores: s.jogadores || {} };
+  }
+  const [snapMeta, snapJog] = await Promise.all([
+    fbMod.get(fbMod.ref(fbDb, `salas/${cod}/meta`)),
+    fbMod.get(fbMod.ref(fbDb, `salas/${cod}/jogadores`))
+  ]);
+  if (!snapMeta.exists()) return null;
+  return {
+    meta: snapMeta.val() || {},
+    jogadores: snapJog.exists() ? snapJog.val() : {}
+  };
+}
+
+export function escutarSala(codigo, callback, { comoAnfitriao = false } = {}) {
   const cod = codigo.toUpperCase();
   if (MODO_LOCAL) {
     if (!ouvintesLocais.has(cod)) ouvintesLocais.set(cod, new Set());
-    ouvintesLocais.get(cod).add(callback);
-    // Disparo imediato com estado atual
-    setTimeout(() => callback(lerSalaLocal(cod)), 0);
+    const entry = { cb: callback, comoAnfitriao };
+    ouvintesLocais.get(cod).add(entry);
+    setTimeout(() => callback(filtrarSalaParaConsumidor(lerSalaLocal(cod), comoAnfitriao)), 0);
     return () => {
       const set = ouvintesLocais.get(cod);
-      if (set) set.delete(callback);
+      if (set) set.delete(entry);
     };
   }
 
-  const r = fbMod.ref(fbDb, `salas/${cod}`);
-  const unsub = fbMod.onValue(r, (snap) => {
-    callback(snap.exists() ? snap.val() : null);
-  });
-  return unsub;
+  // Anfitrião (TV) lê a raiz completa da sala
+  if (comoAnfitriao) {
+    const r = fbMod.ref(fbDb, `salas/${cod}`);
+    return fbMod.onValue(r, (snap) => {
+      callback(snap.exists() ? snap.val() : null);
+    });
+  }
+
+  // Telemóveis lêem apenas nós públicos + o seu próprio nó privado (respeitando RTDB Rules)
+  const estado = { meta: null, jogadores: {}, ronda: null, meuPrivado: null };
+  let metaCarregada = false;
+  let agendado = false;
+
+  const emitir = () => {
+    if (!metaCarregada) return;
+    if (agendado) return;
+    agendado = true;
+    queueMicrotask(() => {
+      agendado = false;
+      callback(estado.meta ? { ...estado } : null);
+    });
+  };
+
+  const unsubs = [
+    fbMod.onValue(fbMod.ref(fbDb, `salas/${cod}/meta`), (s) => {
+      metaCarregada = true;
+      estado.meta = s.exists() ? s.val() : null;
+      emitir();
+    }),
+    fbMod.onValue(fbMod.ref(fbDb, `salas/${cod}/jogadores`), (s) => {
+      estado.jogadores = s.exists() ? s.val() : {};
+      emitir();
+    }),
+    fbMod.onValue(fbMod.ref(fbDb, `salas/${cod}/ronda`), (s) => {
+      estado.ronda = s.exists() ? s.val() : null;
+      emitir();
+    }),
+    fbMod.onValue(fbMod.ref(fbDb, `salas/${cod}/privado/${meuUid}`), (s) => {
+      estado.meuPrivado = s.exists() ? s.val() : null;
+      emitir();
+    })
+  ];
+
+  return () => {
+    unsubs.forEach((u) => { try { u(); } catch {} });
+  };
 }
 
 export async function atualizarMeta(codigo, patch) {
@@ -250,16 +338,21 @@ export async function atualizarConfig(codigo, patchConfig) {
   await fbMod.update(fbMod.ref(fbDb, `salas/${cod}/meta/config`), patchConfig);
 }
 
-export async function definirRonda(codigo, objetoRonda) {
+export async function definirRonda(codigo, objetoRonda, mapaPrivado = null) {
   const cod = codigo.toUpperCase();
   if (MODO_LOCAL) {
     const sala = lerSalaLocal(cod);
     if (!sala) return;
     sala.ronda = objetoRonda;
+    sala.privado = mapaPrivado || {};
     gravarSalaLocal(cod, sala);
     return;
   }
-  await fbMod.set(fbMod.ref(fbDb, `salas/${cod}/ronda`), objetoRonda);
+  const updates = {
+    [`salas/${cod}/ronda`]: objetoRonda,
+    [`salas/${cod}/privado`]: mapaPrivado || {}
+  };
+  await fbMod.update(fbMod.ref(fbDb), updates);
 }
 
 export async function atualizarRonda(codigo, patch) {
@@ -321,20 +414,20 @@ export async function encerrarSala(codigo) {
 }
 
 // ==========================================================================
-// AÇÕES DO TELEMÓVEL (ESCRITA ISOLADA NO PRÓPRIO UID)
+// AÇÕES DO TELEMÓVEL (ESCRITA ISOLADA + VALIDAÇÃO DE AVATAR/COR)
 // ==========================================================================
 export async function entrarNaSala(codigo, dadosJogador) {
   const cod = codigo.toUpperCase();
-  const registo = {
+  const nomeLimpo = String(dadosJogador.nome || "Jogador").trim().slice(0, 14);
+  const avatarLimpo = sanitizarAvatar(dadosJogador.avatar);
+  const corLimpa = sanitizarCor(dadosJogador.cor);
+
+  const perfilCliente = {
     uid: meuUid,
-    nome: dadosJogador.nome,
-    avatar: dadosJogador.avatar,
-    cor: dadosJogador.cor,
-    pontos: dadosJogador.pontos ?? 0,
-    ultimoDelta: 0,
-    resumoRonda: "",
-    conectado: true,
-    entrouEm: dadosJogador.entrouEm ?? Date.now()
+    nome: nomeLimpo,
+    avatar: avatarLimpo,
+    cor: corLimpa,
+    conectado: true
   };
 
   if (MODO_LOCAL) {
@@ -343,23 +436,34 @@ export async function entrarNaSala(codigo, dadosJogador) {
     sala.jogadores = sala.jogadores || {};
     const existente = sala.jogadores[meuUid];
     sala.jogadores[meuUid] = existente
-      ? { ...existente, ...registo, pontos: existente.pontos ?? 0, entrouEm: existente.entrouEm ?? registo.entrouEm }
-      : registo;
+      ? { ...existente, ...perfilCliente }
+      : { ...perfilCliente, pontos: 0, ultimoDelta: 0, resumoRonda: "", entrouEm: Date.now() };
     gravarSalaLocal(cod, sala);
     return sala.jogadores[meuUid];
   }
 
   const refJog = fbMod.ref(fbDb, `salas/${cod}/jogadores/${meuUid}`);
   const snap = await fbMod.get(refJog);
-  const finalReg = snap.exists()
-    ? { ...snap.val(), nome: registo.nome, avatar: registo.avatar, cor: registo.cor, conectado: true }
-    : registo;
 
-  await fbMod.set(refJog, finalReg);
+  if (snap.exists()) {
+    // Em reconexão, o cliente só atualiza campos de perfil/presença (nunca toca em pontos)
+    await fbMod.update(refJog, perfilCliente);
+  } else {
+    await fbMod.set(refJog, {
+      ...perfilCliente,
+      pontos: 0,
+      ultimoDelta: 0,
+      resumoRonda: "",
+      entrouEm: Date.now()
+    });
+  }
+
   try {
     await fbMod.onDisconnect(fbMod.ref(fbDb, `salas/${cod}/jogadores/${meuUid}/conectado`)).set(false);
-  } catch {}
-  return finalReg;
+  } catch (e) {
+    console.warn("onDisconnect não registado:", e);
+  }
+  return snap.exists() ? { ...snap.val(), ...perfilCliente } : { ...perfilCliente, pontos: 0 };
 }
 
 export async function marcarDesconectado(codigo, removerSeLobby = false) {
@@ -411,21 +515,21 @@ export async function enviarVoto(codigo, payload) {
   await fbMod.set(fbMod.ref(fbDb, `salas/${cod}/ronda/votos/${meuUid}`), dado);
 }
 
+// Reações com buffer circular de 8 slots fixos (zero crescimento ilimitado no Firebase)
 export async function enviarReacao(codigo, emoji, autor) {
   const cod = codigo.toUpperCase();
-  const item = { id: gerarIdCurto("reac"), emoji, autor, ts: Date.now() };
+  const slot = `s_${(slotReacaoIdx++) % 8}`;
+  const item = { id: gerarIdCurto("reac"), emoji, autor: String(autor || "").slice(0, 14), ts: Date.now() };
+
   if (MODO_LOCAL) {
     const sala = lerSalaLocal(cod);
     if (!sala) return;
     sala.reacoes = sala.reacoes || {};
-    // Manter apenas as últimas 12 reações
-    const chaves = Object.keys(sala.reacoes);
-    if (chaves.length > 12) delete sala.reacoes[chaves[0]];
-    sala.reacoes[item.id] = item;
+    sala.reacoes[slot] = item;
     gravarSalaLocal(cod, sala);
     return;
   }
-  await fbMod.set(fbMod.ref(fbDb, `salas/${cod}/reacoes/${item.id}`), item);
+  await fbMod.set(fbMod.ref(fbDb, `salas/${cod}/reacoes/${slot}`), item);
 }
 
 export async function enviarComandoVip(codigo, tipo, dados = {}) {
