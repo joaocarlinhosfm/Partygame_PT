@@ -765,14 +765,11 @@ function renderizarPalco(palco, dt) {
     maoE.position.y = 0.26 + Math.sin(t * 9 + fase) * 0.16;
     maoD.position.y = 0.26 + Math.cos(t * 9 + fase) * 0.16;
   } else {
-    if (!palco.arrastando) {
-      palco.rotY += dt * 0.55;
-    }
     corpoGrupo.position.y = Math.sin(t * 2.6) * 0.045 + saltoExtra;
-    raiz.rotation.y = palco.rotY + saltoExtra * 1.4;
-    cabecaGrupo.rotation.z = Math.sin(t * 1.7) * 0.05;
-    maoE.position.y = -0.1 + Math.sin(t * 3.1) * 0.06 + saltoExtra * 0.9;
-    maoD.position.y = -0.1 + Math.cos(t * 3.1) * 0.06 + saltoExtra * 0.9;
+    raiz.rotation.y = palco.rotY;
+    cabecaGrupo.rotation.z = Math.sin(t * 1.7) * 0.04;
+    maoE.position.y = -0.1 + Math.sin(t * 3.1) * 0.055 + saltoExtra * 0.9;
+    maoD.position.y = -0.1 + Math.cos(t * 3.1) * 0.055 + saltoExtra * 0.9;
   }
 
   scenePartilhada.add(raiz);
@@ -797,7 +794,7 @@ export function montarPalcoAvatar3D(canvas, specInicial, { modo = "preview", int
     modo,
     fase,
     t: 0,
-    rotY: 0.28,
+    rotY: 0.18,
     impulsoSalto: 0,
     arrastando: false,
     ultimoX: 0,

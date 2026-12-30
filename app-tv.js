@@ -388,6 +388,13 @@ function ligarEventosUI() {
   });
   dom.btnPausaLobby.addEventListener("click", () => voltarAoLobby());
 
+  window.addEventListener("beforeunload", (e) => {
+    if (!app.codigoSala) return;
+    if (!["REGRAS", "RONDA", "TABELA"].includes(document.body.dataset.estado)) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+
   window.addEventListener("keydown", (e) => {
     gerirFocusTrap(e);
     if (e.key === "Escape") {

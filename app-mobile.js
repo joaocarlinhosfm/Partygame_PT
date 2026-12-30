@@ -374,7 +374,52 @@ function ligarEventosMobile() {
     enviarComandoVip(estadoM.codigoSala, "VOLTAR_LOBBY", { irMenu: true });
   });
 
+  let confirmarSairTimer = 0;
+  let avisoSaidaTimer = 0;
+  const resetarBtnSair = () => {
+    clearTimeout(confirmarSairTimer);
+    confirmarSairTimer = 0;
+    dom.btnSair.dataset.confirmar = "";
+    dom.btnSair.textContent = "Sair";
+    dom.btnSair.classList.remove("btn-perigo");
+    dom.btnSair.classList.add("btn-ghost");
+  };
+
+  const mostrarAvisoSaida = (texto) => {
+    if (!dom.bannerRede || !dom.bannerTexto) return;
+    clearTimeout(avisoSaidaTimer);
+    dom.bannerTexto.textContent = texto;
+    dom.bannerRede.classList.add("is-visivel");
+    avisoSaidaTimer = setTimeout(() => {
+      if (navigator.onLine) dom.bannerRede.classList.remove("is-visivel");
+    }, 2600);
+  };
+
+  window.addEventListener("beforeunload", (e) => {
+    if (!estadoM.codigoSala) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+
+  window.addEventListener("popstate", () => {
+    if (!estadoM.codigoSala) return;
+    try {
+      window.history.pushState({ seraoSalaGuard: true }, "", `?sala=${encodeURIComponent(estadoM.codigoSala)}`);
+    } catch {}
+    mostrarAvisoSaida("Para sair da sala, toca no botão Sair no lobby.");
+  });
+
   dom.btnSair.addEventListener("click", async () => {
+    if (dom.btnSair.dataset.confirmar !== "1") {
+      dom.btnSair.dataset.confirmar = "1";
+      dom.btnSair.textContent = "Tocar novamente para sair";
+      dom.btnSair.classList.remove("btn-ghost");
+      dom.btnSair.classList.add("btn-perigo");
+      clearTimeout(confirmarSairTimer);
+      confirmarSairTimer = setTimeout(resetarBtnSair, 3500);
+      return;
+    }
+    resetarBtnSair();
     if (estadoM.unsubSala) estadoM.unsubSala();
     if (estadoM.codigoSala) {
       await marcarDesconectado(estadoM.codigoSala, true);
@@ -434,7 +479,10 @@ async function executarEntrada(codigo, nome, avatar, cor, acessorio = "nenhum") 
     dom.headerNome.textContent = nome;
     dom.headerSala.textContent = `Sala ${codigo}`;
     dom.headerSala.classList.remove("is-oculto");
-    try { window.history.replaceState(null, "", `?sala=${encodeURIComponent(codigo)}`); } catch {}
+    try {
+      window.history.replaceState(null, "", `?sala=${encodeURIComponent(codigo)}`);
+      window.history.pushState({ seraoSalaGuard: true }, "", `?sala=${encodeURIComponent(codigo)}`);
+    } catch {}
     dom.headerPontos.classList.remove("is-oculto");
     aplicarRetratoAvatar3D(dom.lobbyAvatar, specAvatar);
     dom.lobbyAvatar.style.setProperty("--cor-jog", cor);
