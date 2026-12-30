@@ -1723,7 +1723,7 @@ function atualizarRondaTV(sala, listaJogadores) {
     const [contagemAtiva] = [...timers.contagens];
     const aoFim = contagemAtiva.aoTerminar;
     timers.limparTudo();
-    if (typeof aoFim === "function") timers.agendar(aoFim, 650);
+    if (typeof aoFim === "function") timers.agendar(aoFim, 2200);
   }
 }
 

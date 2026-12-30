@@ -135,7 +135,7 @@ export const JOGO_QUEM_FAMILIA = {
         }
       }
 
-      const ok = await ctx.esperar(passo === totalPassos ? 4200 : 2000);
+      const ok = await ctx.esperar(passo === totalPassos ? 8000 : 2600);
       if (!ok || ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     }
 
