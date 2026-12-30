@@ -321,6 +321,12 @@ function verificarSessaoGuardada(codigo) {
 }
 
 function ligarEventosMobile() {
+  // Feedback tátil leve universal ao tocar em qualquer botão de jogo
+  dom.palcoInput?.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("button:not(:disabled)");
+    if (btn) navigator.vibrate?.(18);
+  });
+
   dom.inpCodigo.addEventListener("input", () => {
     dom.inpCodigo.value = dom.inpCodigo.value.toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (dom.inpCodigo.value.length === 4) verificarSessaoGuardada(dom.inpCodigo.value);
@@ -817,6 +823,12 @@ function atualizarTimerMobile(terminaEm, duracaoSeg = 0, chaveFase = "") {
     }
     const seg = Math.max(0, Math.ceil(restanteMs / 1000));
     dom.timerNumero.textContent = `${seg}s`;
+    const urgente = seg > 0 && seg <= 5;
+    dom.timerNumero.classList.toggle("is-urgente", urgente);
+    if (urgente && chaveFase && estadoM.vibrou5sChave !== chaveFase) {
+      estadoM.vibrou5sChave = chaveFase;
+      navigator.vibrate?.(35);
+    }
   };
   atualizar();
   estadoM.timerInterval = setInterval(atualizar, 250);

@@ -440,7 +440,7 @@ export const JOGO_LEILAO_MALUCO = {
               ${!rev.semLances ? `<span class="badge-aviso">${rev.lucro >= 0 ? `Lucro +${rev.lucro}` : `Prejuízo ${rev.lucro}`}</span>` : ""}
             </div>
           ` : `
-            <div class="lm-lance-placar">
+            <div class="lm-lance-placar ${pub.lanceAtual > 0 ? "is-pop" : ""}">
               <span class="rotulo-campo">${pub.licitadorAtualNome ? `Maior lance: ${escaparHtml(pub.licitadorAtualNome)}` : "Lance atual"}</span>
               <div class="lm-lance-num mono-tabular">${pub.lanceAtual || 0} <small>moedas</small></div>
               <p class="lm-martelo-texto">${escaparHtml(pub.avisoCentro || "")}</p>
@@ -470,6 +470,13 @@ export const JOGO_LEILAO_MALUCO = {
     const priv = sala.meuPrivado || {};
     const temPista = Boolean(priv.temPistaSecreta && priv.textoPista);
 
+    // Aviso tátil quando alguém cobre o teu lance
+    const foiUltrapassado = Boolean(window.__lmEraMaior && !souMaior && lanceAtual > 0 && sala.ronda?.fase === "LM_LICITACAO");
+    window.__lmEraMaior = souMaior;
+    if (foiUltrapassado) {
+      navigator.vibrate?.([70, 40, 70]);
+    }
+
     const enviarLance = (valor) => {
       seqLocalLeilao += 1;
       navigator.vibrate?.(45);
@@ -489,6 +496,8 @@ export const JOGO_LEILAO_MALUCO = {
           <span>As tuas moedas</span>
           <strong class="mono-tabular">🪙 ${meuSaldo}</strong>
         </div>
+
+        ${foiUltrapassado ? `<div class="lm-alerta-ultrapassado">⚡ Ultrapassaram o teu lance!</div>` : ""}
 
         ${temPista ? `
           <div class="lm-pista-secreta">

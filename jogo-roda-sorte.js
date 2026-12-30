@@ -294,7 +294,7 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
 
   if (resultadoEl) {
     resultadoEl.textContent = "";
-    resultadoEl.classList.remove("is-visivel");
+    resultadoEl.classList.remove("is-visivel", "is-flash-dobro", "is-flash-escudo", "is-flash-bancarrota");
   }
 
   await desenharFrame(angInicial, -1, 0);
@@ -353,8 +353,12 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
         });
       }
       if (resultadoEl) {
-        resultadoEl.textContent = fatias[giro.indiceAlvo]?.rotulo || "";
+        const fatia = fatias[giro.indiceAlvo];
+        resultadoEl.textContent = fatia?.rotulo || "";
         resultadoEl.classList.add("is-visivel");
+        if (fatia?.tipo === "dobro") resultadoEl.classList.add("is-flash-dobro");
+        else if (fatia?.tipo === "escudo") resultadoEl.classList.add("is-flash-escudo");
+        else if (fatia?.tipo === "bancarrota") resultadoEl.classList.add("is-flash-bancarrota");
       }
       if (tipo === "jogadores" && typeof aoTerminarSorteio === "function") {
         const cb = aoTerminarSorteio;
@@ -1406,6 +1410,16 @@ export const JOGO_RODA_SORTE = {
         </button>
       `;
       const btn = container.querySelector("#btn-rs-buzzer");
+      clearTimeout(window.__rsUnlockTimer);
+      if (estaBloqueado && btn) {
+        const esperaMs = Math.max(0, bloqueadoAte - agoraServidor());
+        window.__rsUnlockTimer = setTimeout(() => {
+          if (!btn.isConnected) return;
+          btn.disabled = false;
+          btn.textContent = "SEI A RESPOSTA!";
+          navigator.vibrate?.([50, 40, 50]);
+        }, esperaMs);
+      }
       let clicou = false;
       btn?.addEventListener("click", async () => {
         if (clicou) return;
