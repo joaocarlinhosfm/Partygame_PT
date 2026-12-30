@@ -24,7 +24,8 @@ export class ApresentadorToZe {
     this.balaoEl = balaoEl;
     this.textoEl = textoEl;
 
-    this.modoVoz = "cartoon"; // 'cartoon' | 'pt' | 'mudo'
+    this.modoVoz = "pt"; // 'pt' | 'cartoon' | 'mudo'
+    this.vozPreferidaUri = "";
     this.somGlobalAtivo = true;
     this.rafAtivo = false;
     this.rafId = 0;
@@ -43,17 +44,57 @@ export class ApresentadorToZe {
 
     this.usando3D = false;
     this.vozesPt = [];
+    this.onVozesAtualizadas = null;
 
     if ("speechSynthesis" in window) {
       const carregarVozes = () => {
         const todas = window.speechSynthesis.getVoices() || [];
-        this.vozesPt = todas.filter((v) => v.lang && v.lang.toLowerCase().startsWith("pt"));
+        const pt = todas.filter((v) => v.lang && v.lang.toLowerCase().startsWith("pt"));
+        this.vozesPt = pt.sort((a, b) => this.pontuarVoz(b) - this.pontuarVoz(a));
+        if (typeof this.onVozesAtualizadas === "function") {
+          this.onVozesAtualizadas(this.vozesPt);
+        }
       };
       carregarVozes();
       window.speechSynthesis.onvoiceschanged = carregarVozes;
     }
 
     this.iniciarVisual();
+  }
+
+  pontuarVoz(v) {
+    if (!v) return 0;
+    const lang = String(v.lang || "").toLowerCase();
+    const nome = String(v.name || "").toLowerCase();
+    let score = 0;
+    if (lang === "pt-pt") score += 100;
+    else if (lang.startsWith("pt-pt")) score += 90;
+    else if (lang.startsWith("pt")) score += 30;
+
+    if (/natural|neural/.test(nome)) score += 60;
+    if (/enhanced|premium|studio/.test(nome)) score += 50;
+    if (/google/.test(nome)) score += 35;
+    if (/online/.test(nome)) score += 25;
+    if (/duarte|joao|joão|tiago|diogo|pedro|miguel|rui|cristiano|antonio|antónio/.test(nome)) score += 15;
+    if (/espeak|compact|festival|flite/.test(nome)) score -= 40;
+    return score;
+  }
+
+  obterVozesPt() {
+    return this.vozesPt;
+  }
+
+  obterVozAtiva() {
+    if (!this.vozesPt.length) return null;
+    if (this.vozPreferidaUri) {
+      const escolhida = this.vozesPt.find((v) => v.voiceURI === this.vozPreferidaUri || v.name === this.vozPreferidaUri);
+      if (escolhida) return escolhida;
+    }
+    return this.vozesPt[0];
+  }
+
+  definirVozPt(uri) {
+    this.vozPreferidaUri = String(uri || "");
   }
 
   definirModoVoz(modo) {
@@ -185,11 +226,26 @@ export class ApresentadorToZe {
   falarWebSpeech(texto) {
     try {
       const u = new SpeechSynthesisUtterance(texto);
-      const vozPtPt = this.vozesPt.find((v) => v.lang.toLowerCase() === "pt-pt") || this.vozesPt[0];
-      if (vozPtPt) u.voice = vozPtPt;
-      u.lang = vozPtPt ? vozPtPt.lang : "pt-PT";
-      u.rate = 1.08;
-      u.pitch = 1.12;
+      const voz = this.obterVozAtiva();
+      if (voz) u.voice = voz;
+      u.lang = voz ? voz.lang : "pt-PT";
+
+      // Prosódia mais natural de apresentador de talk show consoante a emoção
+      const prosodia = {
+        idle: { rate: 1.01, pitch: 0.98 },
+        boas_vindas: { rate: 1.03, pitch: 1.01 },
+        acenar: { rate: 1.04, pitch: 1.02 },
+        festa: { rate: 1.06, pitch: 1.04 },
+        gargalhada: { rate: 1.08, pitch: 1.06 },
+        surpreso: { rate: 1.0, pitch: 1.05 },
+        choque: { rate: 0.97, pitch: 1.04 },
+        provocar: { rate: 0.96, pitch: 0.94 },
+        olhar_desconfiado: { rate: 0.95, pitch: 0.93 },
+        impaciente: { rate: 1.06, pitch: 0.96 }
+      }[this.emocao] || { rate: 1.01, pitch: 0.98 };
+
+      u.rate = prosodia.rate;
+      u.pitch = prosodia.pitch;
       u.onstart = () => { this.aFalar = true; };
       u.onend = () => { this.aFalar = false; this.bocaAberta = 0; };
       u.onerror = () => { this.aFalar = false; this.bocaAberta = 0; };

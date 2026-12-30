@@ -104,6 +104,9 @@ const dom = {
   defRondas: document.getElementById("def-rondas"),
   defFiltro: document.getElementById("def-filtro"),
   defVoz: document.getElementById("def-voz"),
+  defVozPtGrupo: document.getElementById("def-voz-pt-grupo"),
+  defVozPt: document.getElementById("def-voz-pt"),
+  btnTestarVoz: document.getElementById("btn-def-testar-voz"),
   defModoFamilia: document.getElementById("def-modo-familia"),
   defSom: document.getElementById("def-som"),
   defTeste2: document.getElementById("def-teste-2"),
@@ -137,7 +140,8 @@ const app = {
     totalRondas: 6,
     filtro: "familia",
     modoFamilia: true,
-    vozToze: "cartoon",
+    vozToze: (() => { try { return localStorage.getItem("serao_toze_modo_voz") || "pt"; } catch { return "pt"; } })(),
+    vozPtUri: (() => { try { return localStorage.getItem("serao_toze_voz_pt") || ""; } catch { return ""; } })(),
     somAtivo: true,
     modoTeste2: false
   },
@@ -262,6 +266,26 @@ function mostrarTelaTV(nomeEstado) {
   toze.definirVisivel3D(nomeEstado !== "SPLASH");
 }
 
+function atualizarListaVozesUI(vozes = []) {
+  if (!dom.defVozPt) return;
+  const atual = app.config.vozPtUri || "";
+  const opcoes = [`<option value="">Automática (melhor PT-PT)</option>`];
+  vozes.forEach((v) => {
+    const label = `${v.name} (${v.lang})`;
+    opcoes.push(`<option value="${escaparHtml(v.voiceURI)}">${escaparHtml(label)}</option>`);
+  });
+  dom.defVozPt.innerHTML = opcoes.join("");
+  if (atual && vozes.some((v) => v.voiceURI === atual)) {
+    dom.defVozPt.value = atual;
+  } else {
+    dom.defVozPt.value = "";
+  }
+}
+
+function atualizarVisibilidadeSeletorVoz(modo) {
+  dom.defVozPtGrupo?.classList.toggle("is-oculto", modo !== "pt");
+}
+
 function aplicarConfigLocal(cfg) {
   app.config = { ...app.config, ...cfg };
   document.documentElement.dataset.tema = app.config.tema;
@@ -270,13 +294,22 @@ function aplicarConfigLocal(cfg) {
   dom.btnSom.setAttribute("aria-pressed", String(Boolean(app.config.somAtivo)));
   dom.btnSom.querySelector(".ico-som-on")?.classList.toggle("is-oculto", !app.config.somAtivo);
   dom.btnSom.querySelector(".ico-som-off")?.classList.toggle("is-oculto", Boolean(app.config.somAtivo));
+  toze.definirVozPt(app.config.vozPtUri);
   toze.definirModoVoz(app.config.vozToze);
   toze.definirFiltro(app.config.filtro);
+  toze.onVozesAtualizadas = atualizarListaVozesUI;
+  atualizarListaVozesUI(toze.obterVozesPt());
+
+  try {
+    localStorage.setItem("serao_toze_modo_voz", app.config.vozToze);
+    localStorage.setItem("serao_toze_voz_pt", app.config.vozPtUri || "");
+  } catch {}
 
   dom.defTema.value = app.config.tema;
   dom.defRondas.value = String(app.config.totalRondas);
   dom.defFiltro.value = app.config.filtro;
   dom.defVoz.value = app.config.vozToze;
+  atualizarVisibilidadeSeletorVoz(app.config.vozToze);
   dom.defModoFamilia.checked = Boolean(app.config.modoFamilia);
   dom.defSom.checked = Boolean(app.config.somAtivo);
   dom.defTeste2.checked = Boolean(app.config.modoTeste2);
@@ -318,12 +351,34 @@ function ligarEventosUI() {
     if (e.target === dom.modalDef) fecharModalAcessivel(dom.modalDef);
   });
 
+  dom.defVoz.addEventListener("change", () => {
+    atualizarVisibilidadeSeletorVoz(dom.defVoz.value);
+  });
+
+  dom.btnTestarVoz?.addEventListener("click", () => {
+    audio.desbloquear();
+    const modoAnt = toze.modoVoz;
+    const vozAnt = toze.vozPreferidaUri;
+    const somAnt = toze.somGlobalAtivo;
+    toze.somGlobalAtivo = true;
+    toze.modoVoz = dom.defVoz.value;
+    toze.vozPreferidaUri = dom.defVozPt?.value || "";
+    toze.falarTexto("Boa noite, família! Quem está pronto para começar o serão?", "boas_vindas", 4500);
+    // Restaura preferências sem cancelar o áudio de teste em curso
+    toze.modoVoz = modoAnt;
+    toze.vozPreferidaUri = vozAnt;
+    if (dom.defVoz.value !== "cartoon") {
+      toze.somGlobalAtivo = somAnt;
+    }
+  });
+
   dom.btnGuardarDef.addEventListener("click", async () => {
     aplicarConfigLocal({
       tema: dom.defTema.value,
       totalRondas: Number(dom.defRondas.value),
       filtro: dom.defFiltro.value,
       vozToze: dom.defVoz.value,
+      vozPtUri: dom.defVozPt ? dom.defVozPt.value : "",
       modoFamilia: dom.defModoFamilia.checked,
       somAtivo: dom.defSom.checked,
       modoTeste2: dom.defTeste2.checked

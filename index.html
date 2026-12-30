@@ -240,10 +240,21 @@
         <div class="campo-grupo">
           <label class="campo-rotulo" for="def-voz">Voz do apresentador</label>
           <select class="campo-input" id="def-voz">
-            <option value="cartoon" selected>Voz Cartoon</option>
-            <option value="pt">Voz Portuguesa</option>
+            <option value="pt" selected>Voz Portuguesa (Natural)</option>
+            <option value="cartoon">Voz Cartoon</option>
             <option value="mudo">Só legendas</option>
           </select>
+        </div>
+
+        <div class="campo-grupo" id="def-voz-pt-grupo">
+          <label class="campo-rotulo" for="def-voz-pt">Escolher voz instalada</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <select class="campo-input" id="def-voz-pt" style="flex:1; min-width:0;">
+              <option value="">Automática (melhor PT-PT)</option>
+            </select>
+            <button type="button" class="btn btn-secundario" id="btn-def-testar-voz" style="flex-shrink:0;">Testar</button>
+          </div>
+          <p class="texto-apoio" id="def-voz-dica" style="font-size:12px; margin-top:4px;">Dica: no Edge ou macOS/Safari tens vozes neurais PT-PT muito mais naturais.</p>
         </div>
 
         <div class="interruptores-bloco">
