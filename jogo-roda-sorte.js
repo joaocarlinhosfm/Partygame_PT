@@ -26,13 +26,19 @@ const FATIAS_PREMIOS = [
   { id: "p400", tipo: "pontos", valor: 400, rotulo: "400", cor: "#d97706", texto: "#ffffff" },
   { id: "perde", tipo: "perde", valor: 0, rotulo: "PERDE A VEZ", cor: "#475569", texto: "#ffffff" },
   { id: "p150", tipo: "pontos", valor: 150, rotulo: "150", cor: "#7c3aed", texto: "#ffffff" },
+  { id: "p600", tipo: "pontos", valor: 600, rotulo: "600", cor: "#0d9488", texto: "#ffffff" },
+  { id: "p300", tipo: "pontos", valor: 300, rotulo: "300", cor: "#2563eb", texto: "#ffffff" },
   { id: "p500", tipo: "pontos", valor: 500, rotulo: "500", cor: "#e11d48", texto: "#ffffff" },
   { id: "dobro", tipo: "dobro", valor: 0, rotulo: "2× DOBRO", cor: "#facc15", texto: "#0f172a" },
   { id: "p200", tipo: "pontos", valor: 200, rotulo: "200", cor: "#0891b2", texto: "#ffffff" },
+  { id: "p800", tipo: "pontos", valor: 800, rotulo: "800", cor: "#9333ea", texto: "#ffffff" },
+  { id: "p350", tipo: "pontos", valor: 350, rotulo: "350", cor: "#65a30d", texto: "#ffffff" },
   { id: "banca", tipo: "bancarrota", valor: 0, rotulo: "BANCARROTA", cor: "#111827", texto: "#f87171" },
-  { id: "p300", tipo: "pontos", valor: 300, rotulo: "300", cor: "#2563eb", texto: "#ffffff" },
+  { id: "p450", tipo: "pontos", valor: 450, rotulo: "450", cor: "#ea580c", texto: "#ffffff" },
+  { id: "p1000", tipo: "pontos", valor: 1000, rotulo: "1000", cor: "#be123c", texto: "#fef08a" },
   { id: "escudo", tipo: "escudo", valor: 200, rotulo: "ESCUDO", cor: "#10b981", texto: "#052e16" },
-  { id: "p750", tipo: "pontos", valor: 750, rotulo: "750", cor: "#db2777", texto: "#ffffff" }
+  { id: "p750", tipo: "pontos", valor: 750, rotulo: "750", cor: "#db2777", texto: "#ffffff" },
+  { id: "p900", tipo: "pontos", valor: 900, rotulo: "900", cor: "#4f46e5", texto: "#ffffff" }
 ];
 
 function letraBase(ch) {

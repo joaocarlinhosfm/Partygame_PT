@@ -1786,7 +1786,7 @@ body.app-mobile {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-4);
+  gap: var(--sp-3);
 }
 
 .rs-roda-subtitulo {
@@ -1799,8 +1799,8 @@ body.app-mobile {
 
 .rs-roda-wrap {
   position: relative;
-  width: clamp(300px, 50vh, 460px);
-  height: clamp(300px, 50vh, 460px);
+  width: clamp(340px, 66vh, 620px);
+  height: clamp(340px, 66vh, 620px);
   display: grid;
   place-items: center;
 }

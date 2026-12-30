@@ -104,12 +104,12 @@ function desenharTexturaFace(fatias, indiceDestaque = -1) {
     ctx.rotate(ini + passo / 2);
     ctx.textAlign = "right";
     ctx.textBaseline = "middle";
-    const fonteSize = n > 10 ? 34 : n > 8 ? 38 : 44;
+    const fonteSize = n > 14 ? 28 : n > 10 ? 34 : n > 8 ? 38 : 44;
     ctx.font = `800 ${fonteSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
     ctx.shadowColor = "rgba(0,0,0,0.38)";
     ctx.shadowBlur = 8;
     ctx.fillStyle = f.texto || "#ffffff";
-    ctx.fillText(f.rotulo, raio - 38, 0);
+    ctx.fillText(f.rotulo, raio - 42, 0);
     ctx.restore();
   }
 
@@ -210,10 +210,10 @@ function montarCenaRoda(canvas) {
     });
 
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(34, 1, 0.1, 40);
-    // Ângulo de estúdio de TV ligeiramente inclinado para baixo para evidenciar o 3D
-    camera.position.set(0, -1.65, 6.25);
-    camera.lookAt(0, 0.08, 0);
+    camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);
+    // Câmara recuada para enquadrar toda a roda, aro dourado, pinos e ponteiro 3D sem cortes
+    camera.position.set(0, -1.55, 8.15);
+    camera.lookAt(0, 0.15, 0);
 
     // Iluminação de estúdio
     scene.add(new THREE.AmbientLight(0xffffff, 0.85));
@@ -329,7 +329,7 @@ export async function prepararRoda3D(canvas, fatias, indiceDestaque = -1) {
   if (!ok || !canvas || !fatias?.length) return false;
   if (!montarCenaRoda(canvas)) return false;
 
-  const tamanhoCss = Math.max(300, Math.min(460, canvas.clientWidth || 380));
+  const tamanhoCss = Math.max(320, Math.min(680, canvas.clientWidth || 520));
   rendererRoda.setSize(tamanhoCss, tamanhoCss, false);
 
   const assinatura = fatias.map((f) => `${f.rotulo}|${f.cor}`).join(",") + `#${indiceDestaque}`;
