@@ -268,6 +268,101 @@ async function inicializarTV() {
   }
 }
 
+function obterModalAbertoTV() {
+  if (dom.modalDef.classList.contains("is-aberto")) return dom.modalDef;
+  if (dom.modalPausa.classList.contains("is-aberto")) return dom.modalPausa;
+  return null;
+}
+
+function obterAlvosDpadTV() {
+  const modal = obterModalAbertoTV();
+  if (modal) return elementosFocaveis(modal);
+
+  const candidatos = [];
+  const sidebar = document.querySelector(".app-tv .tv-estudio-sidebar");
+  const telaAtiva = document.querySelector(".app-tv .tela.is-active");
+  if (sidebar) candidatos.push(...elementosFocaveis(sidebar));
+  if (telaAtiva) candidatos.push(...elementosFocaveis(telaAtiva));
+  return [...new Set(candidatos)];
+}
+
+function focarPadraoTelaTV(nomeEstado) {
+  requestAnimationFrame(() => {
+    if (obterModalAbertoTV()) return;
+    let alvo = null;
+    if (nomeEstado === "SPLASH") alvo = dom.btnAbrirSala;
+    else if (nomeEstado === "MENU") alvo = document.querySelector(".app-tv .tela.is-active .cartao-jogo:not(:disabled)");
+    else if (nomeEstado === "LOBBY") alvo = dom.btnComecar && !dom.btnComecar.disabled ? dom.btnComecar : dom.btnTrocarJogo;
+    else if (nomeEstado === "PODIO") alvo = dom.btnPodioRepetir;
+    if (!alvo || alvo.offsetParent === null || alvo.disabled) {
+      const lista = obterAlvosDpadTV();
+      alvo = lista[0] || null;
+    }
+    if (alvo && typeof alvo.focus === "function") {
+      try { alvo.focus({ preventScroll: true }); } catch { alvo.focus(); }
+    }
+  });
+}
+
+function moverFocoEspacialDpad(tecla) {
+  const alvos = obterAlvosDpadTV();
+  if (!alvos.length) return false;
+
+  const atual = document.activeElement;
+  if (!atual || !alvos.includes(atual)) {
+    alvos[0].focus();
+    alvos[0].scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    return true;
+  }
+
+  const rAtual = atual.getBoundingClientRect();
+  const cx = rAtual.left + rAtual.width / 2;
+  const cy = rAtual.top + rAtual.height / 2;
+
+  let melhor = null;
+  let melhorScore = Infinity;
+
+  for (const el of alvos) {
+    if (el === atual) continue;
+    const r = el.getBoundingClientRect();
+    const ex = r.left + r.width / 2;
+    const ey = r.top + r.height / 2;
+    const dx = ex - cx;
+    const dy = ey - cy;
+
+    let primario = 0;
+    let ortogonal = 0;
+    if (tecla === "ArrowRight") {
+      if (dx <= 6) continue;
+      primario = dx;
+      ortogonal = Math.abs(dy);
+    } else if (tecla === "ArrowLeft") {
+      if (dx >= -6) continue;
+      primario = -dx;
+      ortogonal = Math.abs(dy);
+    } else if (tecla === "ArrowDown") {
+      if (dy <= 6) continue;
+      primario = dy;
+      ortogonal = Math.abs(dx);
+    } else if (tecla === "ArrowUp") {
+      if (dy >= -6) continue;
+      primario = -dy;
+      ortogonal = Math.abs(dx);
+    }
+
+    const score = primario + ortogonal * 2.4;
+    if (score < melhorScore) {
+      melhorScore = score;
+      melhor = el;
+    }
+  }
+
+  if (!melhor) return false;
+  melhor.focus();
+  melhor.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  return true;
+}
+
 function mostrarTelaTV(nomeEstado) {
   if (nomeEstado !== "PODIO") limparPalcosPodio3d();
   if (nomeEstado !== "LOBBY") limparPracaLobby();
@@ -283,6 +378,7 @@ function mostrarTelaTV(nomeEstado) {
 
   toze.definirPalco(nomeEstado.toLowerCase());
   toze.definirVisivel3D(nomeEstado !== "SPLASH");
+  focarPadraoTelaTV(nomeEstado);
 }
 
 function atualizarListaVozesUI(vozes = []) {
@@ -469,10 +565,23 @@ function ligarEventosUI() {
 
   window.addEventListener("keydown", (e) => {
     gerirFocusTrap(e);
-    if (e.key === "Escape") {
+    const tag = document.activeElement?.tagName;
+    const emCampoTexto = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+      if (tag === "SELECT" || (emCampoTexto && (e.key === "ArrowLeft" || e.key === "ArrowRight"))) return;
+      if (moverFocoEspacialDpad(e.key)) {
+        e.preventDefault();
+      }
+      return;
+    }
+
+    if (e.key === "Escape" || e.key === "BrowserBack" || (e.key === "Backspace" && !emCampoTexto)) {
       if (dom.modalDef.classList.contains("is-aberto")) {
+        e.preventDefault();
         fecharModalAcessivel(dom.modalDef);
       } else if (["REGRAS", "RONDA", "TABELA"].includes(document.body.dataset.estado)) {
+        e.preventDefault();
         alternarPausa();
       }
     }

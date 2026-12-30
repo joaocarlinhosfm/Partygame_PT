@@ -153,6 +153,15 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+.app-tv button:focus-visible,
+.app-tv select:focus-visible,
+.app-tv input:focus-visible,
+.app-tv a:focus-visible {
+  outline: 4px solid var(--acento-2);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.28);
+}
+
 .mono-tabular {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
