@@ -132,10 +132,12 @@ export const JOGO_TRIVIA_TUGA = {
   },
 
   async avancarResponder(ctx, eFinal) {
-    ctx.timers.limparTudo();
     const st = ctx.estadoLocal;
+    if (!st || st.responderIniciado || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    st.responderIniciado = true;
+    ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     const sala = ctx.obterSala();
-    if (!st || sala?.meta?.estado !== "RONDA") return;
 
     const triviaSessao = ctx.sessaoJogo.trivia;
     const seg = st.tempoResponder;
@@ -162,6 +164,7 @@ export const JOGO_TRIVIA_TUGA = {
       console.error("Erro ao abrir opções Trívia:", e);
     }
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelar(ctx, eFinal));
   },
 
@@ -170,6 +173,7 @@ export const JOGO_TRIVIA_TUGA = {
     if (!st || st.apostasFechadas) return;
     st.apostasFechadas = true;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
 
     const sala = ctx.obterSala();
     if (sala?.meta?.estado !== "RONDA") return;
@@ -215,14 +219,18 @@ export const JOGO_TRIVIA_TUGA = {
       console.error("Erro ao revelar pergunta final Trívia:", e);
     }
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.timers.agendar(() => this.avancarResponder(ctx, true), Math.round(st.tempoLer * 1000));
   },
 
   async revelar(ctx, eFinal) {
+    const st = ctx.estadoLocal;
+    if (!st || st.revelacaoIniciada) return;
+    st.revelacaoIniciada = true;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
 
-    const st = ctx.estadoLocal;
     const triviaSessao = ctx.sessaoJogo.trivia;
     const res = this.calcularResultados(ctx.obterSala(), st, triviaSessao);
     try {
@@ -230,6 +238,7 @@ export const JOGO_TRIVIA_TUGA = {
     } catch (e) {
       console.error("Erro ao aplicar pontos Trívia:", e);
     }
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     try {
       await ctx.atualizarRonda({
@@ -244,6 +253,7 @@ export const JOGO_TRIVIA_TUGA = {
     } catch (e) {
       console.error("Erro ao revelar Trívia:", e);
     }
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     const rev = res.revelacao;
     if (rev.todosErraram) {
@@ -263,7 +273,7 @@ export const JOGO_TRIVIA_TUGA = {
 
     const esperaMs = eFinal ? 6000 : (ctx.config.modoFamilia ? 5500 : 4500);
     const ok = await ctx.esperar(esperaMs);
-    if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    if (!ok || ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     if (eFinal) ctx.mostrarPodioFinal();
     else ctx.mostrarTabelaIntermedia();

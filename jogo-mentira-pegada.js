@@ -78,7 +78,10 @@ export const JOGO_MENTIRA_PEGADA = {
   },
 
   async avancarMentir(ctx) {
-    const seg = ctx.estadoLocal.tempoMentir;
+    const st = ctx.estadoLocal;
+    if (!st || st.mentirIniciado || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    st.mentirIniciado = true;
+    const seg = st.tempoMentir;
     ctx.marcarInicioFase();
     ctx.audio.tocar("clique");
 
@@ -92,14 +95,16 @@ export const JOGO_MENTIRA_PEGADA = {
       console.error("Erro ao abrir fase MENTIR:", e);
     }
 
+    if (ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.avancarVotar(ctx));
   },
 
   async avancarVotar(ctx) {
     const st = ctx.estadoLocal;
-    if (!st || st.votacaoIniciada) return;
+    if (!st || st.votacaoIniciada || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     st.votacaoIniciada = true;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
 
     const sala = ctx.obterSala();
     const opcoesPublicas = this.construirOpcoesVotacao(sala, st);
@@ -122,20 +127,26 @@ export const JOGO_MENTIRA_PEGADA = {
       console.error("Erro ao abrir fase VOTAR (MP):", e);
     }
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelar(ctx));
   },
 
   async revelar(ctx) {
+    const st = ctx.estadoLocal;
+    if (!st || st.revelacaoIniciada) return;
+    st.revelacaoIniciada = true;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
 
     const sala = ctx.obterSala();
-    const res = this.calcularResultados(sala, ctx.estadoLocal);
+    const res = this.calcularResultados(sala, st);
     try {
       await ctx.aplicarPontosRonda(res);
     } catch (e) {
       console.error("Erro ao aplicar pontos MP:", e);
     }
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     const revBase = res.revelacao;
     const totalPassos = Math.max(1, revBase.passos.length);
@@ -153,6 +164,7 @@ export const JOGO_MENTIRA_PEGADA = {
       } catch (e) {
         console.error("Erro ao revelar passo MP:", e);
       }
+      if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
       if (passoAtualObj?.tipo === "mentira") {
         ctx.audio.tocar("mentira");
@@ -170,7 +182,7 @@ export const JOGO_MENTIRA_PEGADA = {
       }
 
       const ok = await ctx.esperar(passo === totalPassos ? 4600 : 3200);
-      if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+      if (!ok || ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     }
 
     ctx.mostrarTabelaIntermedia();

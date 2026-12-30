@@ -181,6 +181,7 @@ export const JOGO_RESPOSTA_TUGA = {
 
   async avancarProximoDuelo(ctx) {
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     const st = ctx.estadoLocal;
     const sala = ctx.obterSala();
     if (!st || sala?.meta?.estado !== "RONDA") return;
@@ -221,6 +222,7 @@ export const JOGO_RESPOSTA_TUGA = {
           console.error("Erro ao abrir votação do duelo:", e);
         }
 
+        if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
         ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelarDuelo(ctx));
         return;
       }
@@ -231,10 +233,14 @@ export const JOGO_RESPOSTA_TUGA = {
   },
 
   async revelarDuelo(ctx) {
+    const st = ctx.estadoLocal;
+    const chaveDuelo = `${st?.indiceDuelo}`;
+    if (!st || st.revelacaoDueloChave === chaveDuelo) return;
+    st.revelacaoDueloChave = chaveDuelo;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
 
-    const st = ctx.estadoLocal;
     const dueloPub = st.dueloAtualPub;
     const res = this.calcularResultadoDuelo(ctx.obterSala(), dueloPub, st.multiplicador);
     try {
@@ -242,6 +248,7 @@ export const JOGO_RESPOSTA_TUGA = {
     } catch (e) {
       console.error("Erro ao aplicar pontos do duelo:", e);
     }
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     const rev = res.revelacaoDuelo;
     try {
@@ -256,6 +263,7 @@ export const JOGO_RESPOSTA_TUGA = {
     } catch (e) {
       console.error("Erro ao revelar duelo:", e);
     }
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     if (rev.goleadaA || rev.goleadaB) {
       ctx.audio.tocar("verdade");
@@ -272,16 +280,17 @@ export const JOGO_RESPOSTA_TUGA = {
     }
 
     const ok = await ctx.esperar(dueloPub.temA && dueloPub.temB ? 4500 : 3200);
-    if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    if (!ok || ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     st.indiceDuelo += 1;
     await this.avancarProximoDuelo(ctx);
   },
 
   async avancarVotarFinal(ctx) {
     const st = ctx.estadoLocal;
-    if (!st || st.finalVotacaoIniciada) return;
+    if (!st || st.finalVotacaoIniciada || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     st.finalVotacaoIniciada = true;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
 
     const sala = ctx.obterSala();
     const opcoes = this.construirOpcoesFinal(sala, st);
@@ -291,15 +300,7 @@ export const JOGO_RESPOSTA_TUGA = {
       return;
     }
     if (opcoes.length === 1) {
-      const unico = opcoes[0];
-      const pontosGanhos = { [unico.autorUid]: 750 };
-      const resumos = { [unico.autorUid]: "Única resposta enviada na Final à Tuga! +750 pts" };
-      try {
-        await ctx.aplicarPontosRonda({ pontosGanhos, resumos, estatisticasDelta: {} });
-      } catch (e) {
-        console.error("Erro ao atribuir pontos únicos final RT:", e);
-      }
-      await this.revelarFinal(ctx);
+      await this.revelarFinal(ctx, opcoes[0].autorUid);
       return;
     }
 
@@ -324,20 +325,31 @@ export const JOGO_RESPOSTA_TUGA = {
       console.error("Erro ao abrir votação final RT:", e);
     }
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelarFinal(ctx));
   },
 
-  async revelarFinal(ctx) {
+  async revelarFinal(ctx, unicoAutorUid = null) {
+    const st = ctx.estadoLocal;
+    if (!st || st.revelacaoFinalIniciada) return;
+    st.revelacaoFinalIniciada = true;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
 
-    const st = ctx.estadoLocal;
     const res = this.calcularResultadoFinal(ctx.obterSala(), st);
+    if (unicoAutorUid && res.pontosGanhos[unicoAutorUid] !== undefined) {
+      res.pontosGanhos[unicoAutorUid] = 750;
+      res.resumos[unicoAutorUid] = "Única resposta enviada na Final à Tuga! +750 pts";
+      const unicoItem = res.revelacaoFinal.itens.find((i) => i.autorUid === unicoAutorUid);
+      if (unicoItem) unicoItem.pts = 750;
+    }
     try {
       await ctx.aplicarPontosRonda(res);
     } catch (e) {
       console.error("Erro ao aplicar pontos finais RT:", e);
     }
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     const itens = res.revelacaoFinal.itens || [];
     const totalPassos = Math.max(1, itens.length);
@@ -354,10 +366,11 @@ export const JOGO_RESPOSTA_TUGA = {
       } catch (e) {
         console.error("Erro ao revelar passo final RT:", e);
       }
+      if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
       ctx.audio.tocar(passo === totalPassos ? "verdade" : "revelar");
       if (passo === totalPassos) ctx.fx.lancarConfetis(70);
       const ok = await ctx.esperar(passo === totalPassos ? 4500 : 2500);
-      if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+      if (!ok || ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     }
 
     ctx.mostrarPodioFinal();

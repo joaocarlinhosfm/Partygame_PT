@@ -437,10 +437,11 @@ export const JOGO_RODA_SORTE = {
     ctx.ocultarTimer();
 
     if (ctx.rondaFirebase.fase === "SORTEIO") {
+      const gen = ctx.timers.geracao;
       const pausaSorteioMs = Math.round(900 + Math.random() * 500);
       ctx.timers.agendar(async () => {
         const sala = ctx.obterSala();
-        if (sala?.meta?.estado !== "RONDA") return;
+        if (ctx.timers.geracao !== gen || sala?.meta?.estado !== "RONDA") return;
         const inicioUid = ctx.rondaFirebase.dadosPublicos.jogadorAtualUid;
         const nomeIni = sala?.jogadores?.[inicioUid]?.nome || "Jogador";
         ctx.audio.tocar("verdade");
@@ -448,6 +449,7 @@ export const JOGO_RODA_SORTE = {
         await this.sincronizarPublico(ctx, "SORTEIO", {
           avisoPainel: `${nomeIni} começa a rodar!`
         });
+        if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
         ctx.timers.agendar(() => this.iniciarTurno(ctx), 1800);
       }, 5200 + pausaSorteioMs);
     } else if (ctx.rondaFirebase.fase === "RELAMPAGO_INTRO") {
@@ -456,6 +458,30 @@ export const JOGO_RODA_SORTE = {
     } else {
       ctx.timers.agendar(() => this.iniciarTurno(ctx), 2600);
     }
+  },
+
+  async aoSaltarFase(ctx, sala) {
+    const fase = sala?.ronda?.fase;
+    if (!fase) return false;
+    ctx.timers.limparTudo();
+    if (fase === "RELAMPAGO_ABRIR" || fase === "RELAMPAGO_RESPONDER") {
+      await this.finalizarRelampagoSemVencedor(ctx);
+      return true;
+    }
+    if (fase === "SORTEIO" || fase === "PAINEL_INTRO" || fase === "GIRAR") {
+      await this.iniciarTurno(ctx);
+      return true;
+    }
+    if (fase === "RELAMPAGO_INTRO") {
+      await this.iniciarPainelRelampago(ctx);
+      return true;
+    }
+    if (fase === "PAINEL_RESOLVIDO") {
+      ctx.mostrarTabelaIntermedia();
+      return true;
+    }
+    await this.passarTurno(ctx, "Fase saltada — passa a vez.");
+    return true;
   },
 
   aoAtualizarTV(ctx, sala) {
@@ -501,11 +527,21 @@ export const JOGO_RODA_SORTE = {
 
   async iniciarTurno(ctx, avisoCustom = "") {
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     const st = ctx.estadoLocal;
     const sala = ctx.obterSala();
     if (!st || sala?.meta?.estado !== "RONDA") return;
 
     const jogadores = sala.jogadores || {};
+    st.ordem = (st.ordem || []).filter((uid) => Boolean(jogadores[uid]));
+    if (!st.ordem.length) {
+      ctx.mostrarTabelaIntermedia();
+      return;
+    }
+    if (!Number.isInteger(st.indiceTurno) || st.indiceTurno < 0 || st.indiceTurno >= st.ordem.length) {
+      st.indiceTurno = 0;
+    }
+
     let encontrouOnline = false;
     for (let tries = 0; tries < st.ordem.length; tries++) {
       const uid = st.ordem[st.indiceTurno];
@@ -516,9 +552,21 @@ export const JOGO_RODA_SORTE = {
       st.indiceTurno = (st.indiceTurno + 1) % st.ordem.length;
     }
 
+    if (!encontrouOnline) {
+      await this.sincronizarPublico(ctx, "DECISAO", {
+        valorAtual: null,
+        giro: null,
+        avisoPainel: "Todos os jogadores estão offline — a avançar ronda..."
+      });
+      const ok = await ctx.esperar(2500);
+      if (ok && ctx.timers.geracao === gen && ctx.obterSala()?.meta?.estado === "RONDA") {
+        ctx.mostrarTabelaIntermedia();
+      }
+      return;
+    }
+
     const uidAtivo = st.ordem[st.indiceTurno];
     const nomeAtivo = jogadores[uidAtivo]?.nome || "Jogador";
-    const avisoOffline = !encontrouOnline ? `A aguardar ligação de ${nomeAtivo}...` : "";
     const rest = contarRestantes(st.matriz);
 
     if (rest.consoantes === 0 && !st.avisouSoVogais) {
@@ -531,9 +579,10 @@ export const JOGO_RODA_SORTE = {
     await this.sincronizarPublico(ctx, "DECISAO", {
       valorAtual: null,
       giro: null,
-      avisoPainel: avisoOffline || avisoCustom || `Vez de ${nomeAtivo} — roda, compra vogal ou resolve!`
+      avisoPainel: avisoCustom || `Vez de ${nomeAtivo} — roda, compra vogal ou resolve!`
     }, seg);
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => {
       this.passarTurno(ctx, `Tempo esgotado para ${nomeAtivo}! Passa a vez.`);
     });
@@ -543,6 +592,12 @@ export const JOGO_RODA_SORTE = {
     ctx.timers.limparTudo();
     const st = ctx.estadoLocal;
     if (!st) return;
+    const jogadores = ctx.obterSala()?.jogadores || {};
+    st.ordem = (st.ordem || []).filter((uid) => Boolean(jogadores[uid]));
+    if (!st.ordem.length) {
+      ctx.mostrarTabelaIntermedia();
+      return;
+    }
     st.indiceTurno = (st.indiceTurno + 1) % st.ordem.length;
     await this.iniciarTurno(ctx, mensagem);
   },
@@ -631,6 +686,7 @@ export const JOGO_RODA_SORTE = {
 
   async executarGiro(ctx, uid, forca) {
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     const st = ctx.estadoLocal;
     const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
 
@@ -655,8 +711,9 @@ export const JOGO_RODA_SORTE = {
       }
     });
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.timers.agendar(async () => {
-      if (ctx.obterSala()?.meta?.estado !== "RONDA") return;
+      if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
       if (fatia.tipo === "bancarrota") {
         if ((st.escudos[uid] || 0) > 0) {
@@ -927,19 +984,28 @@ export const JOGO_RODA_SORTE = {
   },
 
   async finalizarRelampagoSemVencedor(ctx) {
+    const st = ctx.estadoLocal;
+    if (!st || st.painelFinalizado) return;
+    st.painelFinalizado = true;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
     ctx.audio.tocar("erro");
     await this.sincronizarPublico(ctx, "PAINEL_RESOLVIDO", {
       avisoPainel: "Ninguém resolveu o Painel Relâmpago a tempo!"
     });
     const ok = await ctx.esperar(3200);
-    if (ok) ctx.mostrarTabelaIntermedia();
+    if (ok && ctx.timers.geracao === gen && ctx.obterSala()?.meta?.estado === "RONDA") {
+      ctx.mostrarTabelaIntermedia();
+    }
   },
 
   async resolverPainel(ctx, vencedorUid, eRelampago) {
-    ctx.timers.limparTudo();
     const st = ctx.estadoLocal;
+    if (!st || st.painelFinalizado) return;
+    st.painelFinalizado = true;
+    ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     const jogadores = ctx.obterSala()?.jogadores || {};
     const nomeVenc = jogadores[vencedorUid]?.nome || "Jogador";
 
@@ -971,7 +1037,12 @@ export const JOGO_RODA_SORTE = {
       }
     }
 
-    await ctx.aplicarPontosRonda({ pontosGanhos, resumos, estatisticasDelta: {} });
+    try {
+      await ctx.aplicarPontosRonda({ pontosGanhos, resumos, estatisticasDelta: {} });
+    } catch (e) {
+      console.error("Erro ao aplicar pontos Roda da Família:", e);
+    }
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.ocultarTimer();
 
     ctx.audio.tocar("verdade");
@@ -984,7 +1055,7 @@ export const JOGO_RODA_SORTE = {
     });
 
     const ok = await ctx.esperar(4200);
-    if (ok && ctx.obterSala()?.meta?.estado === "RONDA") {
+    if (ok && ctx.timers.geracao === gen && ctx.obterSala()?.meta?.estado === "RONDA") {
       ctx.mostrarTabelaIntermedia();
     }
   },

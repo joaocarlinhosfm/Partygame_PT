@@ -375,8 +375,14 @@ function ligarEventosUI() {
       else comecarRonda(rondaNum + 1);
       return;
     }
+    const modulo = MODULOS_JOGO[app.sala?.meta?.jogoAtivo];
+    if (modulo && typeof modulo.aoSaltarFase === "function" && app.ctxRondaAtiva) {
+      const tratado = await modulo.aoSaltarFase(app.ctxRondaAtiva, app.sala);
+      if (tratado) return;
+    }
     const avancou = timers.forcarFimAtual();
     if (!avancou) {
+      timers.limparTudo();
       mostrarTabelaIntermedia();
     }
   });
@@ -787,7 +793,14 @@ function criarContextoRonda(prep) {
     palcoJogo: dom.palcoJogo,
     obterSala: () => app.sala,
     agoraServidor,
-    atualizarRonda: (patch) => atualizarRonda(app.codigoSala, patch),
+    atualizarRonda: async (patch) => {
+      try {
+        await atualizarRonda(app.codigoSala, patch);
+      } catch (err) {
+        await new Promise((r) => setTimeout(r, 350));
+        await atualizarRonda(app.codigoSala, patch);
+      }
+    },
     aplicarPontosRonda,
     mostrarTabelaIntermedia,
     mostrarPodioFinal,

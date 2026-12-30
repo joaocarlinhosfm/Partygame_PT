@@ -62,7 +62,10 @@ export const JOGO_QUEM_FAMILIA = {
   },
 
   async avancarVotar(ctx) {
-    const seg = ctx.estadoLocal.tempoVotar;
+    const st = ctx.estadoLocal;
+    if (!st || st.votacaoIniciada || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    st.votacaoIniciada = true;
+    const seg = st.tempoVotar;
     ctx.marcarInicioFase();
     ctx.audio.tocar("clique");
 
@@ -77,11 +80,16 @@ export const JOGO_QUEM_FAMILIA = {
       console.error("Erro ao abrir fase VOTAR (QF):", e);
     }
 
+    if (ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelar(ctx));
   },
 
   async revelar(ctx) {
+    const st = ctx.estadoLocal;
+    if (!st || st.revelacaoIniciada) return;
+    st.revelacaoIniciada = true;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
 
     const sala = ctx.obterSala();
@@ -91,6 +99,7 @@ export const JOGO_QUEM_FAMILIA = {
     } catch (e) {
       console.error("Erro ao aplicar pontos QF:", e);
     }
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     const revBase = res.revelacao;
     const totalPassos = Math.max(1, revBase.itens.length);
@@ -107,6 +116,7 @@ export const JOGO_QUEM_FAMILIA = {
       } catch (e) {
         console.error("Erro ao revelar passo QF:", e);
       }
+      if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
       ctx.audio.tocar(passo === totalPassos ? "verdade" : "revelar");
 
       if (passo === totalPassos) {
@@ -124,7 +134,7 @@ export const JOGO_QUEM_FAMILIA = {
       }
 
       const ok = await ctx.esperar(passo === totalPassos ? 4200 : 2000);
-      if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+      if (!ok || ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     }
 
     ctx.mostrarTabelaIntermedia();

@@ -277,6 +277,7 @@ export const JOGO_RABISCO_MALUCO = {
 
   async apresentarProximaObra(ctx) {
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     resetarReplayDesenho();
     const st = ctx.estadoLocal;
     if (!st || ctx.obterSala()?.meta?.estado !== "RONDA") return;
@@ -311,13 +312,15 @@ export const JOGO_RABISCO_MALUCO = {
       console.error("Erro ao transitar para APRESENTAR:", e);
     }
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.timers.agendar(() => this.avancarInventarTitulo(ctx), 2600);
   },
 
   async avancarInventarTitulo(ctx) {
-    ctx.timers.limparTudo();
     const st = ctx.estadoLocal;
     if (!st || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     const seg = st.tempoInventar;
     ctx.marcarInicioFase();
     ctx.mostrarTimer();
@@ -333,15 +336,17 @@ export const JOGO_RABISCO_MALUCO = {
       console.error("Erro ao abrir INVENTAR_TITULO:", e);
     }
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.avancarVotarTitulo(ctx));
   },
 
   async avancarVotarTitulo(ctx) {
     const st = ctx.estadoLocal;
     const chaveVotoObra = `${st?.indiceObra}`;
-    if (!st || st.votacaoObraChave === chaveVotoObra) return;
+    if (!st || st.votacaoObraChave === chaveVotoObra || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     st.votacaoObraChave = chaveVotoObra;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
 
     const sala = ctx.obterSala();
     const opcoes = this.construirOpcoesVotacao(sala, st);
@@ -364,20 +369,26 @@ export const JOGO_RABISCO_MALUCO = {
       console.error("Erro ao abrir VOTAR_TITULO:", e);
     }
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelarObra(ctx));
   },
 
   async revelarObra(ctx) {
+    const st = ctx.estadoLocal;
+    const chaveRevObra = `${st?.indiceObra}`;
+    if (!st || st.revelacaoObraChave === chaveRevObra) return;
+    st.revelacaoObraChave = chaveRevObra;
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
 
-    const st = ctx.estadoLocal;
     const res = this.calcularResultadosObra(ctx.obterSala(), st);
     try {
       await ctx.aplicarPontosRonda(res);
     } catch (e) {
       console.error("Erro ao aplicar pontos Rabisco Maluco:", e);
     }
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     const revBase = res.revelacao;
     const totalPassos = Math.max(1, revBase.passos.length);
@@ -395,6 +406,7 @@ export const JOGO_RABISCO_MALUCO = {
       } catch (e) {
         console.error("Erro ao revelar passo Rabisco Maluco:", e);
       }
+      if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
       if (passoObj?.tipo === "original") {
         ctx.audio.tocar("verdade");
@@ -409,7 +421,7 @@ export const JOGO_RABISCO_MALUCO = {
       }
 
       const ok = await ctx.esperar(passo === totalPassos ? 4200 : 2800);
-      if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+      if (!ok || ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     }
 
     st.indiceObra += 1;

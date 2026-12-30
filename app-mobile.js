@@ -566,10 +566,16 @@ function aoAtualizarSalaMobile(sala) {
     // Guarda S2: aguarda sincronização do nó privado da ronda atual antes de abrir input privado
     const precisaPrivado = (eRabisco && fase === "DESENHAR") || (eTuga && fase === "ESCREVER");
     if (precisaPrivado && sala.meuPrivado?.rondaNum !== sala.ronda.numero) {
+      const inicioRondaMs = sala.ronda.terminaEm && sala.ronda.duracaoSeg
+        ? sala.ronda.terminaEm - sala.ronda.duracaoSeg * 1000
+        : 0;
+      const entrouDepois = Boolean(inicioRondaMs && (eu.entrouEm || 0) > inicioRondaMs + 2500);
       estadoM.ultimoRenderJogoChave = "";
       mostrarTelaMobile("ESPERA");
-      dom.esperaTitulo.textContent = "A preparar a ronda...";
-      dom.esperaDesc.textContent = "A receber os teus dados secretos da TV.";
+      dom.esperaTitulo.textContent = entrouDepois ? "Ronda em curso" : "A preparar a ronda...";
+      dom.esperaDesc.textContent = entrouDepois
+        ? "Entraste a meio desta ronda — jogas automaticamente na próxima!"
+        : "A receber os teus dados secretos da TV.";
       dom.vipAtalhos.classList.toggle("is-oculto", !souVip);
       dom.btnVipSaltar.classList.add("is-oculto");
       dom.btnVipPausa.textContent = "Pausar jogo";
