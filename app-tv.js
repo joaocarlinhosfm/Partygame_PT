@@ -62,7 +62,8 @@ const dom = {
   btnPausa: document.getElementById("btn-tv-pausa"),
   btnFull: document.getElementById("btn-tv-fullscreen"),
 
-  btnSplashAbrir: document.getElementById("btn-splash-abrir"),
+  splashModos: document.getElementById("tv-splash-modos"),
+  splashJogos: document.getElementById("tv-splash-jogos"),
   btnSplashRetomar: document.getElementById("btn-splash-retomar"),
   btnSplashTema: document.getElementById("btn-splash-tema"),
   splashInfo: document.getElementById("splash-info-conexao"),
@@ -129,6 +130,37 @@ const toze = new ApresentadorToZe({
   textoEl: document.getElementById("toze-texto")
 });
 
+const MODOS_JOGO = [
+  {
+    id: "classico",
+    nome: "Serão Clássico",
+    icone: "🏠",
+    descricao: "Ritmo equilibrado para toda a família.",
+    config: { modoFamilia: true, totalRondas: 6 }
+  },
+  {
+    id: "turbo",
+    nome: "Modo Turbo",
+    icone: "⚡",
+    descricao: "Rondas rápidas — menos espera, mais ação.",
+    config: { modoFamilia: false, totalRondas: 4 }
+  },
+  {
+    id: "zen",
+    nome: "Café / Zen",
+    icone: "☕",
+    descricao: "Tempo extra para conversar e ler com calma.",
+    config: { modoFamilia: true, totalRondas: 5 }
+  },
+  {
+    id: "aleatorio",
+    nome: "Surpresa!",
+    icone: "🎲",
+    descricao: "Abre logo a sala num jogo sorteado ao acaso.",
+    acaoDireta: true
+  }
+];
+
 const app = {
   codigoSala: "",
   unsubSala: null,
@@ -138,6 +170,7 @@ const app = {
   iniciandoRonda: false,
   config: {
     tema: "festa_neon",
+    modoJogo: "classico",
     totalRondas: 6,
     filtro: "familia",
     modoFamilia: true,
@@ -249,6 +282,7 @@ async function inicializarTV() {
   }
 
   renderizarMenuJogos();
+  renderizarHubInicial();
   ligarEventosUI();
   aplicarConfigLocal({});
 
@@ -290,7 +324,7 @@ function focarPadraoTelaTV(nomeEstado) {
   requestAnimationFrame(() => {
     if (obterModalAbertoTV()) return;
     let alvo = null;
-    if (nomeEstado === "SPLASH") alvo = dom.btnAbrirSala;
+    if (nomeEstado === "SPLASH") alvo = document.querySelector(".app-tv .splash-modos-grelha .cartao-modo.is-ativo") || document.querySelector(".app-tv .splash-jogos-grelha .cartao-jogo:not(:disabled)");
     else if (nomeEstado === "MENU") alvo = document.querySelector(".app-tv .tela.is-active .cartao-jogo:not(:disabled)");
     else if (nomeEstado === "LOBBY") alvo = dom.btnComecar && !dom.btnComecar.disabled ? dom.btnComecar : dom.btnTrocarJogo;
     else if (nomeEstado === "PODIO") alvo = dom.btnPodioRepetir;
@@ -447,8 +481,71 @@ function renderizarMenuJogos() {
   });
 }
 
+function aplicarModoJogo(modoId) {
+  const modo = MODOS_JOGO.find((m) => m.id === modoId);
+  if (!modo) return;
+  audio.tocar("clique");
+
+  if (modo.acaoDireta) {
+    const ativos = CATALOGO_JOGOS.filter((j) => j.ativo);
+    const sorteado = ativos[Math.floor(Math.random() * ativos.length)];
+    if (sorteado) abrirNovaSala(sorteado.id);
+    return;
+  }
+
+  aplicarConfigLocal({
+    modoJogo: modo.id,
+    ...modo.config
+  });
+  dom.splashModos?.querySelectorAll(".cartao-modo").forEach((btn) => {
+    const ativo = btn.dataset.modo === modo.id;
+    btn.classList.toggle("is-ativo", ativo);
+    btn.setAttribute("aria-pressed", ativo ? "true" : "false");
+    const badge = btn.querySelector(".modo-badge");
+    if (badge) badge.classList.toggle("is-oculto", !ativo);
+  });
+}
+
+function renderizarHubInicial() {
+  if (dom.splashModos) {
+    dom.splashModos.innerHTML = MODOS_JOGO.map((modo) => {
+      const ativo = !modo.acaoDireta && app.config.modoJogo === modo.id;
+      return `
+        <button type="button" class="cartao-modo ${ativo ? "is-ativo" : ""}" data-modo="${escaparHtml(modo.id)}" aria-pressed="${ativo ? "true" : "false"}">
+          <div class="modo-topo">
+            <span class="modo-icone">${escaparHtml(modo.icone)}</span>
+            ${modo.acaoDireta ? "" : `<span class="modo-badge ${ativo ? "" : "is-oculto"}">Ativo</span>`}
+          </div>
+          <span class="modo-nome">${escaparHtml(modo.nome)}</span>
+          <span class="modo-desc">${escaparHtml(modo.descricao)}</span>
+        </button>
+      `;
+    }).join("");
+
+    dom.splashModos.querySelectorAll(".cartao-modo").forEach((btn) => {
+      btn.addEventListener("click", () => aplicarModoJogo(btn.dataset.modo));
+    });
+  }
+
+  if (dom.splashJogos) {
+    dom.splashJogos.innerHTML = CATALOGO_JOGOS.map((jogo, i) => `
+      <button type="button" class="cartao-jogo stagger-item ${jogo.ativo ? "" : "is-breve"}" style="--i:${i}" data-jogo="${escaparHtml(jogo.id)}" ${jogo.ativo ? "" : "disabled"}>
+        <div class="jogo-topo">
+          <span class="jogo-icone">${escaparHtml(jogo.icone)}</span>
+          <span class="badge-aviso">${jogo.minJogadores}–${jogo.maxJogadores} jog.</span>
+        </div>
+        <h3 class="titulo-cartao">${escaparHtml(jogo.nome)}</h3>
+        <p class="jogo-desc">${escaparHtml(jogo.descricao)}</p>
+      </button>
+    `).join("");
+
+    dom.splashJogos.querySelectorAll(".cartao-jogo:not(.is-breve)").forEach((btn) => {
+      btn.addEventListener("click", () => abrirNovaSala(btn.dataset.jogo));
+    });
+  }
+}
+
 function ligarEventosUI() {
-  dom.btnSplashAbrir.addEventListener("click", () => abrirNovaSala());
   dom.btnSplashRetomar.addEventListener("click", () => retomarSalaExistente(obterUltimaSalaTV()));
   dom.btnSplashTema.addEventListener("click", () => {
     const novo = app.config.tema === "festa_neon" ? "tabuleiro_quente" : "festa_neon";
@@ -622,10 +719,15 @@ async function gerarCodigoUnico() {
   return gerarCodigoSala();
 }
 
-async function abrirNovaSala() {
+async function abrirNovaSala(jogoId = null) {
+  if (app.abrindoSala) return;
+  app.abrindoSala = true;
   audio.desbloquear();
   audio.tocar("clique");
-  dom.btnSplashAbrir.disabled = true;
+
+  const botoesHub = document.querySelectorAll(".app-tv .splash-hub button");
+  botoesHub.forEach((b) => { b.disabled = true; });
+  dom.splashInfo.classList.add("is-oculto");
 
   try {
     await iniciarConexao();
@@ -636,13 +738,19 @@ async function abrirNovaSala() {
     app.reacoesVistas = [];
     app.ultimoComandoVipId = null;
 
+    const jogoEscolhido = jogoId && CATALOGO_JOGOS.some((j) => j.id === jogoId && j.ativo)
+      ? jogoId
+      : null;
+    const estadoInicial = jogoEscolhido ? "LOBBY" : "MENU";
+
     await criarSala(codigo, {
-      estado: "MENU",
-      jogoAtivo: "quem_familia",
+      estado: estadoInicial,
+      jogoAtivo: jogoEscolhido || "quem_familia",
       vipUid: "",
       pausado: false,
       config: {
         tema: app.config.tema,
+        modoJogo: app.config.modoJogo,
         totalRondas: app.config.totalRondas,
         filtro: app.config.filtro,
         modoFamilia: app.config.modoFamilia,
@@ -653,14 +761,22 @@ async function abrirNovaSala() {
     guardarUltimaSalaTV(codigo);
     prepararQrELinks(codigo);
     ligarEscutaSala(codigo);
-    mostrarTelaTV("MENU");
-    toze.falarEvento("menu");
+    mostrarTelaTV(estadoInicial);
+    if (estadoInicial === "LOBBY") {
+      iniciarTimerLobbyParado();
+      toze.falarEvento("lobby_aberto");
+    } else {
+      toze.falarEvento("menu");
+    }
   } catch (err) {
     console.error("Falha ao abrir sala:", err);
     dom.splashInfo.textContent = "Não foi possível ligar ao serviço. Verifica a ligação à Internet e as credenciais Firebase.";
     dom.splashInfo.classList.remove("is-oculto");
   } finally {
-    dom.btnSplashAbrir.disabled = false;
+    app.abrindoSala = false;
+    botoesHub.forEach((b) => {
+      if (!b.classList.contains("is-breve")) b.disabled = false;
+    });
   }
 }
 
@@ -1145,7 +1261,11 @@ async function iniciarPartida() {
     mostrarTelaTV("REGRAS");
     toze.falarEvento("regras");
 
-    const duracaoRegrasMs = app.config.modoFamilia ? 22000 : 18000;
+    const duracaoRegrasMs = app.config.modoJogo === "turbo"
+      ? 10000
+      : app.config.modoJogo === "zen"
+        ? 26000
+        : (app.config.modoFamilia ? 22000 : 18000);
     timers.contar(duracaoRegrasMs, (prog) => {
       dom.regrasBarra.style.setProperty("--prog", String(prog));
     }, () => comecarRonda(1));

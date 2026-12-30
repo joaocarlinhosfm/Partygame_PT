@@ -87,16 +87,30 @@
     <!-- ZONA 2: PALCO DOS JOGOS (100% da restante largura) -->
     <main class="tv-palco-principal">
 
-      <!-- 0. ARRANQUE -->
+      <!-- 0. ARRANQUE — ESCOLHA DE MODO OU JOGO INDIVIDUAL -->
       <section class="tela tela-splash is-active" data-tela="SPLASH">
-        <div class="splash-caixa">
-          <h1 class="titulo-hero">Serão em Família</h1>
-          <p class="subtitulo-hero">Joga na televisão usando os telemóveis como comando.</p>
-          <div class="splash-acoes">
-            <button type="button" class="btn btn-primario btn-lg" id="btn-splash-abrir">Abrir sala</button>
-            <button type="button" class="btn btn-secundario btn-lg is-oculto" id="btn-splash-retomar">Retomar sala</button>
-            <button type="button" class="btn btn-ghost" id="btn-splash-tema">Alternar tema</button>
+        <div class="splash-hub">
+          <div class="splash-topo">
+            <div class="splash-titulos">
+              <h1 class="titulo-hero">Serão em Família</h1>
+              <p class="subtitulo-hero">Escolhe um modo de jogo ou arranca logo num jogo individual.</p>
+            </div>
+            <div class="splash-acoes">
+              <button type="button" class="btn btn-secundario is-oculto" id="btn-splash-retomar">Retomar sala</button>
+              <button type="button" class="btn btn-ghost" id="btn-splash-tema">Alternar tema</button>
+            </div>
           </div>
+
+          <div class="splash-secao">
+            <span class="rotulo-campo">1. Escolhe o modo</span>
+            <div class="splash-modos-grelha" id="tv-splash-modos" role="group" aria-label="Modos de jogo"></div>
+          </div>
+
+          <div class="splash-secao">
+            <span class="rotulo-campo">2. Ou escolhe um jogo individual</span>
+            <div class="splash-jogos-grelha" id="tv-splash-jogos" role="group" aria-label="Jogos individuais"></div>
+          </div>
+
           <p class="nota-discreta is-oculto" id="splash-info-conexao"></p>
         </div>
       </section>
