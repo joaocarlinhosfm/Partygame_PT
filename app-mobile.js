@@ -23,10 +23,17 @@ import {
 import {
   AVATARES,
   CORES_JOGADOR,
+  ACESSORIOS_AVATAR,
   REACOES_EMOJIS,
   CATALOGO_JOGOS,
   paraLista
 } from "./motor-core.js";
+
+import {
+  aplicarRetratoAvatar3D,
+  montarPalcoAvatar3D,
+  obterNomeAnimalAvatar
+} from "./motor-avatares-3d.js";
 
 import { JOGO_QUEM_FAMILIA } from "./jogo-quem-familia.js";
 import { JOGO_MENTIRA_PEGADA } from "./jogo-mentira-pegada.js";
@@ -66,7 +73,12 @@ const dom = {
   formEntrar: document.getElementById("form-entrar"),
   inpCodigo: document.getElementById("inp-codigo"),
   inpNome: document.getElementById("inp-nome"),
+  avatar3dPreview: document.getElementById("m-avatar-3d-preview"),
+  avatar3dNome: document.getElementById("m-avatar-3d-nome"),
+  btnAvatarAleatorio: document.getElementById("btn-m-avatar-aleatorio"),
   grelhaAvatares: document.getElementById("m-grelha-avatares"),
+  grelhaCores: document.getElementById("m-grelha-cores"),
+  grelhaAcessorios: document.getElementById("m-grelha-acessorios"),
   erroEntrar: document.getElementById("m-erro-entrar"),
   btnEntrar: document.getElementById("btn-m-entrar"),
 
@@ -102,6 +114,9 @@ const dom = {
 const estadoM = {
   codigoSala: "",
   avatar: AVATARES[0],
+  cor: CORES_JOGADOR[0],
+  acessorio: "nenhum",
+  palcoPreview3d: null,
   meuNome: "",
   unsubSala: null,
   sala: null,
@@ -159,14 +174,22 @@ function atribuirCorAutomatica(nome, avatar) {
   return CORES_JOGADOR[soma % CORES_JOGADOR.length];
 }
 
-// Acessibilidade radiogroup completa (role="radio", aria-checked, setas — M3)
-function montarSeletorAvatar() {
-  dom.grelhaAvatares.innerHTML = AVATARES.map((av, idx) => `
-    <button type="button" role="radio" aria-checked="${idx === 0 ? "true" : "false"}" tabindex="${idx === 0 ? "0" : "-1"}" class="btn-avatar-opt ${idx === 0 ? "is-selecionado" : ""}" data-avatar="${av}" aria-label="Avatar ${av}">${av}</button>
-  `).join("");
+function atualizarPreviewAvatar3D(comSalto = true) {
+  const spec = { avatar: estadoM.avatar, cor: estadoM.cor, acessorio: estadoM.acessorio };
+  if (dom.avatar3dNome) {
+    dom.avatar3dNome.textContent = obterNomeAnimalAvatar(estadoM.avatar);
+  }
+  if (estadoM.palcoPreview3d) {
+    estadoM.palcoPreview3d.atualizar(spec, comSalto);
+  } else if (dom.avatar3dPreview) {
+    estadoM.palcoPreview3d = montarPalcoAvatar3D(dom.avatar3dPreview, spec, {
+      modo: "preview",
+      interativo: true
+    });
+  }
+}
 
-  const botoes = [...dom.grelhaAvatares.querySelectorAll(".btn-avatar-opt")];
-
+function criarRadioGroupAcessivel(container, botoes, aoSelecionar) {
   const selecionar = (idx, focar = false) => {
     const alvo = botoes[(idx + botoes.length) % botoes.length];
     if (!alvo) return;
@@ -176,7 +199,7 @@ function montarSeletorAvatar() {
       b.setAttribute("aria-checked", sel ? "true" : "false");
       b.tabIndex = sel ? 0 : -1;
     });
-    estadoM.avatar = alvo.dataset.avatar;
+    aoSelecionar(alvo);
     if (focar) alvo.focus();
   };
 
@@ -192,6 +215,64 @@ function montarSeletorAvatar() {
       }
     });
   });
+
+  return selecionar;
+}
+
+// Acessibilidade radiogroup completa (role="radio", aria-checked, setas — M3) + Personalização 3D
+function montarSeletorAvatar() {
+  dom.grelhaAvatares.innerHTML = AVATARES.map((av, idx) => `
+    <button type="button" role="radio" aria-checked="${idx === 0 ? "true" : "false"}" tabindex="${idx === 0 ? "0" : "-1"}" class="btn-avatar-opt ${idx === 0 ? "is-selecionado" : ""}" data-avatar="${av}" aria-label="${obterNomeAnimalAvatar(av)}">${av}</button>
+  `).join("");
+
+  const botoesAvatar = [...dom.grelhaAvatares.querySelectorAll(".btn-avatar-opt")];
+  botoesAvatar.forEach((btn, idx) => {
+    aplicarRetratoAvatar3D(btn, {
+      avatar: btn.dataset.avatar,
+      cor: CORES_JOGADOR[idx % CORES_JOGADOR.length],
+      acessorio: "nenhum"
+    });
+  });
+
+  const selecionarAvatar = criarRadioGroupAcessivel(dom.grelhaAvatares, botoesAvatar, (alvo) => {
+    estadoM.avatar = alvo.dataset.avatar;
+    atualizarPreviewAvatar3D(true);
+  });
+
+  let selecionarCor = null;
+  if (dom.grelhaCores) {
+    dom.grelhaCores.innerHTML = CORES_JOGADOR.map((cor, idx) => `
+      <button type="button" role="radio" aria-checked="${idx === 0 ? "true" : "false"}" tabindex="${idx === 0 ? "0" : "-1"}" class="btn-cor-opt ${idx === 0 ? "is-selecionado" : ""}" data-cor="${cor}" style="--swatch-cor:${cor}" aria-label="Cor ${idx + 1}"></button>
+    `).join("");
+    const botoesCor = [...dom.grelhaCores.querySelectorAll(".btn-cor-opt")];
+    selecionarCor = criarRadioGroupAcessivel(dom.grelhaCores, botoesCor, (alvo) => {
+      estadoM.cor = alvo.dataset.cor;
+      atualizarPreviewAvatar3D(true);
+    });
+  }
+
+  let selecionarAcessorio = null;
+  if (dom.grelhaAcessorios) {
+    dom.grelhaAcessorios.innerHTML = ACESSORIOS_AVATAR.map((ac, idx) => `
+      <button type="button" role="radio" aria-checked="${idx === 0 ? "true" : "false"}" tabindex="${idx === 0 ? "0" : "-1"}" class="btn-acessorio-opt ${idx === 0 ? "is-selecionado" : ""}" data-acessorio="${ac.id}" aria-label="${ac.nome}" title="${ac.nome}">
+        <span class="acessorio-icone" aria-hidden="true">${ac.icone}</span>
+        <span class="acessorio-rotulo">${ac.id === "nenhum" ? "Livre" : ac.nome}</span>
+      </button>
+    `).join("");
+    const botoesAc = [...dom.grelhaAcessorios.querySelectorAll(".btn-acessorio-opt")];
+    selecionarAcessorio = criarRadioGroupAcessivel(dom.grelhaAcessorios, botoesAc, (alvo) => {
+      estadoM.acessorio = alvo.dataset.acessorio;
+      atualizarPreviewAvatar3D(true);
+    });
+  }
+
+  dom.btnAvatarAleatorio?.addEventListener("click", () => {
+    selecionarAvatar(Math.floor(Math.random() * AVATARES.length));
+    if (selecionarCor) selecionarCor(Math.floor(Math.random() * CORES_JOGADOR.length));
+    if (selecionarAcessorio) selecionarAcessorio(Math.floor(Math.random() * ACESSORIOS_AVATAR.length));
+  });
+
+  atualizarPreviewAvatar3D(false);
 }
 
 function montarBarrasReacoes() {
@@ -242,7 +323,13 @@ function ligarEventosMobile() {
     const cod = dom.inpCodigo.value.trim().toUpperCase();
     const sessao = obterSessaoGuardada(cod);
     if (!sessao) return;
-    await executarEntrada(cod, sessao.nome, sessao.avatar, sessao.cor || atribuirCorAutomatica(sessao.nome, sessao.avatar));
+    await executarEntrada(
+      cod,
+      sessao.nome,
+      sessao.avatar,
+      sessao.cor || atribuirCorAutomatica(sessao.nome, sessao.avatar),
+      sessao.acessorio || "nenhum"
+    );
   });
 
   dom.formEntrar.addEventListener("submit", async (e) => {
@@ -259,7 +346,7 @@ function ligarEventosMobile() {
       dom.erroEntrar.textContent = "Escreve um nome com pelo menos 2 letras.";
       return;
     }
-    await executarEntrada(cod, nome, estadoM.avatar, atribuirCorAutomatica(nome, estadoM.avatar));
+    await executarEntrada(cod, nome, estadoM.avatar, estadoM.cor || atribuirCorAutomatica(nome, estadoM.avatar), estadoM.acessorio || "nenhum");
   });
 
   dom.vipJogo.addEventListener("change", () => {
@@ -297,6 +384,7 @@ function ligarEventosMobile() {
     estadoM.sala = null;
     dom.headerSala.textContent = "";
     dom.headerSala.classList.add("is-oculto");
+    delete dom.headerAvatar.dataset.avatar3dChave;
     dom.headerAvatar.innerHTML = `<img src="logo-serao.svg" alt="" class="mobile-logo-img">`;
     dom.headerNome.textContent = "Serão em Família";
     dom.badgeVip.classList.add("is-oculto");
@@ -305,7 +393,7 @@ function ligarEventosMobile() {
   });
 }
 
-async function executarEntrada(codigo, nome, avatar, cor) {
+async function executarEntrada(codigo, nome, avatar, cor, acessorio = "nenhum") {
   if (estadoM.entrando) return;
   estadoM.entrando = true;
   dom.btnEntrar.disabled = true;
@@ -331,21 +419,25 @@ async function executarEntrada(codigo, nome, avatar, cor) {
       return;
     }
 
-    await entrarNaSala(codigo, { nome, avatar, cor });
-    guardarSessao(codigo, { nome, avatar, cor });
+    await entrarNaSala(codigo, { nome, avatar, cor, acessorio });
+    guardarSessao(codigo, { nome, avatar, cor, acessorio });
 
     estadoM.codigoSala = codigo;
     estadoM.meuNome = nome;
     estadoM.avatar = avatar;
+    estadoM.cor = cor;
+    estadoM.acessorio = acessorio;
     estadoM.ultimoRenderJogoChave = "";
 
-    dom.headerAvatar.textContent = avatar;
+    const specAvatar = { avatar, cor, acessorio };
+    aplicarRetratoAvatar3D(dom.headerAvatar, specAvatar);
     dom.headerNome.textContent = nome;
     dom.headerSala.textContent = `Sala ${codigo}`;
     dom.headerSala.classList.remove("is-oculto");
     try { window.history.replaceState(null, "", `?sala=${encodeURIComponent(codigo)}`); } catch {}
     dom.headerPontos.classList.remove("is-oculto");
-    dom.lobbyAvatar.textContent = avatar;
+    aplicarRetratoAvatar3D(dom.lobbyAvatar, specAvatar);
+    dom.lobbyAvatar.style.setProperty("--cor-jog", cor);
     dom.lobbyNome.textContent = nome;
 
     if (estadoM.unsubSala) estadoM.unsubSala();

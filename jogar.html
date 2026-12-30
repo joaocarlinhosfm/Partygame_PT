@@ -76,10 +76,31 @@
           </div>
 
           <div class="campo-grupo">
-            <span class="campo-rotulo">Avatar</span>
-            <div class="grelha-escolha-avatar" id="m-grelha-avatares" role="radiogroup" aria-label="Escolher avatar"></div>
-          </div>
+            <div class="avatar-custom-topo">
+              <span class="campo-rotulo">Personaliza o teu Avatar 3D</span>
+              <button type="button" class="btn btn-ghost btn-avatar-aleatorio" id="btn-m-avatar-aleatorio" aria-label="Avatar aleatório">🎲 Aleatório</button>
+            </div>
 
+            <div class="avatar-3d-palco-wrap">
+              <canvas id="m-avatar-3d-preview" class="avatar-3d-preview-canvas" width="220" height="220" aria-label="Pré-visualização 3D do avatar"></canvas>
+              <div class="avatar-3d-preview-meta">
+                <strong id="m-avatar-3d-nome">Raposa</strong>
+                <span class="texto-apoio">Arrasta para rodar em 3D</span>
+              </div>
+            </div>
+
+            <div class="grelha-escolha-avatar" id="m-grelha-avatares" role="radiogroup" aria-label="Escolher personagem"></div>
+
+            <div class="avatar-subgrupo">
+              <span class="campo-rotulo">Cor</span>
+              <div class="grelha-escolha-cor" id="m-grelha-cores" role="radiogroup" aria-label="Escolher cor do avatar"></div>
+            </div>
+
+            <div class="avatar-subgrupo">
+              <span class="campo-rotulo">Acessório</span>
+              <div class="grelha-escolha-acessorio" id="m-grelha-acessorios" role="radiogroup" aria-label="Escolher acessório do avatar"></div>
+            </div>
+          </div>
 
           <p class="msg-erro-inline" id="m-erro-entrar" role="alert"></p>
 

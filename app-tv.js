@@ -33,6 +33,7 @@ import {
 } from "./motor-core.js";
 
 import { ApresentadorToZe } from "./motor-apresentador.js";
+import { aplicarRetratoAvatar3D, montarPalcoAvatar3D } from "./motor-avatares-3d.js";
 import { JOGO_QUEM_FAMILIA } from "./jogo-quem-familia.js";
 import { JOGO_MENTIRA_PEGADA } from "./jogo-mentira-pegada.js";
 import { JOGO_RODA_SORTE, resetarMotorRoda } from "./jogo-roda-sorte.js";
@@ -161,8 +162,14 @@ const app = {
   ultimaChaveRondaRender: "",
   statsSessao: {},
   lobbyParadoTimer: null,
-  focoAntesModal: null
+  focoAntesModal: null,
+  palcosPodio3d: []
 };
+
+function limparPalcosPodio3d() {
+  app.palcosPodio3d.forEach((p) => p.destruir());
+  app.palcosPodio3d = [];
+}
 
 // ==========================================================================
 // ACESSIBILIDADE DE MODAIS (FOCUS TRAP + RESTAURO DE FOCO — M3)
@@ -240,6 +247,7 @@ async function inicializarTV() {
 }
 
 function mostrarTelaTV(nomeEstado) {
+  if (nomeEstado !== "PODIO") limparPalcosPodio3d();
   document.body.dataset.estado = nomeEstado;
   document.querySelectorAll(".app-tv .tela").forEach((el) => {
     el.classList.toggle("is-active", el.dataset.tela === nomeEstado);
@@ -668,6 +676,14 @@ function renderizarLobbyTV(sala, listaJogadores) {
       dom.grelhaJogadores.appendChild(slot);
     }
 
+    const avatarEl = slot.querySelector(".slot-avatar");
+    if (avatarEl) {
+      avatarEl.style.setProperty("--cor-jog", j.cor || "#ff4d6d");
+      aplicarRetratoAvatar3D(avatarEl, j);
+    }
+    const nomeEl = slot.querySelector(".slot-nome");
+    if (nomeEl && nomeEl.textContent !== j.nome) nomeEl.textContent = j.nome;
+
     slot.classList.toggle("is-offline", offline);
     slot.querySelector(".slot-sub")?.classList.toggle("is-oculto", !offline);
     slot.querySelector(".badge-vip")?.classList.toggle("is-oculto", !eVip);
@@ -1030,13 +1046,18 @@ async function mostrarTabelaIntermedia() {
     return `
       <div class="linha-ranking stagger-item ${i === 0 ? "is-lider" : ""}" style="--i:${i}">
         <span class="rank-pos mono-tabular">#${i + 1}</span>
-        <span class="slot-avatar">${escaparHtml(j.avatar)}</span>
+        <span class="slot-avatar" style="--cor-jog:${escaparHtml(j.cor || "#ff4d6d")}" data-tabela-avatar-uid="${escaparHtml(j.uid)}">${escaparHtml(j.avatar)}</span>
         <span class="rank-nome">${escaparHtml(j.nome)}</span>
         <span class="rank-delta mono-tabular">${delta > 0 ? `+${delta}` : (delta < 0 ? String(delta) : "")}</span>
         <span class="rank-pontos mono-tabular" data-roll-uid="${escaparHtml(j.uid)}">${antes} pts</span>
       </div>
     `;
   }).join("");
+
+  ordenados.forEach((j) => {
+    const avEl = dom.tabelaLista.querySelector(`[data-tabela-avatar-uid="${cssEscape(j.uid)}"]`);
+    if (avEl) aplicarRetratoAvatar3D(avEl, j);
+  });
 
   timers.agendar(() => {
     dom.tabelaLista.querySelectorAll(".rank-delta").forEach((d) => d.classList.add("is-ativo"));
@@ -1056,6 +1077,7 @@ async function mostrarTabelaIntermedia() {
 
 async function mostrarPodioFinal() {
   timers.limparTudo();
+  limparPalcosPodio3d();
   try {
     await atualizarMeta(app.codigoSala, { estado: "PODIO" });
   } catch (e) {
@@ -1076,13 +1098,28 @@ async function mostrarPodioFinal() {
     if (!s.jog) return `<div></div>`;
     return `
       <div class="podio-degrau lugar-${s.pos}" data-podio-pos="${s.pos}">
-        <span class="podio-avatar">${escaparHtml(s.jog.avatar)}</span>
+        <div class="podio-avatar-palco" style="--cor-jog:${escaparHtml(s.jog.cor || "#ff4d6d")}">
+          <canvas class="podio-avatar-canvas" width="180" height="180" data-podio-canvas="${s.pos}" aria-label="${escaparHtml(s.jog.nome)}"></canvas>
+          <span class="podio-avatar podio-avatar-fallback" aria-hidden="true">${escaparHtml(s.jog.avatar)}</span>
+        </div>
         <span class="meta-etiqueta">${s.med} ${s.pos}.º lugar</span>
         <h3 class="titulo-cartao">${escaparHtml(s.jog.nome)}</h3>
         <span class="rank-pontos mono-tabular" data-podio-roll="${s.pos}">0 pts</span>
       </div>
     `;
   }).join("");
+
+  slots.forEach((s) => {
+    if (!s.jog) return;
+    const canvas = dom.podioColunas.querySelector(`[data-podio-canvas="${s.pos}"]`);
+    if (canvas) {
+      const palco = montarPalcoAvatar3D(canvas, s.jog, {
+        modo: "celebrar",
+        fase: s.pos * 1.15
+      });
+      app.palcosPodio3d.push(palco);
+    }
+  });
 
   const modulo = MODULOS_JOGO[app.sala?.meta?.jogoAtivo];
   const melhorPor = (chave) =>

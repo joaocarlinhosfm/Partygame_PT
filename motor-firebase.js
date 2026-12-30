@@ -4,7 +4,7 @@
 // Para jogar online com a família em vários telemóveis:
 // 1) Cria o projeto no Firebase Console (guia no README.md)
 // 2) Cola as tuas credenciais no objeto FIREBASE_CONFIG abaixo.
-import { AVATARES, CORES_JOGADOR } from "./motor-core.js";
+import { AVATARES, CORES_JOGADOR, ACESSORIOS_AVATAR } from "./motor-core.js";
 
 export const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBO-Ti--BzXRMQJ8GZ4FDZicyeBUnYUiZ0",
@@ -39,6 +39,11 @@ function sanitizarAvatar(av) {
 function sanitizarCor(cor) {
   if (CORES_JOGADOR.includes(cor)) return cor;
   return /^#[0-9a-fA-F]{6}$/.test(String(cor || "")) ? cor : CORES_JOGADOR[0];
+}
+
+function sanitizarAcessorio(ac) {
+  const validos = ACESSORIOS_AVATAR.map((a) => a.id);
+  return validos.includes(ac) ? ac : "nenhum";
 }
 
 function chaveSalaLocal(codigo) {
@@ -447,12 +452,14 @@ export async function entrarNaSala(codigo, dadosJogador) {
   const nomeLimpo = String(dadosJogador.nome || "Jogador").trim().slice(0, 14);
   const avatarLimpo = sanitizarAvatar(dadosJogador.avatar);
   const corLimpa = sanitizarCor(dadosJogador.cor);
+  const acessorioLimpo = sanitizarAcessorio(dadosJogador.acessorio);
 
   const perfilCliente = {
     uid: meuUid,
     nome: nomeLimpo,
     avatar: avatarLimpo,
     cor: corLimpa,
+    acessorio: acessorioLimpo,
     conectado: true
   };
 

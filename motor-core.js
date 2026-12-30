@@ -3,7 +3,15 @@
 // ==========================================================================
 
 export const AVATARES = ["🦊", "🐻", "🐙", "🦁", "🐸", "🐼", "🦄", "🐧", "🐯", "🦖", "🐝", "🦉"];
-export const CORES_JOGADOR = ["#ff4d6d", "#f59e0b", "#22c55e", "#06b6d4", "#6366f1", "#ec4899"];
+export const CORES_JOGADOR = ["#ff4d6d", "#f59e0b", "#22c55e", "#06b6d4", "#6366f1", "#ec4899", "#a855f7", "#f97316"];
+export const ACESSORIOS_AVATAR = [
+  { id: "nenhum", nome: "Sem acessório", icone: "✨" },
+  { id: "oculos", nome: "Óculos", icone: "🕶️" },
+  { id: "coroa", nome: "Coroa", icone: "👑" },
+  { id: "cartola", nome: "Cartola", icone: "🎩" },
+  { id: "laco", nome: "Laço", icone: "🎀" },
+  { id: "auriculares", nome: "Fones", icone: "🎧" }
+];
 export const REACOES_EMOJIS = ["😂", "🔥", "👏", "😱", "❤️"];
 
 export const CATALOGO_JOGOS = [

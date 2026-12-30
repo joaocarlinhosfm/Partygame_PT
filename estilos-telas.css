@@ -2190,3 +2190,199 @@ body.app-mobile {
   gap: var(--sp-1);
   flex-shrink: 0;
 }
+
+/* ==========================================================================
+   AVATARES 3D (PERSONALIZAÇÃO PRÉ-ENTRADA, LOBBY, TABELA E PÓDIO)
+   ========================================================================== */
+.avatar-3d-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(4, 8, 20, 0.35));
+}
+
+.slot-avatar,
+.m-perfil-avatar,
+.mobile-avatar-mini {
+  overflow: hidden;
+  padding: 2px;
+}
+
+.slot-avatar {
+  width: 52px;
+  height: 52px;
+}
+
+.m-perfil-avatar {
+  width: 64px;
+  height: 64px;
+  box-shadow: inset 0 0 0 2px var(--cor-jog, transparent);
+}
+
+.avatar-custom-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.btn-avatar-aleatorio {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+
+.avatar-3d-palco-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border-radius: var(--r-card);
+  background: radial-gradient(circle at 50% 42%, var(--surface-2) 0%, var(--surface-1) 75%);
+  border: 1px solid var(--borda-sutil);
+}
+
+.avatar-3d-preview-canvas {
+  width: 164px;
+  height: 164px;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.avatar-3d-preview-canvas:active {
+  cursor: grabbing;
+}
+
+.avatar-3d-preview-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+}
+
+.avatar-3d-preview-meta strong {
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  font-weight: 800;
+  color: var(--texto-1);
+}
+
+.avatar-3d-preview-meta .texto-apoio {
+  font-size: var(--fs-xs);
+}
+
+.btn-avatar-opt {
+  min-height: 50px;
+  min-width: 44px;
+  padding: 3px;
+  overflow: hidden;
+}
+
+.avatar-subgrupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2);
+}
+
+.grelha-escolha-cor {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.btn-cor-opt {
+  width: 100%;
+  aspect-ratio: 1;
+  min-height: 36px;
+  border-radius: var(--r-pill);
+  border: 3px solid transparent;
+  background: var(--swatch-cor, var(--acento));
+  cursor: pointer;
+  transition: transform 0.16s var(--ease-local), box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-cor-opt:active {
+  transform: scale(0.94);
+}
+
+.btn-cor-opt.is-selecionado {
+  border-color: var(--texto-1);
+  box-shadow: 0 0 0 2px var(--acento);
+  transform: scale(1.08);
+}
+
+.grelha-escolha-acessorio {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.btn-acessorio-opt {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: var(--r-ctrl);
+  background: var(--surface-2);
+  border: 2px solid transparent;
+  color: var(--texto-1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-body);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+.btn-acessorio-opt:active {
+  transform: scale(0.97);
+}
+
+.btn-acessorio-opt.is-selecionado {
+  border-color: var(--acento);
+  background: var(--surface-1);
+}
+
+.acessorio-icone {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.podio-avatar-palco {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-card);
+  background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--cor-jog, var(--acento)) 26%, transparent) 0%, transparent 72%);
+}
+
+.podio-degrau.lugar-1 .podio-avatar-palco {
+  width: 132px;
+  height: 132px;
+}
+
+.podio-avatar-canvas {
+  width: 100%;
+  height: 100%;
+  display: none;
+}
+
+.podio-avatar-palco.is-3d-pronto .podio-avatar-canvas {
+  display: block;
+}
+
+.podio-avatar-palco.is-3d-pronto .podio-avatar-fallback {
+  display: none;
+}
+
