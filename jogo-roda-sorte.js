@@ -49,6 +49,14 @@ function letraBase(ch) {
   return /^[A-Z]$/.test(base) ? base : "";
 }
 
+function solucaoConfere(tentativa, solucaoNorm) {
+  const norm = normalizarTexto(tentativa);
+  if (!norm || !solucaoNorm) return false;
+  if (norm === solucaoNorm) return true;
+  // Permite escrever palavras com hífen juntas (ex: "senteime" / "guardasol") ou pequenos desvios de espaço
+  return norm.replace(/\s+/g, "") === solucaoNorm.replace(/\s+/g, "");
+}
+
 function construirMatrizPainel(frase, maxCols = 14) {
   const palavras = String(frase || "").trim().toUpperCase().split(/\s+/);
   const linhasTexto = [];
@@ -928,7 +936,7 @@ export const JOGO_RODA_SORTE = {
     const st = ctx.estadoLocal;
     const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
 
-    if (normalizarTexto(texto) === st.solucaoNorm) {
+    if (solucaoConfere(texto, st.solucaoNorm)) {
       await this.resolverPainel(ctx, uid, false);
     } else {
       ctx.audio.tocar("erro");
@@ -1012,15 +1020,18 @@ export const JOGO_RODA_SORTE = {
     const st = ctx.estadoLocal;
     const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
 
-    if (normalizarTexto(texto) === st.solucaoNorm) {
+    if (solucaoConfere(texto, st.solucaoNorm)) {
       await this.resolverPainel(ctx, uid, true);
     } else {
       st.bloqueadosRelampago[uid] = agoraServidor() + 5000;
       ctx.audio.tocar("erro");
       ctx.toze.falarEvento("rs_falhou_resolver", { nome });
+      const tentativaTxt = String(texto || "").trim().toUpperCase();
       await this.sincronizarPublico(ctx, "RELAMPAGO_ABRIR", {
         relampagoResponderUid: "",
-        avisoPainel: `${nome} falhou (bloqueado 5s)! O painel continua a abrir!`
+        avisoPainel: tentativaTxt
+          ? `${nome} disse "${tentativaTxt}" — não era! (bloqueado 5s)`
+          : `${nome} falhou (bloqueado 5s)! O painel continua a abrir!`
       });
       ctx.timers.agendar(() => this.iniciarPainelRelampago(ctx), 1500);
     }
@@ -1551,7 +1562,7 @@ export const JOGO_RODA_SORTE = {
       </div>
       <div class="campo-grupo">
         <label class="campo-rotulo" for="inp-rs-solucao">Escreve a frase completa</label>
-        <input type="text" class="campo-input" id="inp-rs-solucao" maxlength="64" placeholder="Escreve sem precisar de acentos..." autocomplete="off">
+        <input type="text" class="campo-input" id="inp-rs-solucao" maxlength="64" placeholder="Escreve sem precisar de acentos..." autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false">
       </div>
       <p class="msg-erro-inline" id="rs-erro-resolver" role="alert"></p>
       <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-rs-enviar-solucao">${escaparHtml(textoBotao)}</button>
