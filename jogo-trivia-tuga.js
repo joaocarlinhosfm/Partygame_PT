@@ -4,6 +4,7 @@
 import { PERGUNTAS_TRIVIA_TUGA } from "./dados-perguntas.js";
 import { embaralhar, escaparHtml, cssEscape, paraLista } from "./motor-core.js";
 import { agoraServidor } from "./motor-firebase.js";
+import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 
 const OPCOES_META = [
   { letra: "A", forma: "▲", cls: "tr-opt-a" },
@@ -300,7 +301,9 @@ export const JOGO_TRIVIA_TUGA = {
         escolhasPorOpcao[escolheuIdx].push({
           uid,
           nome: j.nome,
-          avatar: j.avatar
+          avatar: j.avatar,
+          cor: j.cor || "#ff4d6d",
+          acessorio: j.acessorio || "nenhum"
         });
       }
 
@@ -314,14 +317,30 @@ export const JOGO_TRIVIA_TUGA = {
           estatisticasDelta[uid].triviaCertas = 1;
           estatisticasDelta[uid].triviaMaiorApostaGanha = aposta;
           resumos[uid] = `Acertaste na Aposta Final! +${aposta} pts`;
-          resultadosApostas.push({ uid, nome: j.nome, avatar: j.avatar, delta: aposta, acertou: true });
+          resultadosApostas.push({
+            uid,
+            nome: j.nome,
+            avatar: j.avatar,
+            cor: j.cor || "#ff4d6d",
+            acessorio: j.acessorio || "nenhum",
+            delta: aposta,
+            acertou: true
+          });
         } else {
           const perdaReal = Math.min(j.pontos || 0, aposta);
           pontosGanhos[uid] = -perdaReal;
           resumos[uid] = perdaReal > 0
             ? `Falhaste a Aposta Final (-${perdaReal} pts)`
             : "Falhaste a Aposta Final (0 pts perdidos)";
-          resultadosApostas.push({ uid, nome: j.nome, avatar: j.avatar, delta: -perdaReal, acertou: false });
+          resultadosApostas.push({
+            uid,
+            nome: j.nome,
+            avatar: j.avatar,
+            cor: j.cor || "#ff4d6d",
+            acessorio: j.acessorio || "nenhum",
+            delta: -perdaReal,
+            acertou: false
+          });
         }
       } else if (acertou) {
         const novaSerie = (triviaSessao.series[uid] || 0) + 1;
@@ -451,7 +470,7 @@ export const JOGO_TRIVIA_TUGA = {
               </div>
               ${rev && votantes.length ? `
                 <div class="opcao-tv-etiquetas">
-                  ${votantes.map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
+                  ${votantes.map((v) => `<span class="etiqueta-votante">${avatar3dMiniHtml(v, "avatar-3d-pill")} ${escaparHtml(v.nome)}</span>`).join("")}
                 </div>
               ` : ""}
             </article>
@@ -463,12 +482,13 @@ export const JOGO_TRIVIA_TUGA = {
         <div class="tr-apostas-resumo is-novo-reveal">
           ${paraLista(rev.resultadosApostas).map((a) => `
             <span class="etiqueta-votante ${a.acertou ? "is-ganhou" : "is-perdeu"}">
-              ${escaparHtml(a.avatar)} ${escaparHtml(a.nome)} <strong class="mono-tabular">${a.delta >= 0 ? `+${a.delta}` : a.delta}</strong>
+              ${avatar3dMiniHtml(a, "avatar-3d-pill")} ${escaparHtml(a.nome)} <strong class="mono-tabular">${a.delta >= 0 ? `+${a.delta}` : a.delta}</strong>
             </span>
           `).join("")}
         </div>
       ` : ""}
     `;
+    hidratarAvatares3D(container);
   },
 
   renderMobile(container, { sala, meuUid, aoEnviarResposta, aoEnviarVoto }) {

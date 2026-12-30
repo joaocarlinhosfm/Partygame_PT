@@ -1,7 +1,7 @@
 // ==========================================================================
-// SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root — v13)
+// SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root — v14)
 // ==========================================================================
-const CACHE_NAME = "serao-familia-pwa-v13";
+const CACHE_NAME = "serao-familia-pwa-v14";
 
 const ASSETS_PRECACHE = [
   "./jogar.html",
@@ -57,18 +57,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navegação HTML (ex.: jogar.html?sala=K7M2): Network-First com fallback para shell em cache
+  // Navegação HTML (ex.: jogar.html?sala=K7M2): Network-First com fallback para a própria página em cache
   if (req.mode === "navigate" || url.pathname.endsWith(".html")) {
+    const cacheKey = url.pathname.endsWith("index.html") || url.pathname.endsWith("/")
+      ? "./index.html"
+      : "./jogar.html";
     event.respondWith(
       fetch(req)
         .then((res) => {
           if (res && res.ok) {
             const copia = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("./jogar.html", copia));
+            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copia));
           }
           return res;
         })
-        .catch(() => caches.match("./jogar.html", { ignoreSearch: true }))
+        .catch(() => caches.match(cacheKey, { ignoreSearch: true }))
     );
     return;
   }

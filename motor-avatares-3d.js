@@ -4,7 +4,7 @@
 // Renderiza os 12 personagens em 3D (estilo Tó-Zé) personalizados com cor e
 // acessório, usando um único contexto WebGL offscreen para retratos em cache
 // e palcos animados (Seletor Mobile, Lobby e Pódio TV) com fallback automático.
-import { AVATARES, CORES_JOGADOR, ACESSORIOS_AVATAR, prefereMovimentoReduzido } from "./motor-core.js";
+import { AVATARES, CORES_JOGADOR, ACESSORIOS_AVATAR, prefereMovimentoReduzido, escaparHtml } from "./motor-core.js";
 
 const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
@@ -492,6 +492,27 @@ export function aplicarRetratoAvatar3D(el, spec) {
   obterRetratoAvatar3D(norm).then((url) => {
     if (!url || el.dataset.avatar3dChave !== chave) return;
     el.innerHTML = `<img class="avatar-3d-img" src="${url}" alt="" decoding="async">`;
+  });
+}
+
+export function avatar3dMiniHtml(spec = {}, classeExtra = "avatar-3d-mini") {
+  const norm = normalizarSpecAvatar(spec);
+  const chave = chaveSpec(norm);
+  const cached = cacheRetratos.get(chave);
+  const specJson = escaparHtml(JSON.stringify(norm));
+  const miolo = cached
+    ? `<img class="avatar-3d-img" src="${cached}" alt="" decoding="async">`
+    : escaparHtml(norm.avatar);
+  return `<span class="avatar-3d-inline ${escaparHtml(classeExtra)}" data-avatar3d-spec="${specJson}"${cached ? ` data-avatar3d-chave="${escaparHtml(chave)}"` : ""} aria-hidden="true">${miolo}</span>`;
+}
+
+export function hidratarAvatares3D(container) {
+  if (!container) return;
+  container.querySelectorAll("[data-avatar3d-spec]").forEach((el) => {
+    try {
+      const spec = JSON.parse(el.dataset.avatar3dSpec || "{}");
+      aplicarRetratoAvatar3D(el, spec);
+    } catch {}
   });
 }
 

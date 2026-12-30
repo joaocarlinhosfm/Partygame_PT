@@ -12,6 +12,7 @@ import {
   paraLista
 } from "./motor-core.js";
 import { agoraServidor } from "./motor-firebase.js";
+import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 
 export const JOGO_MENTIRA_PEGADA = {
   id: "mentira_pegada",
@@ -298,7 +299,9 @@ export const JOGO_MENTIRA_PEGADA = {
         enganados: enganados.map((u) => ({
           uid: u,
           nome: jogadores[u]?.nome || "?",
-          avatar: jogadores[u]?.avatar || "🙂"
+          avatar: jogadores[u]?.avatar || "🙂",
+          cor: jogadores[u]?.cor || "#ff4d6d",
+          acessorio: jogadores[u]?.acessorio || "nenhum"
         }))
       });
     }
@@ -311,7 +314,9 @@ export const JOGO_MENTIRA_PEGADA = {
         acertaram: acertaramVerdade.map((u) => ({
           uid: u,
           nome: jogadores[u]?.nome || "?",
-          avatar: jogadores[u]?.avatar || "🙂"
+          avatar: jogadores[u]?.avatar || "🙂",
+          cor: jogadores[u]?.cor || "#ff4d6d",
+          acessorio: jogadores[u]?.acessorio || "nenhum"
         }))
       });
     }
@@ -448,7 +453,7 @@ export const JOGO_MENTIRA_PEGADA = {
             </div>
             <div class="opcao-tv-etiquetas">
               ${paraLista(p.acertaram).length
-                ? paraLista(p.acertaram).map((j) => `<span class="etiqueta-votante">${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")
+                ? paraLista(p.acertaram).map((j) => `<span class="etiqueta-votante">${avatar3dMiniHtml(j, "avatar-3d-pill")} ${escaparHtml(j.nome)}</span>`).join("")
                 : `<span class="etiqueta-votante">Ninguém acertou!</span>`}
             </div>
           `;
@@ -460,11 +465,12 @@ export const JOGO_MENTIRA_PEGADA = {
               <span class="meta-etiqueta">Mentira de ${escaparHtml(paraLista(p.autoresNomes).join(" e "))}</span>
             </div>
             <div class="opcao-tv-etiquetas">
-              ${paraLista(p.enganados).map((j) => `<span class="etiqueta-votante">Caiu: ${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")}
+              ${paraLista(p.enganados).map((j) => `<span class="etiqueta-votante">Caiu: ${avatar3dMiniHtml(j, "avatar-3d-pill")} ${escaparHtml(j.nome)}</span>`).join("")}
             </div>
           `;
         }
         grelha.appendChild(card);
+        hidratarAvatares3D(card);
       });
     }
   },

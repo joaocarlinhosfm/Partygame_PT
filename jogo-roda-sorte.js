@@ -11,6 +11,7 @@ import {
   paraLista
 } from "./motor-core.js";
 import { agoraServidor } from "./motor-firebase.js";
+import { aplicarRetratoAvatar3D } from "./motor-avatares-3d.js";
 
 const VOGAIS = ["A", "E", "I", "O", "U"];
 const CONSOANTES = [
@@ -1160,7 +1161,7 @@ export const JOGO_RODA_SORTE = {
           const escudo = (escudos[uid] || 0) > 0;
           return `
             <div class="rs-jog-card ${ativo || respondendoRel ? "is-turno" : ""}">
-              <span class="rs-jog-avatar">${escaparHtml(j.avatar)}</span>
+              <span class="rs-jog-avatar" data-rs-avatar-uid="${escaparHtml(uid)}">${escaparHtml(j.avatar)}</span>
               <div class="rs-jog-dados">
                 <span class="rs-jog-nome">${escaparHtml(j.nome)}${escudo ? " 🛡️" : ""}</span>
                 <span class="rs-jog-saldo mono-tabular">${saldos[uid] || 0} pts</span>
@@ -1169,6 +1170,11 @@ export const JOGO_RODA_SORTE = {
           `;
         })
         .join("");
+      ordem.forEach((uid) => {
+        const j = jogadores[uid];
+        const avEl = rodapeEl.querySelector(`[data-rs-avatar-uid="${cssEscape(uid)}"]`);
+        if (j && avEl) aplicarRetratoAvatar3D(avEl, j);
+      });
     }
 
     const overlay = palco.querySelector("#rs-roda-overlay");

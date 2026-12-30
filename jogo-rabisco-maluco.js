@@ -13,6 +13,7 @@ import {
   paraLista
 } from "./motor-core.js";
 import { agoraServidor } from "./motor-firebase.js";
+import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 
 const PARES_CORES = [
   ["#e11d48", "#1e3a8a"],
@@ -560,7 +561,9 @@ export const JOGO_RABISCO_MALUCO = {
         enganados: enganados.map((u) => ({
           uid: u,
           nome: jogadores[u]?.nome || "?",
-          avatar: jogadores[u]?.avatar || "🙂"
+          avatar: jogadores[u]?.avatar || "🙂",
+          cor: jogadores[u]?.cor || "#ff4d6d",
+          acessorio: jogadores[u]?.acessorio || "nenhum"
         }))
       });
     }
@@ -571,10 +574,14 @@ export const JOGO_RABISCO_MALUCO = {
         texto: opcaoVerdade.textoExibicao,
         autorNome: jogadores[obra.autorUid]?.nome || "?",
         autorAvatar: jogadores[obra.autorUid]?.avatar || "🎨",
+        autorCor: jogadores[obra.autorUid]?.cor || "#ff4d6d",
+        autorAcessorio: jogadores[obra.autorUid]?.acessorio || "nenhum",
         acertaram: acertaram.map((u) => ({
           uid: u,
           nome: jogadores[u]?.nome || "?",
-          avatar: jogadores[u]?.avatar || "🙂"
+          avatar: jogadores[u]?.avatar || "🙂",
+          cor: jogadores[u]?.cor || "#ff4d6d",
+          acessorio: jogadores[u]?.acessorio || "nenhum"
         }))
       });
     }
@@ -732,11 +739,11 @@ export const JOGO_RABISCO_MALUCO = {
           card.innerHTML = `
             <div class="opcao-tv-topo">
               <span class="opcao-tv-titulo">🎨 ${escaparHtml(p.texto)}</span>
-              <span class="meta-etiqueta">Obra de ${escaparHtml(p.autorAvatar)} ${escaparHtml(p.autorNome)}</span>
+              <span class="meta-etiqueta meta-com-avatar">Obra de ${avatar3dMiniHtml({ avatar: p.autorAvatar, cor: p.autorCor, acessorio: p.autorAcessorio }, "avatar-3d-pill")} ${escaparHtml(p.autorNome)}</span>
             </div>
             <div class="opcao-tv-etiquetas">
               ${p.acertaram.length
-                ? p.acertaram.map((j) => `<span class="etiqueta-votante">${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")
+                ? p.acertaram.map((j) => `<span class="etiqueta-votante">${avatar3dMiniHtml(j, "avatar-3d-pill")} ${escaparHtml(j.nome)}</span>`).join("")
                 : `<span class="etiqueta-votante">Ninguém adivinhou!</span>`}
             </div>
           `;
@@ -748,11 +755,12 @@ export const JOGO_RABISCO_MALUCO = {
               <span class="meta-etiqueta">De ${escaparHtml(p.autoresNomes.join(" e "))}</span>
             </div>
             <div class="opcao-tv-etiquetas">
-              ${p.enganados.map((j) => `<span class="etiqueta-votante">Caiu: ${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}</span>`).join("")}
+              ${p.enganados.map((j) => `<span class="etiqueta-votante">Caiu: ${avatar3dMiniHtml(j, "avatar-3d-pill")} ${escaparHtml(j.nome)}</span>`).join("")}
             </div>
           `;
         }
         lista.appendChild(card);
+        hidratarAvatares3D(card);
       });
     }
   },

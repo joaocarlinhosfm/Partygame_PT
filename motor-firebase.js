@@ -24,7 +24,7 @@ let fbApp = null;
 let fbAuth = null;
 let fbDb = null;
 let meuUid = null;
-let slotReacaoIdx = 0;
+let slotReacaoIdx = Math.floor(Math.random() * 8);
 let offsetServidorMs = 0;
 let offsetSubscrito = false;
 
@@ -347,9 +347,10 @@ export async function atualizarMeta(codigo, patch) {
   if (MODO_LOCAL) {
     const sala = lerSalaLocal(cod);
     if (!sala) return;
+    const configAnterior = sala.meta?.config || {};
     sala.meta = { ...(sala.meta || {}), ...patch };
-    if (patch.config && sala.meta.config) {
-      sala.meta.config = { ...sala.meta.config, ...patch.config };
+    if (patch.config) {
+      sala.meta.config = { ...configAnterior, ...patch.config };
     }
     gravarSalaLocal(cod, sala);
     return;
@@ -522,7 +523,7 @@ export async function marcarDesconectado(codigo, removerSeLobby = false) {
 
 export async function enviarResposta(codigo, payload) {
   const cod = codigo.toUpperCase();
-  const dado = { ...payload, ts: Date.now() };
+  const dado = { ...payload, ts: agoraServidor() };
   if (MODO_LOCAL) {
     const sala = lerSalaLocal(cod);
     if (!sala || !sala.ronda) return;
@@ -536,7 +537,7 @@ export async function enviarResposta(codigo, payload) {
 
 export async function enviarVoto(codigo, payload) {
   const cod = codigo.toUpperCase();
-  const dado = { ...payload, ts: Date.now() };
+  const dado = { ...payload, ts: agoraServidor() };
   if (MODO_LOCAL) {
     const sala = lerSalaLocal(cod);
     if (!sala || !sala.ronda) return;
@@ -552,7 +553,7 @@ export async function enviarVoto(codigo, payload) {
 export async function enviarReacao(codigo, emoji, autor) {
   const cod = codigo.toUpperCase();
   const slot = `s_${(slotReacaoIdx++) % 8}`;
-  const item = { id: gerarIdCurto("reac"), emoji, autor: String(autor || "").slice(0, 14), ts: Date.now() };
+  const item = { id: gerarIdCurto("reac"), emoji, autor: String(autor || "").slice(0, 14), ts: agoraServidor() };
 
   if (MODO_LOCAL) {
     const sala = lerSalaLocal(cod);
@@ -567,7 +568,7 @@ export async function enviarReacao(codigo, emoji, autor) {
 
 export async function enviarComandoVip(codigo, tipo, dados = {}) {
   const cod = codigo.toUpperCase();
-  const cmd = { id: gerarIdCurto("vip"), tipo, dados, uid: meuUid, ts: Date.now() };
+  const cmd = { id: gerarIdCurto("vip"), tipo, dados, uid: meuUid, ts: agoraServidor() };
   if (MODO_LOCAL) {
     const sala = lerSalaLocal(cod);
     if (!sala) return;

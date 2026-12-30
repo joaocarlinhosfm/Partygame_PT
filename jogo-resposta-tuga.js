@@ -4,6 +4,7 @@
 import { PERGUNTAS_RESPOSTA_TUGA, SIGLAS_FINAL_TUGA } from "./dados-perguntas.js";
 import { embaralhar, escaparHtml, cssEscape, paraLista } from "./motor-core.js";
 import { agoraServidor } from "./motor-firebase.js";
+import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 
 export const JOGO_RESPOSTA_TUGA = {
   id: "resposta_tuga",
@@ -451,10 +452,24 @@ export const JOGO_RESPOSTA_TUGA = {
         empate: totalVotos > 0 && votantesA.length === votantesB.length,
         nomeA: jA.nome,
         avatarA: jA.avatar,
+        corA: jA.cor || "#ff4d6d",
+        acessorioA: jA.acessorio || "nenhum",
         nomeB: jB.nome,
         avatarB: jB.avatar,
-        votantesA: votantesA.map((u) => ({ nome: jogadores[u]?.nome || "?", avatar: jogadores[u]?.avatar || "🙂" })),
-        votantesB: votantesB.map((u) => ({ nome: jogadores[u]?.nome || "?", avatar: jogadores[u]?.avatar || "🙂" }))
+        corB: jB.cor || "#ff4d6d",
+        acessorioB: jB.acessorio || "nenhum",
+        votantesA: votantesA.map((u) => ({
+          nome: jogadores[u]?.nome || "?",
+          avatar: jogadores[u]?.avatar || "🙂",
+          cor: jogadores[u]?.cor || "#ff4d6d",
+          acessorio: jogadores[u]?.acessorio || "nenhum"
+        })),
+        votantesB: votantesB.map((u) => ({
+          nome: jogadores[u]?.nome || "?",
+          avatar: jogadores[u]?.avatar || "🙂",
+          cor: jogadores[u]?.cor || "#ff4d6d",
+          acessorio: jogadores[u]?.acessorio || "nenhum"
+        }))
       }
     };
   },
@@ -503,6 +518,8 @@ export const JOGO_RESPOSTA_TUGA = {
         medalhasPorId[a.id].push({
           med: a.med,
           avatar: jogadores[uidVotante]?.avatar || "🙂",
+          cor: jogadores[uidVotante]?.cor || "#ff4d6d",
+          acessorio: jogadores[uidVotante]?.acessorio || "nenhum",
           nome: jogadores[uidVotante]?.nome || "?"
         });
       }
@@ -527,6 +544,8 @@ export const JOGO_RESPOSTA_TUGA = {
           autorUid: it.autorUid,
           autorNome: jogadores[it.autorUid]?.nome || "?",
           autorAvatar: jogadores[it.autorUid]?.avatar || "🎤",
+          autorCor: jogadores[it.autorUid]?.cor || "#ff4d6d",
+          autorAcessorio: jogadores[it.autorUid]?.acessorio || "nenhum",
           pts,
           medalhas: medalhasPorId[it.id] || []
         };
@@ -609,11 +628,11 @@ export const JOGO_RESPOSTA_TUGA = {
             ${rev ? `
               <div class="rt-barra-wrap"><div class="rt-barra-pct" style="--pct:${rev.pctA / 100}"></div></div>
               <div class="rt-duelo-rodape">
-                <span class="rt-autor">${escaparHtml(rev.avatarA)} ${escaparHtml(rev.nomeA)}</span>
+                <span class="rt-autor">${avatar3dMiniHtml({ avatar: rev.avatarA, cor: rev.corA, acessorio: rev.acessorioA }, "avatar-3d-med")} ${escaparHtml(rev.nomeA)}</span>
                 <span class="rank-pontos mono-tabular">${rev.pctA}% · +${rev.ptsA}</span>
               </div>
               <div class="opcao-tv-etiquetas">
-                ${paraLista(rev.votantesA).map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
+                ${paraLista(rev.votantesA).map((v) => `<span class="etiqueta-votante">${avatar3dMiniHtml(v, "avatar-3d-pill")} ${escaparHtml(v.nome)}</span>`).join("")}
               </div>
             ` : `<span class="meta-etiqueta">Opção A</span>`}
           </article>
@@ -624,16 +643,17 @@ export const JOGO_RESPOSTA_TUGA = {
             ${rev ? `
               <div class="rt-barra-wrap"><div class="rt-barra-pct" style="--pct:${rev.pctB / 100}"></div></div>
               <div class="rt-duelo-rodape">
-                <span class="rt-autor">${escaparHtml(rev.avatarB)} ${escaparHtml(rev.nomeB)}</span>
+                <span class="rt-autor">${avatar3dMiniHtml({ avatar: rev.avatarB, cor: rev.corB, acessorio: rev.acessorioB }, "avatar-3d-med")} ${escaparHtml(rev.nomeB)}</span>
                 <span class="rank-pontos mono-tabular">${rev.pctB}% · +${rev.ptsB}</span>
               </div>
               <div class="opcao-tv-etiquetas">
-                ${paraLista(rev.votantesB).map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
+                ${paraLista(rev.votantesB).map((v) => `<span class="etiqueta-votante">${avatar3dMiniHtml(v, "avatar-3d-pill")} ${escaparHtml(v.nome)}</span>`).join("")}
               </div>
             ` : `<span class="meta-etiqueta">Opção B</span>`}
           </article>
         </div>
       `;
+      if (rev) hidratarAvatares3D(container);
       return;
     }
 
@@ -684,14 +704,15 @@ export const JOGO_RESPOSTA_TUGA = {
               <span class="opcao-tv-titulo">${escaparHtml(it.texto)}</span>
               <span class="opcao-tv-votos-num mono-tabular">+${it.pts} pts</span>
             </div>
-            <span class="meta-etiqueta">${escaparHtml(it.autorAvatar)} ${escaparHtml(it.autorNome)}</span>
+            <span class="meta-etiqueta meta-com-avatar">${avatar3dMiniHtml({ avatar: it.autorAvatar, cor: it.autorCor, acessorio: it.autorAcessorio }, "avatar-3d-pill")} ${escaparHtml(it.autorNome)}</span>
             <div class="opcao-tv-etiquetas">
               ${paraLista(it.medalhas).length
-                ? paraLista(it.medalhas).map((m) => `<span class="etiqueta-votante">${m.med} ${escaparHtml(m.avatar)} ${escaparHtml(m.nome)}</span>`).join("")
+                ? paraLista(it.medalhas).map((m) => `<span class="etiqueta-votante">${m.med} ${avatar3dMiniHtml(m, "avatar-3d-pill")} ${escaparHtml(m.nome)}</span>`).join("")
                 : `<span class="etiqueta-votante">Sem medalhas</span>`}
             </div>
           `;
           grelha.appendChild(card);
+          hidratarAvatares3D(card);
         }
         card.classList.toggle("is-vencedor", Boolean(fim && idx === visiveis.length - 1 && it.pts > 0));
       });

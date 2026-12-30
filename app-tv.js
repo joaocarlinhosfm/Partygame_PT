@@ -33,7 +33,7 @@ import {
 } from "./motor-core.js";
 
 import { ApresentadorToZe } from "./motor-apresentador.js";
-import { aplicarRetratoAvatar3D, montarPalcoAvatar3D } from "./motor-avatares-3d.js";
+import { aplicarRetratoAvatar3D, montarPalcoAvatar3D, avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 import { JOGO_QUEM_FAMILIA } from "./jogo-quem-familia.js";
 import { JOGO_MENTIRA_PEGADA } from "./jogo-mentira-pegada.js";
 import { JOGO_RODA_SORTE, resetarMotorRoda } from "./jogo-roda-sorte.js";
@@ -478,7 +478,14 @@ async function retomarSalaExistente(codigo) {
     toze.falarEvento("lobby_aberto");
   } catch (err) {
     console.error("Falha ao retomar sala:", err);
-    dom.splashInfo.textContent = "Não foi possível retomar a sala anterior.";
+    const ePermissao = /permission/i.test(String(err?.code || err?.message || ""));
+    if (ePermissao) {
+      limparUltimaSalaTV();
+      dom.btnSplashRetomar.classList.add("is-oculto");
+      dom.splashInfo.textContent = "A sessão anterior expirou ou pertence a outro navegador. Abre uma nova sala.";
+    } else {
+      dom.splashInfo.textContent = "Não foi possível retomar a sala anterior.";
+    }
     dom.splashInfo.classList.remove("is-oculto");
   }
 }
@@ -789,7 +796,7 @@ function criarContextoRonda(prep) {
     mostrarTimer: () => dom.timerBloco.classList.remove("is-oculto"),
     ocultarTimer: () => dom.timerBloco.classList.add("is-oculto"),
     marcarInicioFase: () => {
-      app.tempoInicioFase = Date.now();
+      app.tempoInicioFase = agoraServidor();
       app.avisoFaltaUm = false;
       app.avisoRapido = false;
     },
@@ -976,8 +983,9 @@ function atualizarRondaTV(sala, listaJogadores) {
       pilula = document.createElement("span");
       pilula.className = "pilula-status-jog";
       pilula.dataset.uid = j.uid;
-      pilula.innerHTML = `${escaparHtml(j.avatar)} ${escaparHtml(j.nome)}<span class="pilula-check is-oculto"> ✓</span>`;
+      pilula.innerHTML = `${avatar3dMiniHtml(j, "avatar-3d-pill")} ${escaparHtml(j.nome)}<span class="pilula-check is-oculto"> ✓</span>`;
       dom.statusJogadores.appendChild(pilula);
+      hidratarAvatares3D(pilula);
     }
     pilula.classList.toggle("is-pronto", pronto);
     pilula.querySelector(".pilula-check")?.classList.toggle("is-oculto", !pronto);
@@ -1129,13 +1137,17 @@ async function mostrarPodioFinal() {
     ? modulo.calcularPremios(ordenados, app.statsSessao, melhorPor)
     : [];
 
-  dom.premiosGrelha.innerHTML = premios.map((p, idx) => `
+  dom.premiosGrelha.innerHTML = premios.map((p, idx) => {
+    const jogPremio = ordenados.find((j) => j.nome === p.nome && j.avatar === p.avatar) || { avatar: p.avatar };
+    return `
     <div class="cartao-premio" data-premio-idx="${idx}">
       <span class="premio-titulo">${escaparHtml(p.titulo)}</span>
-      <span class="premio-vencedor">${escaparHtml(p.avatar)} ${escaparHtml(p.nome)}</span>
+      <span class="premio-vencedor">${avatar3dMiniHtml(jogPremio, "avatar-3d-mini")} ${escaparHtml(p.nome)}</span>
       <span class="premio-detalhe">${escaparHtml(p.detalhe)}</span>
     </div>
-  `).join("");
+  `;
+  }).join("");
+  hidratarAvatares3D(dom.premiosGrelha);
 
   const revelarDegrau = (pos, jog, eCampeao = false) => {
     const el = dom.podioColunas.querySelector(`[data-podio-pos="${cssEscape(pos)}"]`);
@@ -1238,10 +1250,11 @@ function renderizarListaJogadoresPausa() {
   const lista = Object.values(app.sala?.jogadores || {});
   dom.pausaJogadoresLista.innerHTML = lista.map((j) => `
     <div class="pausa-jog-linha">
-      <span>${escaparHtml(j.avatar)} <strong>${escaparHtml(j.nome)}</strong> ${j.conectado === false ? "(Offline)" : ""}</span>
+      <span class="pausa-jog-identidade">${avatar3dMiniHtml(j, "avatar-3d-mini")} <strong>${escaparHtml(j.nome)}</strong> ${j.conectado === false ? "(Offline)" : ""}</span>
       <button type="button" class="btn btn-perigo" data-remover-uid="${escaparHtml(j.uid)}">Remover</button>
     </div>
   `).join("");
+  hidratarAvatares3D(dom.pausaJogadoresLista);
 
   dom.pausaJogadoresLista.querySelectorAll("[data-remover-uid]").forEach((btn) => {
     btn.addEventListener("click", async () => {

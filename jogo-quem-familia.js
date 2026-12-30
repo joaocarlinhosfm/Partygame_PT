@@ -3,6 +3,7 @@
 // ==========================================================================
 import { PERGUNTAS_QUEM_FAMILIA } from "./dados-perguntas.js";
 import { escaparHtml, cssEscape, paraLista } from "./motor-core.js";
+import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 import { agoraServidor } from "./motor-firebase.js";
 
 export const JOGO_QUEM_FAMILIA = {
@@ -192,12 +193,16 @@ export const JOGO_QUEM_FAMILIA = {
         alvoUid,
         nome: jogadores[alvoUid]?.nome || "?",
         avatar: jogadores[alvoUid]?.avatar || "🙂",
+        cor: jogadores[alvoUid]?.cor || "#ff4d6d",
+        acessorio: jogadores[alvoUid]?.acessorio || "nenhum",
         votos: n,
         vencedor: vencedores.includes(alvoUid),
         votantes: (votantesPorAlvo[alvoUid] || []).map((id) => ({
           uid: id,
           nome: jogadores[id]?.nome || "?",
-          avatar: jogadores[id]?.avatar || "🙂"
+          avatar: jogadores[id]?.avatar || "🙂",
+          cor: jogadores[id]?.cor || "#ff4d6d",
+          acessorio: jogadores[id]?.acessorio || "nenhum"
         }))
       }))
       .sort((a, b) => a.votos - b.votos);
@@ -292,14 +297,15 @@ export const JOGO_QUEM_FAMILIA = {
           card.dataset.revUid = item.alvoUid;
           card.innerHTML = `
             <div class="opcao-tv-topo">
-              <span class="opcao-tv-titulo">${escaparHtml(item.avatar)} ${escaparHtml(item.nome)}</span>
+              <span class="opcao-tv-titulo">${avatar3dMiniHtml(item, "avatar-3d-med")} ${escaparHtml(item.nome)}</span>
               <span class="opcao-tv-votos-num mono-tabular">${item.votos} ${item.votos === 1 ? "voto" : "votos"}</span>
             </div>
             <div class="opcao-tv-etiquetas">
-              ${paraLista(item.votantes).map((v) => `<span class="etiqueta-votante">${escaparHtml(v.avatar)} ${escaparHtml(v.nome)}</span>`).join("")}
+              ${paraLista(item.votantes).map((v) => `<span class="etiqueta-votante">${avatar3dMiniHtml(v, "avatar-3d-pill")} ${escaparHtml(v.nome)}</span>`).join("")}
             </div>
           `;
           grelha.appendChild(card);
+          hidratarAvatares3D(card);
         }
         card.classList.toggle("is-vencedor", Boolean(item.vencedor && fimRevelacao));
       });
@@ -330,13 +336,14 @@ export const JOGO_QUEM_FAMILIA = {
       <div class="m-grelha-voto-jogadores" id="qf-grelha-voto">
         ${jogadores.map((j) => `
           <button type="button" class="btn-voto-jogador" data-uid="${escaparHtml(j.uid)}">
-            <span class="btn-voto-jogador-avatar">${escaparHtml(j.avatar)}</span>
+            <span class="btn-voto-jogador-avatar">${avatar3dMiniHtml(j, "avatar-3d-voto")}</span>
             <span class="btn-voto-jogador-nome">${escaparHtml(j.nome)}${j.uid === meuUid ? " (Tu)" : ""}</span>
           </button>
         `).join("")}
       </div>
       <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-qf-confirmar" disabled>Confirmar voto</button>
     `;
+    hidratarAvatares3D(container);
 
     const botoes = container.querySelectorAll(".btn-voto-jogador");
     const btnConfirmar = container.querySelector("#btn-qf-confirmar");

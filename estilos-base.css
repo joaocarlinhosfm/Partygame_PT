@@ -59,6 +59,23 @@
   --sombra-balao: 0 10px 24px rgba(4, 8, 20, 0.32);
   --balao-bg: #ffffff;
   --balao-texto: #0f172a;
+
+  /* Roda da Família — Painel de alto contraste (Escuro: Festa Néon) */
+  --rs-quadro-bg: #070d1d;
+  --rs-quadro-borda: rgba(148, 163, 184, 0.28);
+  --rs-vazia-bg: #0e1930;
+  --rs-vazia-borda: rgba(148, 163, 184, 0.14);
+  --rs-letra-bg: #1e40af;
+  --rs-letra-borda: #60a5fa;
+  --rs-simbolo-bg: #1e293b;
+  --rs-simbolo-borda: #475569;
+  --rs-simbolo-texto: #f8fafc;
+  --rs-revelada-bg: #ffffff;
+  --rs-revelada-borda: #cbd5e1;
+  --rs-revelada-texto: #0f172a;
+  --rs-destaque-bg: #facc15;
+  --rs-destaque-borda: #fef08a;
+  --rs-destaque-texto: #0f172a;
 }
 
 /* Tema Claro: Tabuleiro Quente */
@@ -86,6 +103,23 @@
   --sombra-balao: 0 8px 20px rgba(28, 25, 23, 0.12);
   --balao-bg: #1c1917;
   --balao-texto: #fafaf9;
+
+  /* Roda da Família — Painel de alto contraste (Claro: Tabuleiro Quente) */
+  --rs-quadro-bg: #2c231c;
+  --rs-quadro-borda: #4d3d30;
+  --rs-vazia-bg: #3b2f26;
+  --rs-vazia-borda: rgba(255, 248, 235, 0.08);
+  --rs-letra-bg: #1f6f54;
+  --rs-letra-borda: #6ee7b7;
+  --rs-simbolo-bg: #574637;
+  --rs-simbolo-borda: #8a725c;
+  --rs-simbolo-texto: #fafaf9;
+  --rs-revelada-bg: #fffdf9;
+  --rs-revelada-borda: #d6ccc0;
+  --rs-revelada-texto: #1c1917;
+  --rs-destaque-bg: #fbbf24;
+  --rs-destaque-borda: #fef08a;
+  --rs-destaque-texto: #1c1917;
 }
 
 *, *::before, *::after {
