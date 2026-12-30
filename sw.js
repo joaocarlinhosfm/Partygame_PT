@@ -1,7 +1,7 @@
 // ==========================================================================
-// SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root — v16)
+// SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root — v17)
 // ==========================================================================
-const CACHE_NAME = "serao-familia-pwa-v16";
+const CACHE_NAME = "serao-familia-pwa-v17";
 
 const ASSETS_PRECACHE = [
   "./jogar.html",
@@ -70,7 +70,7 @@ self.addEventListener("fetch", (event) => {
       ? "./index.html"
       : "./jogar.html";
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-store" })
         .then((res) => {
           if (res && res.ok) guardarNoCache(cacheKey, res.clone());
           return res;
@@ -86,7 +86,7 @@ self.addEventListener("fetch", (event) => {
   // Módulos JS e CSS: Network-First para evitar mistura de versões entre deploys no GitHub Pages
   if (url.pathname.endsWith(".js") || url.pathname.endsWith(".css")) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-store" })
         .then((res) => {
           if (res && res.ok) guardarNoCache(req, res.clone());
           return res;

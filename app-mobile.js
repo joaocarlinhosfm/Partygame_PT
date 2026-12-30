@@ -126,6 +126,7 @@ const estadoM = {
   ultimaChaveTimer: "",
   fimLocalFallbackMs: 0,
   entrando: false,
+  entrouConfirmado: false,
   eventoInstalacaoPwa: null
 };
 
@@ -492,6 +493,7 @@ async function executarEntrada(codigo, nome, avatar, cor, acessorio = "nenhum") 
     dom.lobbyNome.textContent = nome;
 
     if (estadoM.unsubSala) estadoM.unsubSala();
+    estadoM.entrouConfirmado = false;
     estadoM.unsubSala = escutarSala(codigo, aoAtualizarSalaMobile, { comoAnfitriao: false });
   } catch (err) {
     console.error(err);
@@ -514,6 +516,7 @@ function encerrarSessaoMobile(msgErro) {
   }
   estadoM.codigoSala = "";
   estadoM.sala = null;
+  estadoM.entrouConfirmado = false;
   estadoM.ultimoRenderJogoChave = "";
   dom.headerSala.textContent = "";
   dom.headerSala.classList.add("is-oculto");
@@ -540,9 +543,12 @@ function aoAtualizarSalaMobile(sala) {
   }
 
   if (!eu) {
+    // Evita falso aviso antes da 1.ª confirmação de presença vinda do Firebase
+    if (!estadoM.entrouConfirmado) return;
     encerrarSessaoMobile("Foste removido da sala pelo anfitrião.");
     return;
   }
+  estadoM.entrouConfirmado = true;
 
   const souVip = meta.vipUid === meuUid;
   dom.badgeVip.classList.toggle("is-oculto", !souVip);
