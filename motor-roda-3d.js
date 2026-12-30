@@ -404,29 +404,29 @@ function atualizarCamaraDinamica(progresso, deflexaoPonteiro, ativa) {
   if (t < 0.18) {
     // Arranque: inclina ligeiramente para um plano baixo de estúdio de TV
     const k = easeInOutCubic(t / 0.18);
-    py = -1.55 + (-2.25 - -1.55) * k;
-    pz = 8.15 + (7.95 - 8.15) * k;
+    py = -1.55 + (-2.05 - -1.55) * k;
+    pz = 8.15 + (8.05 - 8.15) * k;
     ly = 0.15 + (0.12 - 0.15) * k;
-    px = Math.sin(t * Math.PI * 2.2) * 0.42 * k;
+    px = Math.sin(t * Math.PI * 2.2) * 0.34 * k;
   } else if (t < 0.58) {
     // Cruzeiro rápido: ligeiro balanço lateral e profundidade estável
-    py = -2.25;
-    pz = 7.95;
+    py = -2.05;
+    pz = 8.05;
     ly = 0.12;
-    px = Math.sin(t * Math.PI * 2.2) * 0.42;
+    px = Math.sin(t * Math.PI * 2.2) * 0.34;
   } else {
-    // Abrandamento: zoom dramático em direção ao ponteiro 3D e fatia vencedora
+    // Abrandamento: aproximação frontal suave mantendo toda a roda e o ponteiro sem cortes
     const k = easeInOutCubic((t - 0.58) / 0.42);
-    const swayBase = Math.sin(0.58 * Math.PI * 2.2) * 0.42;
+    const swayBase = Math.sin(0.58 * Math.PI * 2.2) * 0.34;
     px = swayBase * (1 - k);
-    py = -2.25 + (-0.35 - -2.25) * k;
-    pz = 7.95 + (5.65 - 7.95) * k;
-    ly = 0.12 + (1.25 - 0.12) * k;
+    py = -2.05 + (-0.45 - -2.05) * k;
+    pz = 8.05 + (7.35 - 8.05) * k;
+    ly = 0.12 + (0.10 - 0.12) * k;
   }
 
   // Micro-impacto subtil na câmara quando a paleta bate num pino
-  const kick = deflexaoPonteiro * 0.08 * (1 - Math.max(0, (t - 0.85) / 0.15));
-  camera.position.set(px + kick * 0.6, py, pz);
+  const kick = deflexaoPonteiro * 0.06 * (1 - Math.max(0, (t - 0.85) / 0.15));
+  camera.position.set(px + kick * 0.5, py, pz);
   camera.lookAt(lx, ly, 0);
 }
 
