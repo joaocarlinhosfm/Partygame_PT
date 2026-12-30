@@ -81,6 +81,7 @@ export const JOGO_MENTIRA_PEGADA = {
     const st = ctx.estadoLocal;
     if (!st || st.mentirIniciado || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     st.mentirIniciado = true;
+    const gen = ctx.timers.geracao;
     const seg = st.tempoMentir;
     ctx.marcarInicioFase();
     ctx.audio.tocar("clique");
@@ -95,7 +96,7 @@ export const JOGO_MENTIRA_PEGADA = {
       console.error("Erro ao abrir fase MENTIR:", e);
     }
 
-    if (ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.avancarVotar(ctx));
   },
 

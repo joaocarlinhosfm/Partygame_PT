@@ -1793,7 +1793,7 @@ body.app-mobile {
   font-family: var(--font-display);
   font-size: var(--fs-xl);
   font-weight: 800;
-  color: var(--texto-1);
+  color: #f8fafc;
   text-align: center;
 }
 

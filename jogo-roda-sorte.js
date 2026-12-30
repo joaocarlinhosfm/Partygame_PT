@@ -831,7 +831,12 @@ export const JOGO_RODA_SORTE = {
     }, seg);
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => {
-      this.passarTurno(ctx, `${nome} não escolheu letra a tempo!`);
+      if (eVogal) {
+        st.saldosRonda[uid] = (st.saldosRonda[uid] || 0) + 250;
+      }
+      this.passarTurno(ctx, eVogal
+        ? `${nome} não escolheu vogal a tempo (250 pts devolvidos)!`
+        : `${nome} não escolheu letra a tempo!`);
     });
   },
 
@@ -1435,7 +1440,14 @@ export const JOGO_RODA_SORTE = {
         const dica = container.querySelector("#rs-swipe-dica");
         if (ench) ench.style.setProperty("--forca", String(forcaClamped));
         if (dica) dica.textContent = `Força lançada: ${Math.round(forcaClamped * 100)}%`;
-        await enviarAcao("GIRAR", { forca: forcaClamped });
+        try {
+          await enviarAcao("GIRAR", { forca: forcaClamped });
+        } catch (e) {
+          console.warn("Erro ao enviar giro:", e);
+          enviou = false;
+          if (ench) ench.style.setProperty("--forca", "0");
+          if (dica) dica.textContent = "Falha de rede — tenta deslizar novamente.";
+        }
       };
 
       const zona = container.querySelector("#rs-swipe-zona");
@@ -1480,13 +1492,23 @@ export const JOGO_RODA_SORTE = {
       container.querySelector("#btn-rs-vogal")?.addEventListener("click", async () => {
         if (enviou) return;
         enviou = true;
-        await enviarAcao("PEDIR_VOGAL");
+        try {
+          await enviarAcao("PEDIR_VOGAL");
+        } catch (e) {
+          console.warn("Erro ao pedir vogal:", e);
+          enviou = false;
+        }
       });
 
       container.querySelector("#btn-rs-resolver")?.addEventListener("click", async () => {
         if (enviou) return;
         enviou = true;
-        await enviarAcao("PEDIR_RESOLVER");
+        try {
+          await enviarAcao("PEDIR_RESOLVER");
+        } catch (e) {
+          console.warn("Erro ao pedir resolver:", e);
+          enviou = false;
+        }
       });
       return;
     }
@@ -1543,7 +1565,14 @@ export const JOGO_RODA_SORTE = {
         enviou = true;
         btnConf.disabled = true;
         btnConf.textContent = "A enviar...";
-        await enviarAcao(eVogal ? "VOGAL" : "CONSOANTE", { letra: escolhida });
+        try {
+          await enviarAcao(eVogal ? "VOGAL" : "CONSOANTE", { letra: escolhida });
+        } catch (e) {
+          console.warn("Erro ao enviar letra:", e);
+          enviou = false;
+          btnConf.disabled = false;
+          btnConf.textContent = `Confirmar letra "${escolhida}"`;
+        }
       });
       return;
     }
@@ -1582,7 +1611,16 @@ export const JOGO_RODA_SORTE = {
       enviou = true;
       btn.disabled = true;
       btn.textContent = "A validar...";
-      await enviarAcao("RESOLVER", { texto: txt });
+      err.textContent = "";
+      try {
+        await enviarAcao("RESOLVER", { texto: txt });
+      } catch (e) {
+        console.warn("Erro ao enviar solução:", e);
+        enviou = false;
+        btn.disabled = false;
+        btn.textContent = textoBotao;
+        err.textContent = "Falha de rede. Tenta enviar novamente.";
+      }
     };
 
     btn.addEventListener("click", enviar);

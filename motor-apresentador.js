@@ -108,7 +108,8 @@ export class ApresentadorToZe {
   }
 
   definirVisivel3D(visivel) {
-    if (visivel) this.retomarLoop3D();
+    this.visivelExplicito = Boolean(visivel);
+    if (this.visivelExplicito) this.retomarLoop3D();
     else this.pausarLoop3D();
   }
 
@@ -119,7 +120,7 @@ export class ApresentadorToZe {
   }
 
   retomarLoop3D() {
-    if (!this.usando3D || this.rafAtivo || !this.renderFn || document.hidden) return;
+    if (this.visivelExplicito === false || !this.usando3D || this.rafAtivo || !this.renderFn || document.hidden) return;
     this.rafAtivo = true;
     this.rafId = requestAnimationFrame(this.renderFn);
   }
@@ -154,10 +155,12 @@ export class ApresentadorToZe {
   }
 
   calar() {
+    this.falaSeq = (this.falaSeq || 0) + 1;
     this.aFalar = false;
     this.bocaAberta = 0;
     clearTimeout(this.cartoonTimer);
     clearTimeout(this.balaoTimer);
+    clearTimeout(this.falaTimer);
     if ("speechSynthesis" in window) {
       try { window.speechSynthesis.cancel(); } catch {}
     }
@@ -224,6 +227,7 @@ export class ApresentadorToZe {
   }
 
   falarWebSpeech(texto) {
+    const seq = this.falaSeq || 0;
     try {
       const u = new SpeechSynthesisUtterance(texto);
       const voz = this.obterVozAtiva();
@@ -246,10 +250,32 @@ export class ApresentadorToZe {
 
       u.rate = prosodia.rate;
       u.pitch = prosodia.pitch;
-      u.onstart = () => { this.aFalar = true; };
-      u.onend = () => { this.aFalar = false; this.bocaAberta = 0; };
-      u.onerror = () => { this.aFalar = false; this.bocaAberta = 0; };
-      window.speechSynthesis.speak(u);
+      u.onstart = () => {
+        if (seq !== this.falaSeq) return;
+        this.aFalar = true;
+      };
+      u.onend = () => {
+        if (seq !== this.falaSeq) return;
+        this.aFalar = false;
+        this.bocaAberta = 0;
+      };
+      u.onerror = (ev) => {
+        if (seq !== this.falaSeq) return;
+        this.aFalar = false;
+        this.bocaAberta = 0;
+        if (ev?.error && ev.error !== "canceled" && ev.error !== "interrupted") {
+          this.falarCartoon(texto);
+        }
+      };
+      // Pequeno diferimento evita que cancel() síncrono descarte a nova utterance em Chrome/Safari
+      this.falaTimer = setTimeout(() => {
+        if (seq !== this.falaSeq) return;
+        try {
+          window.speechSynthesis.speak(u);
+        } catch {
+          this.falarCartoon(texto);
+        }
+      }, 20);
     } catch {
       this.falarCartoon(texto);
     }

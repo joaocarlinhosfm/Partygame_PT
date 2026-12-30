@@ -62,10 +62,14 @@ function lerSalaLocal(codigo) {
 
 function gravarSalaLocal(codigo, dados) {
   const cod = codigo.toUpperCase();
-  if (dados === null) {
-    localStorage.removeItem(chaveSalaLocal(cod));
-  } else {
-    localStorage.setItem(chaveSalaLocal(cod), JSON.stringify(dados));
+  try {
+    if (dados === null) {
+      localStorage.removeItem(chaveSalaLocal(cod));
+    } else {
+      localStorage.setItem(chaveSalaLocal(cod), JSON.stringify(dados));
+    }
+  } catch (e) {
+    console.warn("Falha ao gravar sala local:", e);
   }
   notificarOuvintesLocais(cod, dados);
   if (busLocal) {
@@ -297,24 +301,42 @@ export function escutarSala(codigo, callback, { comoAnfitriao = false } = {}) {
   // Anfitrião (TV) lê a raiz completa da sala
   if (comoAnfitriao) {
     const r = fbMod.ref(fbDb, `salas/${cod}`);
-    return fbMod.onValue(r, (snap) => {
-      callback(snap.exists() ? snap.val() : null);
-    });
+    return fbMod.onValue(
+      r,
+      (snap) => {
+        callback(snap.exists() ? snap.val() : null);
+      },
+      (err) => {
+        console.warn("Erro no listener RTDB da sala (TV):", err);
+        callback(null);
+      }
+    );
   }
 
   // Telemóveis lêem apenas nós públicos + o seu próprio nó privado (respeitando RTDB Rules)
   const estado = { meta: null, jogadores: {}, ronda: null, meuPrivado: null };
   let metaCarregada = false;
   let agendado = false;
+  let ativo = true;
 
   const emitir = () => {
-    if (!metaCarregada) return;
+    if (!ativo || !metaCarregada) return;
     if (agendado) return;
     agendado = true;
     queueMicrotask(() => {
       agendado = false;
+      if (!ativo) return;
       callback(estado.meta ? { ...estado } : null);
     });
+  };
+
+  const aoErroNo = (no) => (err) => {
+    console.warn(`Erro no listener RTDB (${no}):`, err);
+    if (no === "meta") {
+      metaCarregada = true;
+      estado.meta = null;
+      emitir();
+    }
   };
 
   const unsubs = [
@@ -322,22 +344,23 @@ export function escutarSala(codigo, callback, { comoAnfitriao = false } = {}) {
       metaCarregada = true;
       estado.meta = s.exists() ? s.val() : null;
       emitir();
-    }),
+    }, aoErroNo("meta")),
     fbMod.onValue(fbMod.ref(fbDb, `salas/${cod}/jogadores`), (s) => {
       estado.jogadores = s.exists() ? s.val() : {};
       emitir();
-    }),
+    }, aoErroNo("jogadores")),
     fbMod.onValue(fbMod.ref(fbDb, `salas/${cod}/ronda`), (s) => {
       estado.ronda = s.exists() ? s.val() : null;
       emitir();
-    }),
+    }, aoErroNo("ronda")),
     fbMod.onValue(fbMod.ref(fbDb, `salas/${cod}/privado/${meuUid}`), (s) => {
       estado.meuPrivado = s.exists() ? s.val() : null;
       emitir();
-    })
+    }, aoErroNo("privado"))
   ];
 
   return () => {
+    ativo = false;
     unsubs.forEach((u) => { try { u(); } catch {} });
   };
 }
@@ -515,6 +538,11 @@ export async function marcarDesconectado(codigo, removerSeLobby = false) {
     return;
   }
   if (removerSeLobby) {
+    try {
+      await fbMod.onDisconnect(fbMod.ref(fbDb, `salas/${cod}/jogadores/${meuUid}/conectado`)).cancel();
+    } catch (e) {
+      console.warn("Falha ao cancelar onDisconnect:", e);
+    }
     await fbMod.remove(fbMod.ref(fbDb, `salas/${cod}/jogadores/${meuUid}`));
   } else {
     await fbMod.set(fbMod.ref(fbDb, `salas/${cod}/jogadores/${meuUid}/conectado`), false);

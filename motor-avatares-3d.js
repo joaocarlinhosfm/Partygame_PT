@@ -78,6 +78,9 @@ async function garantirEngine3D() {
           ev.preventDefault();
           webglFalhou = true;
           pararLoopPalcos();
+          for (const palco of palcosAtivos) {
+            palco.canvas?.parentElement?.classList.remove("is-3d-pronto");
+          }
         });
 
         scenePartilhada = new THREE.Scene();

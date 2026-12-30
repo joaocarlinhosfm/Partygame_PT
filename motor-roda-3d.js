@@ -190,6 +190,28 @@ function montarCenaRoda(canvas) {
 
   try {
     if (rendererRoda && canvasVinculado !== canvas) {
+      if (scene) {
+        const descartados = new Set();
+        scene.traverse((obj) => {
+          if (obj.geometry && !descartados.has(obj.geometry)) {
+            descartados.add(obj.geometry);
+            obj.geometry.dispose();
+          }
+          if (obj.material) {
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of mats) {
+              if (!descartados.has(m)) {
+                descartados.add(m);
+                m.dispose();
+              }
+            }
+          }
+        });
+      }
+      texturaFace?.dispose();
+      texturaFace = null;
+      texturaHub?.dispose();
+      texturaHub = null;
       rendererRoda.dispose();
       rendererRoda = null;
     }
@@ -207,7 +229,8 @@ function montarCenaRoda(canvas) {
     canvas.addEventListener("webglcontextlost", (ev) => {
       ev.preventDefault();
       webglFalhou = true;
-    });
+      canvas.closest(".rs-roda-wrap")?.classList.remove("is-roda-3d");
+    }, { once: true });
 
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(36, 1, 0.1, 40);

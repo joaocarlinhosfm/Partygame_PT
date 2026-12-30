@@ -231,8 +231,12 @@ export const JOGO_TRIVIA_TUGA = {
     const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
 
+    const salaAtual = ctx.obterSala();
     const triviaSessao = ctx.sessaoJogo.trivia;
-    const res = this.calcularResultados(ctx.obterSala(), st, triviaSessao);
+    for (const [uid, resp] of Object.entries(salaAtual?.ronda?.respostas || {})) {
+      if (resp?.usou5050) triviaSessao.usou5050[uid] = true;
+    }
+    const res = this.calcularResultados(salaAtual, st, triviaSessao);
     try {
       await ctx.aplicarPontosRonda(res);
     } catch (e) {
@@ -663,7 +667,20 @@ export const JOGO_TRIVIA_TUGA = {
             b.classList.add("is-eliminada");
           }
         });
-        await aoEnviarResposta({ usou5050: true });
+        try {
+          await aoEnviarResposta({ usou5050: true });
+        } catch (e) {
+          console.warn("Erro ao ativar 50/50:", e);
+          btn5050.disabled = false;
+          btn5050.textContent = "Usar 50/50";
+          paraLista(pub.eliminadas5050).forEach((elIdx) => {
+            const b = container.querySelector(`.tr-btn-opcao[data-idx="${cssEscape(elIdx)}"]`);
+            if (b) {
+              b.disabled = false;
+              b.classList.remove("is-eliminada");
+            }
+          });
+        }
       });
     }
   }

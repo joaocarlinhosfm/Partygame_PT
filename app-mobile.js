@@ -158,7 +158,10 @@ async function inicializarMobile() {
 }
 
 function mostrarTelaMobile(nome) {
-  if (nome !== "JOGO") limparTimerAutoDesenho();
+  if (nome !== "JOGO") {
+    limparTimerAutoDesenho();
+    clearInterval(estadoM.timerInterval);
+  }
   document.body.dataset.estado = nome;
   document.querySelectorAll(".app-mobile .tela").forEach((el) => {
     el.classList.toggle("is-active", el.dataset.tela === nome);
@@ -500,11 +503,29 @@ async function executarEntrada(codigo, nome, avatar, cor, acessorio = "nenhum") 
   }
 }
 
+function encerrarSessaoMobile(msgErro) {
+  if (estadoM.unsubSala) {
+    estadoM.unsubSala();
+    estadoM.unsubSala = null;
+  }
+  clearInterval(estadoM.timerInterval);
+  if (estadoM.codigoSala) {
+    limparSessao(estadoM.codigoSala);
+  }
+  estadoM.codigoSala = "";
+  estadoM.sala = null;
+  estadoM.ultimoRenderJogoChave = "";
+  dom.headerSala.textContent = "";
+  dom.headerSala.classList.add("is-oculto");
+  dom.badgeVip.classList.add("is-oculto");
+  dom.headerPontos.textContent = "";
+  mostrarTelaMobile("ENTRAR");
+  dom.erroEntrar.textContent = msgErro;
+}
+
 function aoAtualizarSalaMobile(sala) {
   if (!sala) {
-    clearInterval(estadoM.timerInterval);
-    mostrarTelaMobile("ENTRAR");
-    dom.erroEntrar.textContent = "A sala foi encerrada.";
+    encerrarSessaoMobile("A sala foi encerrada.");
     return;
   }
 
@@ -519,8 +540,7 @@ function aoAtualizarSalaMobile(sala) {
   }
 
   if (!eu) {
-    mostrarTelaMobile("ENTRAR");
-    dom.erroEntrar.textContent = "Foste removido da sala pelo anfitrião.";
+    encerrarSessaoMobile("Foste removido da sala pelo anfitrião.");
     return;
   }
 
@@ -795,7 +815,12 @@ function inicializarPwa() {
     return;
   }
 
-  const dispensado = localStorage.getItem(CHAVE_PWA_DISPENSADO) === "1";
+  let dispensado = false;
+  try {
+    dispensado = localStorage.getItem(CHAVE_PWA_DISPENSADO) === "1";
+  } catch {
+    dispensado = false;
+  }
 
   const esconderBanner = () => {
     dom.pwaBanner?.classList.add("is-oculto");

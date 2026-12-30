@@ -65,6 +65,7 @@ export const JOGO_QUEM_FAMILIA = {
     const st = ctx.estadoLocal;
     if (!st || st.votacaoIniciada || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     st.votacaoIniciada = true;
+    const gen = ctx.timers.geracao;
     const seg = st.tempoVotar;
     ctx.marcarInicioFase();
     ctx.audio.tocar("clique");
@@ -80,7 +81,7 @@ export const JOGO_QUEM_FAMILIA = {
       console.error("Erro ao abrir fase VOTAR (QF):", e);
     }
 
-    if (ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.iniciarTemporizadorFase(seg * 1000, () => this.revelar(ctx));
   },
 

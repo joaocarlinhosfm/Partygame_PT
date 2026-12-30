@@ -520,13 +520,18 @@ export const JOGO_RESPOSTA_TUGA = {
     }
 
     for (const [uidVotante, v] of Object.entries(votos)) {
+      if (!v) continue;
+      const usadasVotante = new Set();
       const atribuicoes = [
         { id: v.ouro, peso: 3, med: "🥇" },
         { id: v.prata, peso: 2, med: "🥈" },
         { id: v.bronze, peso: 1, med: "🥉" }
       ];
       for (const a of atribuicoes) {
-        if (!a.id || pontosMedalhaPorId[a.id] === undefined) continue;
+        if (!a.id || pontosMedalhaPorId[a.id] === undefined || usadasVotante.has(a.id)) continue;
+        const item = lista.find((it) => it.id === a.id);
+        if (item && item.autorUid === uidVotante) continue;
+        usadasVotante.add(a.id);
         pontosMedalhaPorId[a.id] += a.peso;
         medalhasPorId[a.id].push({
           med: a.med,
@@ -862,7 +867,14 @@ export const JOGO_RESPOSTA_TUGA = {
           votou = true;
           btn.classList.add("is-selecionado");
           container.querySelectorAll(".rt-btn-duelo").forEach((b) => { b.disabled = true; });
-          await aoEnviarVoto({ lado: btn.dataset.lado });
+          try {
+            await aoEnviarVoto({ lado: btn.dataset.lado });
+          } catch (e) {
+            console.warn("Erro ao votar no duelo:", e);
+            votou = false;
+            btn.classList.remove("is-selecionado");
+            container.querySelectorAll(".rt-btn-duelo").forEach((b) => { b.disabled = false; });
+          }
         });
       });
       return;
@@ -1020,11 +1032,19 @@ export const JOGO_RESPOSTA_TUGA = {
         btnConf.disabled = true;
         btnLimpar.disabled = true;
         btnConf.textContent = "A enviar...";
-        await aoEnviarVoto({
-          ouro: ordemEscolhas[0] || "",
-          prata: ordemEscolhas[1] || "",
-          bronze: ordemEscolhas[2] || ""
-        });
+        try {
+          await aoEnviarVoto({
+            ouro: ordemEscolhas[0] || "",
+            prata: ordemEscolhas[1] || "",
+            bronze: ordemEscolhas[2] || ""
+          });
+        } catch (e) {
+          console.warn("Erro ao enviar medalhas:", e);
+          enviando = false;
+          btnConf.disabled = false;
+          btnLimpar.disabled = false;
+          btnConf.textContent = "Confirmar medalhas";
+        }
       });
     }
   }
