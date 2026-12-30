@@ -216,7 +216,6 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
 }
 
 .app-tv .tela {
-  position: relative;
   z-index: 1;
   padding: var(--sp-8) clamp(24px, 4vw, 48px);
   overflow-y: auto;
