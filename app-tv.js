@@ -112,6 +112,8 @@ const dom = {
   defModoFamilia: document.getElementById("def-modo-familia"),
   defSom: document.getElementById("def-som"),
   defTeste2: document.getElementById("def-teste-2"),
+  defTeste1: document.getElementById("def-teste-1"),
+  btnDefTesteSolo: document.getElementById("btn-def-teste-solo"),
 
   modalPausa: document.getElementById("modal-pausa"),
   pausaJogadoresLista: document.getElementById("pausa-jogadores-lista"),
@@ -177,7 +179,8 @@ const app = {
     vozToze: (() => { try { return localStorage.getItem("serao_toze_modo_voz") || "pt"; } catch { return "pt"; } })(),
     vozPtUri: (() => { try { return localStorage.getItem("serao_toze_voz_pt") || ""; } catch { return ""; } })(),
     somAtivo: true,
-    modoTeste2: false
+    modoTeste2: false,
+    modoTeste1: false
   },
   usadasPorJogo: {
     quem_familia: new Set(),
@@ -462,6 +465,7 @@ function aplicarConfigLocal(cfg) {
   dom.defModoFamilia.checked = Boolean(app.config.modoFamilia);
   dom.defSom.checked = Boolean(app.config.somAtivo);
   dom.defTeste2.checked = Boolean(app.config.modoTeste2);
+  if (dom.defTeste1) dom.defTeste1.checked = Boolean(app.config.modoTeste1);
 }
 
 function renderizarMenuJogos() {
@@ -582,6 +586,38 @@ function ligarEventosUI() {
     toze.somGlobalAtivo = somAnt;
   });
 
+  dom.btnDefTesteSolo?.addEventListener("click", async () => {
+    audio.desbloquear();
+    audio.tocar("clique");
+    aplicarConfigLocal({
+      tema: dom.defTema.value,
+      totalRondas: Number(dom.defRondas.value),
+      filtro: dom.defFiltro.value,
+      vozToze: dom.defVoz.value,
+      vozPtUri: dom.defVozPt ? dom.defVozPt.value : "",
+      modoFamilia: dom.defModoFamilia.checked,
+      somAtivo: dom.defSom.checked,
+      modoTeste2: true,
+      modoTeste1: true
+    });
+    if (dom.defTeste2) dom.defTeste2.checked = true;
+    if (dom.defTeste1) dom.defTeste1.checked = true;
+    fecharModalAcessivel(dom.modalDef);
+    if (app.codigoSala) {
+      await atualizarConfig(app.codigoSala, {
+        tema: app.config.tema,
+        totalRondas: app.config.totalRondas,
+        filtro: app.config.filtro,
+        modoFamilia: app.config.modoFamilia,
+        modoTeste2: true,
+        modoTeste1: true
+      });
+      atualizarBotaoComecarLobby();
+    } else {
+      await abrirNovaSala(null);
+    }
+  });
+
   dom.btnGuardarDef.addEventListener("click", async () => {
     aplicarConfigLocal({
       tema: dom.defTema.value,
@@ -591,7 +627,8 @@ function ligarEventosUI() {
       vozPtUri: dom.defVozPt ? dom.defVozPt.value : "",
       modoFamilia: dom.defModoFamilia.checked,
       somAtivo: dom.defSom.checked,
-      modoTeste2: dom.defTeste2.checked
+      modoTeste2: dom.defTeste2.checked,
+      modoTeste1: Boolean(dom.defTeste1?.checked)
     });
     fecharModalAcessivel(dom.modalDef);
     if (app.codigoSala) {
@@ -600,7 +637,8 @@ function ligarEventosUI() {
         totalRondas: app.config.totalRondas,
         filtro: app.config.filtro,
         modoFamilia: app.config.modoFamilia,
-        modoTeste2: app.config.modoTeste2
+        modoTeste2: app.config.modoTeste2,
+        modoTeste1: app.config.modoTeste1
       });
     }
     atualizarBotaoComecarLobby();
@@ -754,7 +792,8 @@ async function abrirNovaSala(jogoId = null) {
         totalRondas: app.config.totalRondas,
         filtro: app.config.filtro,
         modoFamilia: app.config.modoFamilia,
-        modoTeste2: app.config.modoTeste2
+        modoTeste2: app.config.modoTeste2,
+        modoTeste1: app.config.modoTeste1
       }
     });
 
@@ -855,6 +894,7 @@ function pararTimerLobbyParado() {
 }
 
 function obterMinJogadores() {
+  if (app.config.modoTeste1) return 1;
   if (app.config.modoTeste2) return 2;
   const jogo = CATALOGO_JOGOS.find((j) => j.id === app.sala?.meta?.jogoAtivo);
   return jogo?.minJogadores || 3;
