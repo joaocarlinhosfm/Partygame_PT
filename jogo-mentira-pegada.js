@@ -187,7 +187,7 @@ export const JOGO_MENTIRA_PEGADA = {
           estatisticasDelta[autorUid].mentirasEnganadas += enganados.length;
         }
         const extra = `Enganaste ${enganados.length} ${enganados.length === 1 ? "familiar" : "familiares"} (+${ganho} pts)`;
-        resumos[autorUid] = resumos[autorUid] ? `${resumos[autorUid]} · ${extra}` : extra;
+        resumos[autorUid] = resumos[autorUid] ? `${resumos[autorUid]}. ${extra}` : extra;
 
         for (const vitUid of enganados) {
           eventosEngano.push({
@@ -293,42 +293,63 @@ export const JOGO_MENTIRA_PEGADA = {
       const visiveis = rev.passos.slice(0, passoAtual);
       const mostrouVerdade = visiveis.some((p) => p.tipo === "verdade");
 
-      container.innerHTML = `
-        <div class="cartao-pergunta-tv">
-          <p class="texto-pergunta-tv">${this.formatarFraseComLacuna(pub.frase, mostrouVerdade ? rev.verdadeTexto : "_____")}</p>
-          ${mostrouVerdade && rev.explicacao ? `<p class="texto-apoio" style="margin:12px auto 0;">${escaparHtml(rev.explicacao)}</p>` : ""}
-        </div>
-        <div class="tv-grelha-opcoes">
-          ${visiveis.map((p, idx) => {
-            if (p.tipo === "verdade") {
-              return `
-                <article class="cartao-opcao-tv is-verdade stagger-item" style="--i:${idx}">
-                  <div class="opcao-tv-topo">
-                    <span class="opcao-tv-titulo">✅ ${escaparHtml(p.texto)}</span>
-                    <span class="etiqueta-destaque">A VERDADE</span>
-                  </div>
-                  <div class="opcao-tv-etiquetas">
-                    ${p.acertaram.length
-                      ? p.acertaram.map((j) => `<span class="etiqueta-votante">${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")
-                      : `<span class="etiqueta-votante">Ninguém acertou!</span>`}
-                  </div>
-                </article>
-              `;
-            }
-            return `
-              <article class="cartao-opcao-tv is-mentira-revelada stagger-item" style="--i:${idx}">
-                <div class="opcao-tv-topo">
-                  <span class="opcao-tv-titulo">🤥 ${escaparHtml(p.texto)}</span>
-                  <span class="rotulo-pequeno">Mentira de ${escaparHtml(p.autoresNomes.join(" & "))}</span>
-                </div>
-                <div class="opcao-tv-etiquetas">
-                  ${p.enganados.map((j) => `<span class="etiqueta-votante">Caíu: ${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")}
-                </div>
-              </article>
-            `;
-          }).join("")}
-        </div>
-      `;
+      let grelha = container.querySelector(".tv-grelha-opcoes[data-mp-rev]");
+      if (!grelha) {
+        container.innerHTML = `
+          <div class="cartao-pergunta-tv" data-mp-cab="1">
+            <p class="texto-pergunta-tv" id="mp-frase-rev">${this.formatarFraseComLacuna(pub.frase, "_____")}</p>
+            <p class="texto-apoio explicacao-verdade is-oculto" id="mp-expl-rev"></p>
+          </div>
+          <div class="tv-grelha-opcoes" data-mp-rev="1"></div>
+        `;
+        grelha = container.querySelector(".tv-grelha-opcoes[data-mp-rev]");
+      }
+
+      if (mostrouVerdade) {
+        const fraseEl = container.querySelector("#mp-frase-rev");
+        if (fraseEl && !fraseEl.dataset.preenchida) {
+          fraseEl.innerHTML = this.formatarFraseComLacuna(pub.frase, rev.verdadeTexto);
+          fraseEl.dataset.preenchida = "1";
+        }
+        const explEl = container.querySelector("#mp-expl-rev");
+        if (explEl && rev.explicacao) {
+          explEl.textContent = rev.explicacao;
+          explEl.classList.remove("is-oculto");
+        }
+      }
+
+      // Atualização incremental: só anexa o passo novo com .is-novo-reveal
+      visiveis.forEach((p, idx) => {
+        if (grelha.querySelector(`[data-mp-idx="${idx}"]`)) return;
+        const card = document.createElement("article");
+        card.dataset.mpIdx = String(idx);
+        if (p.tipo === "verdade") {
+          card.className = "cartao-opcao-tv is-verdade is-novo-reveal";
+          card.innerHTML = `
+            <div class="opcao-tv-topo">
+              <span class="opcao-tv-titulo">✅ ${escaparHtml(p.texto)}</span>
+              <span class="meta-etiqueta">Verdade</span>
+            </div>
+            <div class="opcao-tv-etiquetas">
+              ${p.acertaram.length
+                ? p.acertaram.map((j) => `<span class="etiqueta-votante">${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")
+                : `<span class="etiqueta-votante">Ninguém acertou!</span>`}
+            </div>
+          `;
+        } else {
+          card.className = "cartao-opcao-tv is-mentira-revelada is-novo-reveal";
+          card.innerHTML = `
+            <div class="opcao-tv-topo">
+              <span class="opcao-tv-titulo">🤥 ${escaparHtml(p.texto)}</span>
+              <span class="meta-etiqueta">Mentira de ${escaparHtml(p.autoresNomes.join(" e "))}</span>
+            </div>
+            <div class="opcao-tv-etiquetas">
+              ${p.enganados.map((j) => `<span class="etiqueta-votante">Caiu: ${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")}
+            </div>
+          `;
+        }
+        grelha.appendChild(card);
+      });
     }
   },
 
@@ -343,9 +364,8 @@ export const JOGO_MENTIRA_PEGADA = {
       if (jaEnviou) {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
-            <div class="m-icone-grande">🤫</div>
-            <h3 class="m-titulo-centro">Mentira guardada!</h3>
-            <p class="m-subtitulo-centro">Faz cara séria e olha para a TV enquanto os outros escrevem.</p>
+            <h3 class="m-titulo-centro">Mentira enviada</h3>
+            <p class="m-subtitulo-centro">Olha para a TV enquanto os outros terminam.</p>
           </div>
         `;
         return;
@@ -359,7 +379,7 @@ export const JOGO_MENTIRA_PEGADA = {
           <span class="m-contador-chars mono-tabular" id="mp-chars">0 / 45</span>
         </div>
         <p class="msg-erro-inline" id="mp-erro-input" role="alert"></p>
-        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-mp-enviar">Enviar Mentira</button>
+        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-mp-enviar">Enviar mentira</button>
         <button type="button" class="btn btn-secundario btn-full" id="btn-mp-ajuda">Inventar por mim (½ pontos)</button>
       `;
 
@@ -374,7 +394,9 @@ export const JOGO_MENTIRA_PEGADA = {
         erro.textContent = "";
       });
 
+      let enviando = false;
       const submeter = async (textoBruto, usouAjuda = false) => {
+        if (enviando) return;
         const texto = textoBruto.trim();
         const norm = normalizarTexto(texto);
         if (norm.length < 2) {
@@ -394,9 +416,17 @@ export const JOGO_MENTIRA_PEGADA = {
           return;
         }
 
+        enviando = true;
         btnEnviar.disabled = true;
         btnAjuda.disabled = true;
-        await aoEnviarResposta({ texto: limparExibicaoMentira(texto), usouAjuda });
+        try {
+          await aoEnviarResposta({ texto: limparExibicaoMentira(texto), usouAjuda });
+        } catch {
+          enviando = false;
+          btnEnviar.disabled = false;
+          btnAjuda.disabled = false;
+          erro.textContent = "Falha ao enviar. Tenta novamente.";
+        }
       };
 
       btnEnviar.addEventListener("click", () => submeter(inp.value, false));
@@ -424,9 +454,8 @@ export const JOGO_MENTIRA_PEGADA = {
       if (jaVotou) {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
-            <div class="m-icone-grande">🎯</div>
-            <h3 class="m-titulo-centro">Voto registado!</h3>
-            <p class="m-subtitulo-centro">Será que descobriste a verdade ou caíste numa armadilha?</p>
+            <h3 class="m-titulo-centro">Voto enviado</h3>
+            <p class="m-subtitulo-centro">Olha para a TV para ver a revelação.</p>
           </div>
         `;
         return;
@@ -437,15 +466,16 @@ export const JOGO_MENTIRA_PEGADA = {
         (op) => !(op.autoresBloqueados || []).includes(meuUid)
       );
       let escolhidaId = null;
+      let enviandoVoto = false;
 
       container.innerHTML = `
-        <div class="m-pergunta-box">Qual destas é a VERDADE?</div>
+        <div class="m-pergunta-box">Qual é a resposta verdadeira?</div>
         <div class="m-lista-opcoes-texto">
           ${opcoes.map((op) => `
             <button type="button" class="btn-voto-texto" data-id="${escaparHtml(op.id)}">${escaparHtml(op.texto)}</button>
           `).join("")}
         </div>
-        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-mp-confirmar-voto" disabled>Confirmar Voto</button>
+        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-mp-confirmar-voto" disabled>Confirmar voto</button>
       `;
 
       const botoes = container.querySelectorAll(".btn-voto-texto");
@@ -461,10 +491,17 @@ export const JOGO_MENTIRA_PEGADA = {
       });
 
       btnConfirmar.addEventListener("click", async () => {
-        if (!escolhidaId) return;
+        if (!escolhidaId || enviandoVoto) return;
+        enviandoVoto = true;
         btnConfirmar.disabled = true;
-        btnConfirmar.textContent = "A votar...";
-        await aoEnviarVoto({ opcaoId: escolhidaId });
+        btnConfirmar.textContent = "A enviar...";
+        try {
+          await aoEnviarVoto({ opcaoId: escolhidaId });
+        } catch {
+          enviandoVoto = false;
+          btnConfirmar.disabled = false;
+          btnConfirmar.textContent = "Confirmar voto";
+        }
       });
     }
   }

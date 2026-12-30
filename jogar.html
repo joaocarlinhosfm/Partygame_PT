@@ -2,7 +2,7 @@
 <html lang="pt-PT" data-tema="festa_neon">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Serão em Família — Comando</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,18 +12,16 @@
 </head>
 <body class="app-mobile" data-estado="ENTRAR">
 
-  <!-- Banner de Estado de Rede / Reconexão -->
   <div class="mobile-banner-rede" id="mobile-banner-rede" role="status" aria-live="polite">
     <span id="mobile-banner-texto">A ligar à sala...</span>
   </div>
 
-  <!-- Cabeçalho Compacto Mobile -->
   <header class="mobile-header">
-    <div class="mobile-identidade" id="mobile-identidade">
-      <span class="mobile-avatar-mini" id="mobile-header-avatar">🎮</span>
+    <div class="mobile-identidade">
+      <span class="mobile-avatar-mini" id="mobile-header-avatar" aria-hidden="true">SF</span>
       <div class="mobile-identidade-txt">
         <span class="mobile-nome-topo" id="mobile-header-nome">Serão em Família</span>
-        <span class="mobile-sala-topo mono-tabular" id="mobile-header-sala">Sem sala</span>
+        <span class="mobile-sala-topo mono-tabular is-oculto" id="mobile-header-sala"></span>
       </div>
     </div>
     <div class="mobile-topo-direita">
@@ -35,148 +33,132 @@
   <main class="mobile-main">
 
     <!-- M1. ENTRADA NA SALA -->
-    <section class="tela tela-m-entrar is-active" id="m-tela-entrar" data-tela="ENTRAR">
+    <section class="tela tela-m-entrar is-active" data-tela="ENTRAR">
       <div class="m-container">
-        <header class="m-cabecalho">
-          <h1 class="m-titulo">Entrar no Serão</h1>
-          <p class="m-subtitulo">Introduz o código da TV e cria o teu jogador.</p>
-        </header>
+        <h1 class="m-titulo">Entrar na sala</h1>
 
-        <!-- Reconexão rápida se existir sessão no localStorage -->
         <div class="cartao cartao-reconectar is-oculto" id="m-caixa-reconectar">
-          <p class="texto-apoio" id="m-reconectar-desc">Tens uma sessão ativa nesta sala.</p>
-          <button type="button" class="btn btn-primario btn-full" id="btn-m-reconectar">Voltar à Sala</button>
+          <p class="texto-apoio" id="m-reconectar-desc"></p>
+          <button type="button" class="btn btn-primario btn-full" id="btn-m-reconectar">Voltar à sala</button>
         </div>
 
         <form class="form-coluna" id="form-entrar" novalidate>
           <div class="campo-grupo">
-            <label class="campo-rotulo" for="inp-codigo">Código da Sala</label>
-            <input type="text" class="campo-input campo-codigo mono-tabular" id="inp-codigo" maxlength="4" placeholder="EX: K7M2" autocomplete="off" autocapitalize="characters" required>
+            <label class="campo-rotulo" for="inp-codigo">Código da sala</label>
+            <input type="text" class="campo-input campo-codigo mono-tabular" id="inp-codigo" maxlength="4" placeholder="K7M2" autocomplete="off" autocapitalize="characters" required>
           </div>
 
           <div class="campo-grupo">
-            <label class="campo-rotulo" for="inp-nome">O Teu Nome</label>
-            <input type="text" class="campo-input" id="inp-nome" maxlength="14" placeholder="Ex: João" autocomplete="off" required>
+            <label class="campo-rotulo" for="inp-nome">Nome</label>
+            <input type="text" class="campo-input" id="inp-nome" maxlength="14" placeholder="João" autocomplete="off" required>
           </div>
 
           <div class="campo-grupo">
-            <span class="campo-rotulo">Escolhe o Avatar</span>
+            <span class="campo-rotulo">Avatar</span>
             <div class="grelha-escolha-avatar" id="m-grelha-avatares" role="radiogroup" aria-label="Escolher avatar"></div>
           </div>
 
-          <div class="campo-grupo">
-            <span class="campo-rotulo">Cor do Cartão</span>
-            <div class="grelha-escolha-cor" id="m-grelha-cores" role="radiogroup" aria-label="Escolher cor"></div>
-          </div>
 
           <p class="msg-erro-inline" id="m-erro-entrar" role="alert"></p>
 
-          <button type="submit" class="btn btn-primario btn-lg btn-full" id="btn-m-entrar">Entrar na Sala</button>
+          <button type="submit" class="btn btn-primario btn-lg btn-full" id="btn-m-entrar">Entrar</button>
         </form>
       </div>
     </section>
 
     <!-- M2. LOBBY MOBILE -->
-    <section class="tela tela-m-lobby" id="m-tela-lobby" data-tela="LOBBY">
+    <section class="tela tela-m-lobby" data-tela="LOBBY">
       <div class="m-container">
         <div class="cartao m-perfil-card">
           <div class="m-perfil-avatar" id="m-lobby-avatar">🦊</div>
           <div class="m-perfil-info">
             <h2 class="m-perfil-nome" id="m-lobby-nome">Jogador</h2>
-            <p class="texto-apoio" id="m-lobby-status">Estás ligado à TV!</p>
           </div>
         </div>
 
-        <!-- Painel Exclusivo do VIP -->
         <div class="cartao m-painel-vip is-oculto" id="m-painel-vip">
           <div class="vip-cabecalho">
-            <span class="badge-vip">COMANDO VIP</span>
-            <span class="texto-apoio" id="m-vip-jogadores">1 jogador na sala</span>
+            <span class="badge-vip">VIP</span>
+            <span class="texto-apoio" id="m-vip-jogadores">1 jogador</span>
           </div>
 
           <div class="campo-grupo">
-            <label class="campo-rotulo" for="m-vip-jogo">Escolher Jogo</label>
+            <label class="campo-rotulo" for="m-vip-jogo">Jogo</label>
             <select class="campo-input" id="m-vip-jogo">
               <option value="quem_familia">Quem da Família?</option>
               <option value="mentira_pegada">Mentira Pegada</option>
+              <option value="roda_sorte">Roda da Família</option>
             </select>
           </div>
 
           <div class="vip-opcoes-linha">
             <button type="button" class="btn btn-secundario" id="btn-vip-modo-familia">Tempo: +50%</button>
-            <button type="button" class="btn btn-secundario" id="btn-vip-rondas">6 Rondas</button>
+            <button type="button" class="btn btn-secundario" id="btn-vip-rondas">6 rondas</button>
           </div>
 
-          <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-vip-comecar" disabled>Começar Jogo</button>
+          <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-vip-comecar" disabled>Começar jogo</button>
         </div>
 
-        <!-- Aviso para Não-VIP -->
         <div class="cartao m-espera-nao-vip" id="m-espera-nao-vip">
-          <p class="texto-apoio" id="m-texto-espera-vip">A aguardar que o VIP comece o jogo na TV...</p>
+          <p class="texto-apoio" id="m-texto-espera-vip">À espera que o VIP comece o jogo.</p>
         </div>
 
-        <!-- Barra de Reações -->
         <div class="m-reacoes-bloco">
-          <span class="rotulo-pequeno">ENVIAR REAÇÃO PARA A TV</span>
+          <span class="rotulo-campo">Reações</span>
           <div class="m-reacoes-barra" id="m-reacoes-lobby"></div>
         </div>
 
-        <button type="button" class="btn btn-ghost btn-full" id="btn-m-sair">Sair da Sala</button>
+        <button type="button" class="btn btn-ghost btn-full" id="btn-m-sair">Sair</button>
       </div>
     </section>
 
-    <!-- M3. OLHA PARA A TV (Espera / Regras / Revelação / Tabela / Pausa) -->
-    <section class="tela tela-m-espera" id="m-tela-espera" data-tela="ESPERA">
+    <!-- M3. ESPERA / OLHA PARA A TV -->
+    <section class="tela tela-m-espera" data-tela="ESPERA">
       <div class="m-container m-centro-vertical">
         <div class="cartao m-cartao-espera">
-          <div class="m-icone-grande" id="m-espera-icone">📺</div>
-          <h2 class="m-titulo-centro" id="m-espera-titulo">Olha para a TV!</h2>
-          <p class="m-subtitulo-centro" id="m-espera-desc">O Tó-Zé está a explicar a ronda.</p>
-          <div class="m-resumo-ronda is-oculto" id="m-espera-resumo"></div>
+          <h2 class="m-titulo-centro" id="m-espera-titulo">Olha para a TV</h2>
+          <p class="m-subtitulo-centro" id="m-espera-desc">O jogo continua no ecrã principal.</p>
         </div>
 
         <div class="m-vip-atalhos is-oculto" id="m-vip-atalhos">
-          <button type="button" class="btn btn-secundario btn-full is-oculto" id="btn-m-vip-saltar">Saltar Regras</button>
-          <button type="button" class="btn btn-ghost btn-full" id="btn-m-vip-pausa">Pausar Jogo</button>
+          <button type="button" class="btn btn-secundario btn-full is-oculto" id="btn-m-vip-saltar">Saltar regras</button>
+          <button type="button" class="btn btn-ghost btn-full" id="btn-m-vip-pausa">Pausar jogo</button>
         </div>
 
         <div class="m-reacoes-bloco">
-          <span class="rotulo-pequeno">REAGIR AO VIVO</span>
+          <span class="rotulo-campo">Reações</span>
           <div class="m-reacoes-barra" id="m-reacoes-jogo"></div>
         </div>
       </div>
     </section>
 
     <!-- M4. AÇÃO DO JOGO ATIVO -->
-    <section class="tela tela-m-jogo" id="m-tela-jogo" data-tela="JOGO">
+    <section class="tela tela-m-jogo" data-tela="JOGO">
       <div class="m-container">
         <div class="m-topo-ronda">
-          <span class="etiqueta-destaque" id="m-ronda-etiqueta">RONDA 1</span>
+          <span class="meta-etiqueta mono-tabular" id="m-ronda-etiqueta">Ronda 1</span>
           <span class="m-timer-pilula mono-tabular" id="m-timer-numero">--s</span>
         </div>
 
-        <div class="m-palco-input" id="m-palco-input">
-          <!-- Renderizado dinamicamente pelo módulo do jogo ativo -->
-        </div>
+        <div class="m-palco-input" id="m-palco-input"></div>
       </div>
     </section>
 
     <!-- M5. PÓDIO MOBILE -->
-    <section class="tela tela-m-podio" id="m-tela-podio" data-tela="PODIO">
+    <section class="tela tela-m-podio" data-tela="PODIO">
       <div class="m-container m-centro-vertical">
         <div class="cartao m-cartao-espera">
-          <div class="m-icone-grande" id="m-podio-icone">🏆</div>
-          <h2 class="m-titulo-centro" id="m-podio-posicao">Fim da Partida!</h2>
-          <p class="m-subtitulo-centro mono-tabular" id="m-podio-pontos">0 pontos</p>
+          <h2 class="m-titulo-centro" id="m-podio-posicao">Fim do jogo</h2>
+          <p class="m-subtitulo-centro mono-tabular" id="m-podio-pontos">0 pts</p>
         </div>
 
         <div class="m-vip-podio-acoes is-oculto" id="m-vip-podio-acoes">
-          <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-m-vip-repetir">Jogar Outra Vez</button>
-          <button type="button" class="btn btn-secundario btn-full" id="btn-m-vip-trocar">Trocar de Jogo</button>
+          <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-m-vip-repetir">Jogar novamente</button>
+          <button type="button" class="btn btn-secundario btn-full" id="btn-m-vip-trocar">Trocar de jogo</button>
         </div>
 
         <div class="m-reacoes-bloco">
-          <span class="rotulo-pequeno">CELEBRAR NA TV</span>
+          <span class="rotulo-campo">Reações</span>
           <div class="m-reacoes-barra" id="m-reacoes-podio"></div>
         </div>
       </div>

@@ -1,0 +1,822 @@
+// ==========================================================================
+// JOGO 3 — RODA DA FAMÍLIA (Wheel of Fortune PT-PT + Swipe + Painel Relâmpago)
+// ==========================================================================
+import { PAINEIS_RODA_SORTE } from "./dados-perguntas.js";
+import {
+  normalizarTexto,
+  escaparHtml,
+  audio,
+  prefereMovimentoReduzido
+} from "./motor-core.js";
+
+export const VOGAIS = ["A", "E", "I", "O", "U"];
+export const CONSOANTES = [
+  "B", "C", "D", "F", "G", "H", "J", "K", "L", "M",
+  "N", "P", "Q", "R", "S", "T", "V", "W", "X", "Y", "Z"
+];
+
+export const FATIAS_PREMIOS = [
+  { id: "p100", tipo: "pontos", valor: 100, rotulo: "100", cor: "#0284c7", texto: "#ffffff" },
+  { id: "p250", tipo: "pontos", valor: 250, rotulo: "250", cor: "#16a34a", texto: "#ffffff" },
+  { id: "p400", tipo: "pontos", valor: 400, rotulo: "400", cor: "#d97706", texto: "#ffffff" },
+  { id: "perde", tipo: "perde", valor: 0, rotulo: "PERDE A VEZ", cor: "#475569", texto: "#ffffff" },
+  { id: "p150", tipo: "pontos", valor: 150, rotulo: "150", cor: "#7c3aed", texto: "#ffffff" },
+  { id: "p500", tipo: "pontos", valor: 500, rotulo: "500", cor: "#e11d48", texto: "#ffffff" },
+  { id: "dobro", tipo: "dobro", valor: 0, rotulo: "2× DOBRO", cor: "#facc15", texto: "#0f172a" },
+  { id: "p200", tipo: "pontos", valor: 200, rotulo: "200", cor: "#0891b2", texto: "#ffffff" },
+  { id: "banca", tipo: "bancarrota", valor: 0, rotulo: "BANCARROTA", cor: "#111827", texto: "#f87171" },
+  { id: "p300", tipo: "pontos", valor: 300, rotulo: "300", cor: "#2563eb", texto: "#ffffff" },
+  { id: "escudo", tipo: "escudo", valor: 200, rotulo: "ESCUDO", cor: "#10b981", texto: "#052e16" },
+  { id: "p750", tipo: "pontos", valor: 750, rotulo: "750", cor: "#db2777", texto: "#ffffff" }
+];
+
+// Converte qualquer caractere PT (Á, Ã, Ç, etc.) para a letra base A-Z ou "" se pontuação/espaço
+export function letraBase(ch) {
+  const base = String(ch || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase();
+  return /^[A-Z]$/.test(base) ? base : "";
+}
+
+// Divide frase em até 4 linhas de 14 colunas sem partir palavras
+export function construirMatrizPainel(frase, maxCols = 14) {
+  const palavras = String(frase || "").trim().toUpperCase().split(/\s+/);
+  const linhasTexto = [];
+  let atual = "";
+
+  for (const p of palavras) {
+    if (!atual) {
+      atual = p;
+    } else if (atual.length + 1 + p.length <= maxCols) {
+      atual += " " + p;
+    } else {
+      linhasTexto.push(atual);
+      atual = p;
+    }
+  }
+  if (atual) linhasTexto.push(atual);
+
+  return linhasTexto.slice(0, 4).map((linha) => {
+    const padEsq = Math.floor((maxCols - linha.length) / 2);
+    const celulas = [];
+    for (let c = 0; c < maxCols; c++) {
+      const idx = c - padEsq;
+      const ch = idx >= 0 && idx < linha.length ? linha[idx] : " ";
+      const base = letraBase(ch);
+      if (ch === " ") {
+        celulas.push({ tipo: "vazio", ch: "", base: "", revelada: true });
+      } else if (!base) {
+        // Pontuação (-, !, ?, ...) começa visível
+        celulas.push({ tipo: "simbolo", ch, base: "", revelada: true });
+      } else {
+        celulas.push({ tipo: "letra", ch, base, revelada: false });
+      }
+    }
+    return celulas;
+  });
+}
+
+// Gera versão pública segura para o Firebase (esconde todas as letras não reveladas)
+export function serializarGrelhaPublica(matriz, destacadas = []) {
+  const destSet = new Set(destacadas);
+  return matriz.map((linha, r) =>
+    linha.map((cel, c) => {
+      if (cel.tipo === "vazio") return { t: "v" };
+      if (cel.tipo === "simbolo") return { t: "s", c: cel.ch };
+      const chave = `${r}_${c}`;
+      return cel.revelada
+        ? { t: "l", c: cel.ch, r: 1, d: destSet.has(chave) ? 1 : 0 }
+        : { t: "l", c: "", r: 0, d: 0 };
+    })
+  );
+}
+
+export function contarRestantes(matriz) {
+  let consoantes = 0;
+  let vogais = 0;
+  for (const linha of matriz) {
+    for (const cel of linha) {
+      if (cel.tipo === "letra" && !cel.revelada) {
+        if (VOGAIS.includes(cel.base)) vogais++;
+        else consoantes++;
+      }
+    }
+  }
+  return { consoantes, vogais, total: consoantes + vogais };
+}
+
+export function obterTextoMascarado(matriz) {
+  return matriz
+    .map((linha) =>
+      linha
+        .map((c) => {
+          if (c.tipo === "vazio") return " ";
+          if (c.tipo === "simbolo") return c.ch;
+          return c.revelada ? c.ch : "•";
+        })
+        .join("")
+        .replace(/\s+/g, " ")
+        .trim()
+    )
+    .filter(Boolean)
+    .join(" / ");
+}
+
+// ==========================================================================
+// MOTOR VISUAL DA RODA EM CANVAS HiDPI (Sorteio de Jogadores + Roda Prémios)
+// ==========================================================================
+let animacaoRodaAtiva = { id: 0, giroId: "" };
+
+function desenharRodaCanvas(canvas, fatias, anguloRad) {
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const tamanhoCss = Math.max(260, Math.min(360, canvas.clientWidth || 320));
+  if (canvas.width !== Math.round(tamanhoCss * dpr)) {
+    canvas.width = Math.round(tamanhoCss * dpr);
+    canvas.height = Math.round(tamanhoCss * dpr);
+  }
+
+  ctx.save();
+  ctx.resetTransform();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.scale(dpr, dpr);
+
+  const cx = tamanhoCss / 2;
+  const cy = tamanhoCss / 2;
+  const raio = tamanhoCss / 2 - 14;
+  const n = fatias.length;
+  const passo = (Math.PI * 2) / n;
+
+  // Anel exterior da roda
+  ctx.beginPath();
+  ctx.arc(cx, cy, raio + 8, 0, Math.PI * 2);
+  ctx.fillStyle = "#0f172a";
+  ctx.fill();
+
+  for (let i = 0; i < n; i++) {
+    const f = fatias[i];
+    const ini = anguloRad + i * passo;
+    const fim = ini + passo;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, raio, ini, fim);
+    ctx.closePath();
+    ctx.fillStyle = f.cor;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Texto radial nítido
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ini + passo / 2);
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = f.texto || "#ffffff";
+    const fonteSize = n > 8 ? 13 : 15;
+    ctx.font = `800 ${fonteSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    ctx.fillText(f.rotulo, raio - 14, 0);
+    ctx.restore();
+
+    // Pino metálico no rebordo de cada fatia
+    const px = cx + Math.cos(ini) * (raio + 2);
+    const py = cy + Math.sin(ini) * (raio + 2);
+    ctx.beginPath();
+    ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = "#facc15";
+    ctx.fill();
+  }
+
+  // Centro do cubo da roda
+  ctx.beginPath();
+  ctx.arc(cx, cy, 26, 0, Math.PI * 2);
+  ctx.fillStyle = "#0f172a";
+  ctx.fill();
+  ctx.strokeStyle = "#facc15";
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `800 13px "Space Grotesk", system-ui, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("SF", cx, cy + 1);
+
+  ctx.restore();
+}
+
+function animarRodaParaAlvo(canvas, fatias, giro) {
+  if (!canvas || !fatias.length || !giro) return;
+  const n = fatias.length;
+  const passo = (Math.PI * 2) / n;
+  // Ponteiro fixo no topo (-PI/2): calcula o ângulo exato para o centro da fatia alvo ficar no topo
+  const centroFatia = giro.indiceAlvo * passo + passo / 2;
+  const angBase = -Math.PI / 2 - centroFatia;
+  const voltas = Math.max(3, Math.round(3 + (giro.forca || 0.7) * 3));
+  const angFinal = angBase + voltas * Math.PI * 2 + (giro.desvio || 0) * passo * 0.28;
+  const angInicial = giro.angInicial || 0;
+
+  if (prefereMovimentoReduzido()) {
+    desenharRodaCanvas(canvas, fatias, angFinal);
+    return;
+  }
+
+  if (animacaoRodaAtiva.giroId === giro.id) return;
+  cancelAnimationFrame(animacaoRodaAtiva.id);
+  animacaoRodaAtiva.giroId = giro.id;
+
+  const duracaoMs = giro.duracaoMs || 3600;
+  const inicio = performance.now();
+  let ultimoPino = -1;
+
+  const step = (agora) => {
+    const t = Math.min(1, (agora - inicio) / duracaoMs);
+    // Ease-out quíntico (desaceleração natural de roda pesada)
+    const ease = 1 - Math.pow(1 - t, 4.2);
+    const angAtual = angInicial + (angFinal - angInicial) * ease;
+
+    desenharRodaCanvas(canvas, fatias, angAtual);
+
+    const pinoAtual = Math.floor(((angAtual + Math.PI / 2) / passo) + 10000);
+    if (pinoAtual !== ultimoPino) {
+      ultimoPino = pinoAtual;
+      audio.tocar("pino", pinoAtual);
+    }
+
+    if (t < 1 && animacaoRodaAtiva.giroId === giro.id) {
+      animacaoRodaAtiva.id = requestAnimationFrame(step);
+    }
+  };
+
+  animacaoRodaAtiva.id = requestAnimationFrame(step);
+}
+
+// ==========================================================================
+// MÓDULO EXPORTADO (Interface Padrão + Fluxo Turnos Roda da Família)
+// ==========================================================================
+export const JOGO_RODA_SORTE = {
+  id: "roda_sorte",
+  nome: "Roda da Família",
+
+  escolherPainel(usadasSet) {
+    let pool = PAINEIS_RODA_SORTE.filter((p) => !usadasSet.has(p.id));
+    if (!pool.length) pool = [...PAINEIS_RODA_SORTE];
+    const escolhido = pool[Math.floor(Math.random() * pool.length)];
+    usadasSet.add(escolhido.id);
+    return escolhido;
+  },
+
+  prepararRonda({ numero, totalRondas, usadasSet, config, jogadoresLista, ordemExistente, proximoInicialUid }) {
+    const painel = this.escolherPainel(usadasSet);
+    const matriz = construirMatrizPainel(painel.frase, 14);
+    const eFinal = numero === totalRondas;
+    const eRelampago = eFinal && totalRondas >= 2;
+
+    const ativos = (jogadoresLista || []).filter((j) => j.conectado !== false);
+    const ordem = ordemExistente && ordemExistente.length
+      ? ordemExistente.filter((u) => ativos.some((j) => j.uid === u))
+      : ativos.map((j) => j.uid);
+
+    // Acrescentar eventuais reconectados que não estavam na ordem
+    for (const j of ativos) {
+      if (!ordem.includes(j.uid)) ordem.push(j.uid);
+    }
+
+    const saldosRonda = {};
+    const escudos = {};
+    for (const uid of ordem) {
+      saldosRonda[uid] = 0;
+      escudos[uid] = 0;
+    }
+
+    const precisaSorteio = numero === 1 && !eRelampago;
+    const indiceSorteado = Math.floor(Math.random() * Math.max(1, ordem.length));
+    const jogadorInicial = proximoInicialUid && ordem.includes(proximoInicialUid)
+      ? proximoInicialUid
+      : ordem[indiceSorteado] || "";
+
+    const tempoDecisao = config.modoFamilia ? 24 : 15;
+    const tempoLetra = config.modoFamilia ? 22 : 15;
+    const tempoResolver = config.modoFamilia ? 30 : 20;
+
+    return {
+      estadoLocalTV: {
+        painel,
+        matriz,
+        solucaoNorm: normalizarTexto(painel.frase),
+        eFinal,
+        eRelampago,
+        tempoDecisao,
+        tempoLetra,
+        tempoResolver,
+        ordem,
+        indiceTurno: Math.max(0, ordem.indexOf(jogadorInicial)),
+        saldosRonda,
+        escudos,
+        letrasUsadas: [],
+        fatiaAtual: null,
+        ultimoSeqPorUid: {},
+        bloqueadosRelampago: {},
+        vencedorUid: ""
+      },
+      rondaFirebase: {
+        numero,
+        totalRondas,
+        eFinal,
+        fase: precisaSorteio ? "SORTEIO" : (eRelampago ? "RELAMPAGO_INTRO" : "PAINEL_INTRO"),
+        terminaEm: Date.now() + (precisaSorteio ? 4200 : 3200),
+        duracaoSeg: precisaSorteio ? 4 : 3,
+        perguntaId: painel.id,
+        dadosPublicos: {
+          tema: painel.tema,
+          eRelampago,
+          grelha: serializarGrelhaPublica(matriz),
+          textoMascarado: obterTextoMascarado(matriz),
+          letrasUsadas: [],
+          ordemTurnos: ordem,
+          jogadorAtualUid: jogadorInicial,
+          saldosRonda,
+          escudos,
+          valorAtual: null,
+          soFaltamVogais: false,
+          vogaisRestantes: contarRestantes(matriz).vogais,
+          giro: precisaSorteio
+            ? {
+                id: `sorteio_${Date.now()}`,
+                tipo: "jogadores",
+                indiceAlvo: indiceSorteado,
+                forca: 0.78,
+                desvio: (Math.random() - 0.5),
+                duracaoMs: 3600
+              }
+            : null,
+          avisoPainel: precisaSorteio
+            ? "A rodar para sortear quem começa!"
+            : (eRelampago ? "Painel Relâmpago! Dedos no botão!" : `Tema: ${painel.tema}`),
+          relampagoResponderUid: "",
+          bloqueadosRelampago: {}
+        },
+        respostas: {},
+        votos: {}
+      }
+    };
+  },
+
+  // ========================================================================
+  // RENDERIZAÇÃO NA TV (Incremental — zero piscar nas letras já reveladas)
+  // ========================================================================
+  renderTV(container, sala) {
+    const ronda = sala.ronda;
+    if (!ronda) return;
+    const pub = ronda.dadosPublicos || {};
+    const jogadores = sala.jogadores || {};
+
+    // Fase de Sorteio Inicial (Roda dos Jogadores)
+    if (ronda.fase === "SORTEIO") {
+      const ordem = pub.ordemTurnos || [];
+      const fatiasJog = ordem.map((uid, i) => {
+        const j = jogadores[uid] || { nome: "?", avatar: "🙂", cor: "#ff4d6d" };
+        return {
+          rotulo: `${j.avatar} ${j.nome.slice(0, 10)}`,
+          cor: j.cor || FATIAS_PREMIOS[i % FATIAS_PREMIOS.length].cor,
+          texto: "#ffffff"
+        };
+      });
+
+      if (!container.querySelector(".rs-sorteio-palco")) {
+        container.innerHTML = `
+          <div class="rs-sorteio-palco stagger-item">
+            <h3 class="titulo-secao">Quem começa a rodar?</h3>
+            <div class="rs-roda-wrap">
+              <div class="rs-ponteiro" aria-hidden="true"></div>
+              <canvas id="rs-canvas-roda" class="rs-canvas-roda"></canvas>
+            </div>
+            <p class="texto-apoio" id="rs-aviso-roda">${escaparHtml(pub.avisoPainel || "")}</p>
+          </div>
+        `;
+      } else {
+        const av = container.querySelector("#rs-aviso-roda");
+        if (av) av.textContent = pub.avisoPainel || "";
+      }
+
+      const canvas = container.querySelector("#rs-canvas-roda");
+      animarRodaParaAlvo(canvas, fatiasJog, pub.giro);
+      return;
+    }
+
+    // Fases de Painel + Roda dos Prémios + Relâmpago
+    const eGirar = ronda.fase === "GIRAR";
+    let palco = container.querySelector(".rs-jogo-palco");
+
+    if (!palco) {
+      container.innerHTML = `
+        <div class="rs-jogo-palco">
+          <div class="rs-topo-tema">
+            <span class="rs-tema-badge" id="rs-tema-texto"></span>
+            <span class="rs-valor-jogo is-oculto" id="rs-valor-jogo"></span>
+          </div>
+
+          <div class="rs-quadro" id="rs-quadro"></div>
+
+          <div class="rs-letras-usadas" id="rs-letras-usadas"></div>
+
+          <p class="rs-aviso-centro" id="rs-aviso-centro"></p>
+
+          <div class="rs-jogadores-rodape" id="rs-jogadores-rodape"></div>
+
+          <div class="rs-roda-overlay" id="rs-roda-overlay">
+            <div class="rs-roda-wrap">
+              <div class="rs-ponteiro" aria-hidden="true"></div>
+              <canvas id="rs-canvas-premios" class="rs-canvas-roda"></canvas>
+            </div>
+          </div>
+        </div>
+      `;
+      palco = container.querySelector(".rs-jogo-palco");
+    }
+
+    // Atualizar tema e valor em jogo
+    const temaEl = palco.querySelector("#rs-tema-texto");
+    if (temaEl) temaEl.textContent = pub.eRelampago ? `⚡ Painel Relâmpago · ${pub.tema}` : pub.tema;
+
+    const valorEl = palco.querySelector("#rs-valor-jogo");
+    if (valorEl) {
+      if (pub.valorAtual && ["CONSOANTE", "REVELAR_LETRA"].includes(ronda.fase)) {
+        valorEl.textContent = pub.valorAtual;
+        valorEl.classList.remove("is-oculto");
+      } else {
+        valorEl.classList.add("is-oculto");
+      }
+    }
+
+    // Atualizar grelha de 4×14 quadrados incrementalmente (sem resetar flips anteriores)
+    const quadroEl = palco.querySelector("#rs-quadro");
+    const grelha = pub.grelha || [];
+    if (quadroEl) {
+      const linhasAtuais = quadroEl.querySelectorAll(".rs-linha");
+      if (linhasAtuais.length !== grelha.length) {
+        quadroEl.innerHTML = grelha
+          .map(
+            (linha, r) => `
+            <div class="rs-linha" data-r="${r}">
+              ${linha
+                .map((cel, c) => {
+                  if (cel.t === "v") return `<span class="rs-cel is-vazia" data-pos="${r}_${c}"></span>`;
+                  if (cel.t === "s") return `<span class="rs-cel is-simbolo" data-pos="${r}_${c}">${escaparHtml(cel.c)}</span>`;
+                  return `<span class="rs-cel is-letra ${cel.r ? "is-revelada" : ""}" data-pos="${r}_${c}">${cel.r ? escaparHtml(cel.c) : ""}</span>`;
+                })
+                .join("")}
+            </div>`
+          )
+          .join("");
+      } else {
+        grelha.forEach((linha, r) => {
+          linha.forEach((cel, c) => {
+            if (cel.t !== "l") return;
+            const node = quadroEl.querySelector(`[data-pos="${r}_${c}"]`);
+            if (!node) return;
+            const jaEstava = node.classList.contains("is-revelada");
+            if (cel.r && !jaEstava) {
+              node.textContent = cel.c;
+              node.classList.add("is-revelada", "is-flip-nova");
+            }
+            node.classList.toggle("is-destaque-letra", Boolean(cel.d));
+          });
+        });
+      }
+    }
+
+    // Letras já usadas
+    const usadasEl = palco.querySelector("#rs-letras-usadas");
+    if (usadasEl) {
+      const usadas = pub.letrasUsadas || [];
+      usadasEl.innerHTML = usadas.length
+        ? usadas.map((l) => `<span class="rs-letra-tag mono-tabular">${escaparHtml(l)}</span>`).join("")
+        : "";
+    }
+
+    // Aviso de contexto
+    const avisoEl = palco.querySelector("#rs-aviso-centro");
+    if (avisoEl) avisoEl.textContent = pub.avisoPainel || "";
+
+    // Rodapé de jogadores com saldo provisório, turno atual e escudo
+    const rodapeEl = palco.querySelector("#rs-jogadores-rodape");
+    if (rodapeEl) {
+      const ordem = pub.ordemTurnos || [];
+      const saldos = pub.saldosRonda || {};
+      const escudos = pub.escudos || {};
+      rodapeEl.innerHTML = ordem
+        .map((uid) => {
+          const j = jogadores[uid];
+          if (!j) return "";
+          const ativo = !pub.eRelampago && uid === pub.jogadorAtualUid;
+          const respondendoRel = pub.eRelampago && uid === pub.relampagoResponderUid;
+          const escudo = (escudos[uid] || 0) > 0;
+          return `
+            <div class="rs-jog-card ${ativo || respondendoRel ? "is-turno" : ""}">
+              <span class="rs-jog-avatar">${j.avatar}</span>
+              <div class="rs-jog-dados">
+                <span class="rs-jog-nome">${escaparHtml(j.nome)}${escudo ? " 🛡️" : ""}</span>
+                <span class="rs-jog-saldo mono-tabular">${saldos[uid] || 0} pts</span>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    // Overlay da Roda dos Prémios
+    const overlay = palco.querySelector("#rs-roda-overlay");
+    if (overlay) {
+      overlay.classList.toggle("is-visivel", eGirar);
+      if (eGirar && pub.giro) {
+        const canvas = overlay.querySelector("#rs-canvas-premios");
+        animarRodaParaAlvo(canvas, FATIAS_PREMIOS, pub.giro);
+      }
+    }
+  },
+
+  // ========================================================================
+  // RENDERIZAÇÃO NO TELEMÓVEL (Swipe para força + Teclado + Painel Relâmpago)
+  // ========================================================================
+  renderMobile(container, { sala, meuUid, aoEnviarResposta }) {
+    const ronda = sala.ronda;
+    if (!ronda) return;
+    const pub = ronda.dadosPublicos || {};
+    const jogadores = sala.jogadores || {};
+    const meuSaldo = (pub.saldosRonda || {})[meuUid] || 0;
+    const minhaVez = pub.jogadorAtualUid === meuUid;
+    const nomeAtual = jogadores[pub.jogadorAtualUid]?.nome || "Jogador";
+
+    const enviarAcao = async (acao, dados = {}) => {
+      const prevSeq = sala.ronda?.respostas?.[meuUid]?.seq || 0;
+      await aoEnviarResposta({
+        acao,
+        seq: prevSeq + 1,
+        ...dados
+      });
+    };
+
+    // ---- PAINEL RELÂMPAGO (TODOS JOGAM AO MESMO TEMPO) ----
+    if (ronda.fase === "RELAMPAGO_ABRIR") {
+      const bloqueadoAte = (pub.bloqueadosRelampago || {})[meuUid] || 0;
+      const estaBloqueado = bloqueadoAte > Date.now();
+      container.innerHTML = `
+        <div class="m-pergunta-box">${escaparHtml(pub.tema || "")}</div>
+        <div class="cartao m-cartao-espera">
+          <h3 class="m-titulo-centro">⚡ Painel Relâmpago</h3>
+          <p class="m-subtitulo-centro">${estaBloqueado ? "Aguarda 5 segundos para tentar de novo." : "Carrega mal saibas a frase (+1500 pts)!"}</p>
+        </div>
+        <button type="button" class="btn btn-primario btn-lg btn-full rs-btn-buzzer" id="btn-rs-buzzer" ${estaBloqueado ? "disabled" : ""}>
+          ${estaBloqueado ? "Bloqueado..." : "SEI A RESPOSTA!"}
+        </button>
+      `;
+      const btn = container.querySelector("#btn-rs-buzzer");
+      let clicou = false;
+      btn?.addEventListener("click", async () => {
+        if (clicou) return;
+        clicou = true;
+        btn.disabled = true;
+        btn.textContent = "A travar painel...";
+        await enviarAcao("BUZZER");
+      });
+      return;
+    }
+
+    if (ronda.fase === "RELAMPAGO_RESPONDER") {
+      if (pub.relampagoResponderUid !== meuUid) {
+        const respNome = jogadores[pub.relampagoResponderUid]?.nome || "Alguém";
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <h3 class="m-titulo-centro">${escaparHtml(respNome)} carregou primeiro!</h3>
+            <p class="m-subtitulo-centro">Olha para a TV para ver se acerta.</p>
+          </div>
+        `;
+        return;
+      }
+      this.renderFormResolver(container, pub, enviarAcao, "Confirmar solução (+1500 pts)");
+      return;
+    }
+
+    // ---- OUTRAS FASES: SE NÃO FOR A MINHA VEZ ----
+    if (!minhaVez) {
+      container.innerHTML = `
+        <div class="m-pergunta-box">${escaparHtml(pub.tema || "")}</div>
+        <div class="cartao m-cartao-espera">
+          <h3 class="m-titulo-centro">Vez de ${escaparHtml(nomeAtual)}</h3>
+          <p class="m-subtitulo-centro">Olha para a TV. O teu saldo nesta ronda é ${meuSaldo} pts.</p>
+        </div>
+      `;
+      return;
+    }
+
+    // ---- MINHA VEZ: DECISÃO (SWIPE PARA RODAR / COMPRAR VOGAL / RESOLVER) ----
+    if (ronda.fase === "DECISAO") {
+      const podeVogal = meuSaldo >= 250 && (pub.vogaisRestantes || 0) > 0;
+      const soVogais = Boolean(pub.soFaltamVogais);
+
+      container.innerHTML = `
+        <div class="m-pergunta-box">
+          <div>${escaparHtml(pub.tema || "")}</div>
+          <div class="meta-etiqueta mono-tabular">Saldo da ronda: ${meuSaldo} pts</div>
+        </div>
+
+        ${soVogais
+          ? `<div class="cartao m-cartao-espera"><p class="texto-apoio">Já não há consoantes no painel. Compra uma vogal ou resolve!</p></div>`
+          : `
+            <div class="rs-swipe-zona" id="rs-swipe-zona" role="button" tabindex="0" aria-label="Desliza para rodar a roda">
+              <span class="rs-swipe-titulo">Desliza para rodar a roda</span>
+              <span class="rs-swipe-dica" id="rs-swipe-dica">Quanto mais rápido, mais força tem o giro</span>
+              <div class="rs-forca-barra"><div class="rs-forca-enchimento" id="rs-forca-enchimento"></div></div>
+            </div>
+            <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-rs-rodar-tap">Rodar a Roda</button>
+          `}
+
+        <div class="vip-opcoes-linha">
+          <button type="button" class="btn btn-secundario" id="btn-rs-vogal" ${podeVogal ? "" : "disabled"}>
+            Comprar vogal (-250)
+          </button>
+          <button type="button" class="btn btn-secundario" id="btn-rs-resolver">
+            Resolver painel
+          </button>
+        </div>
+      `;
+
+      let enviou = false;
+      const dispararGiro = async (forca) => {
+        if (enviou) return;
+        enviou = true;
+        const forcaClamped = Math.max(0.35, Math.min(1, forca));
+        const ench = container.querySelector("#rs-forca-enchimento");
+        const dica = container.querySelector("#rs-swipe-dica");
+        if (ench) ench.style.setProperty("--forca", String(forcaClamped));
+        if (dica) dica.textContent = `Força lançada: ${Math.round(forcaClamped * 100)}%`;
+        await enviarAcao("GIRAR", { forca: forcaClamped });
+      };
+
+      const zona = container.querySelector("#rs-swipe-zona");
+      if (zona) {
+        let startX = 0, startY = 0, startT = 0, arrastando = false;
+        zona.addEventListener("pointerdown", (e) => {
+          arrastando = true;
+          startX = e.clientX;
+          startY = e.clientY;
+          startT = performance.now();
+          zona.setPointerCapture?.(e.pointerId);
+        });
+        zona.addEventListener("pointermove", (e) => {
+          if (!arrastando || enviou) return;
+          const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+          const pct = Math.min(1, dist / 160);
+          const ench = container.querySelector("#rs-forca-enchimento");
+          if (ench) ench.style.setProperty("--forca", String(pct));
+        });
+        const terminarSwipe = (e) => {
+          if (!arrastando) return;
+          arrastando = false;
+          const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+          const dt = Math.max(40, performance.now() - startT);
+          if (dist >= 36) {
+            const vel = dist / dt; // px por ms
+            const forca = Math.max(0.35, Math.min(1, 0.35 + vel * 0.45));
+            dispararGiro(forca);
+          } else {
+            const ench = container.querySelector("#rs-forca-enchimento");
+            if (ench) ench.style.setProperty("--forca", "0");
+          }
+        };
+        zona.addEventListener("pointerup", terminarSwipe);
+        zona.addEventListener("pointercancel", () => { arrastando = false; });
+      }
+
+      container.querySelector("#btn-rs-rodar-tap")?.addEventListener("click", () => {
+        dispararGiro(0.55 + Math.random() * 0.35);
+      });
+
+      container.querySelector("#btn-rs-vogal")?.addEventListener("click", async () => {
+        if (enviou) return;
+        enviou = true;
+        await enviarAcao("PEDIR_VOGAL");
+      });
+
+      container.querySelector("#btn-rs-resolver")?.addEventListener("click", async () => {
+        if (enviou) return;
+        enviou = true;
+        await enviarAcao("PEDIR_RESOLVER");
+      });
+      return;
+    }
+
+    // ---- MINHA VEZ: A RODAR ----
+    if (ronda.fase === "GIRAR") {
+      container.innerHTML = `
+        <div class="cartao m-cartao-espera">
+          <h3 class="m-titulo-centro">A rodar a roda...</h3>
+          <p class="m-subtitulo-centro">Olha para a TV e faz figas!</p>
+        </div>
+      `;
+      return;
+    }
+
+    // ---- MINHA VEZ: ESCOLHER CONSOANTE OU VOGAL ----
+    if (ronda.fase === "CONSOANTE" || ronda.fase === "VOGAL") {
+      const eVogal = ronda.fase === "VOGAL";
+      const usadas = new Set(pub.letrasUsadas || []);
+      const lista = eVogal ? VOGAIS : CONSOANTES;
+      let escolhida = "";
+      let enviou = false;
+
+      container.innerHTML = `
+        <div class="m-pergunta-box">
+          <div>${eVogal ? "Escolhe uma vogal (-250 pts)" : `Escolhe uma consoante (${escaparHtml(pub.valorAtual || "")})`}</div>
+          <div class="meta-etiqueta mono-tabular">${escaparHtml(pub.textoMascarado || "")}</div>
+        </div>
+        <div class="rs-teclado ${eVogal ? "is-vogais" : ""}">
+          ${lista
+            .map(
+              (l) => `
+              <button type="button" class="rs-tecla mono-tabular" data-letra="${l}" ${usadas.has(l) ? "disabled" : ""}>${l}</button>
+            `
+            )
+            .join("")}
+        </div>
+        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-rs-confirmar-letra" disabled>Confirmar letra</button>
+      `;
+
+      const teclas = container.querySelectorAll(".rs-tecla:not(:disabled)");
+      const btnConf = container.querySelector("#btn-rs-confirmar-letra");
+
+      teclas.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          teclas.forEach((b) => b.classList.remove("is-selecionado"));
+          btn.classList.add("is-selecionado");
+          escolhida = btn.dataset.letra;
+          btnConf.disabled = false;
+          btnConf.textContent = `Confirmar letra "${escolhida}"`;
+        });
+      });
+
+      btnConf.addEventListener("click", async () => {
+        if (!escolhida || enviou) return;
+        enviou = true;
+        btnConf.disabled = true;
+        btnConf.textContent = "A enviar...";
+        await enviarAcao(eVogal ? "VOGAL" : "CONSOANTE", { letra: escolhida });
+      });
+      return;
+    }
+
+    // ---- MINHA VEZ: RESOLVER PAINEL ----
+    if (ronda.fase === "RESOLVER") {
+      this.renderFormResolver(container, pub, enviarAcao, "Confirmar solução");
+    }
+  },
+
+  renderFormResolver(container, pub, enviarAcao, textoBotao) {
+    let enviou = false;
+    container.innerHTML = `
+      <div class="m-pergunta-box">
+        <div>${escaparHtml(pub.tema || "")}</div>
+        <div class="meta-etiqueta mono-tabular">${escaparHtml(pub.textoMascarado || "")}</div>
+      </div>
+      <div class="campo-grupo">
+        <label class="campo-rotulo" for="inp-rs-solucao">Escreve a frase completa</label>
+        <input type="text" class="campo-input" id="inp-rs-solucao" maxlength="64" placeholder="Escreve sem precisar de acentos..." autocomplete="off">
+      </div>
+      <p class="msg-erro-inline" id="rs-erro-resolver" role="alert"></p>
+      <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-rs-enviar-solucao">${escaparHtml(textoBotao)}</button>
+    `;
+
+    const inp = container.querySelector("#inp-rs-solucao");
+    const err = container.querySelector("#rs-erro-resolver");
+    const btn = container.querySelector("#btn-rs-enviar-solucao");
+
+    const enviar = async () => {
+      if (enviou) return;
+      const txt = (inp.value || "").trim();
+      if (txt.length < 3) {
+        err.textContent = "Escreve a solução completa.";
+        return;
+      }
+      enviou = true;
+      btn.disabled = true;
+      btn.textContent = "A validar...";
+      await enviarAcao("RESOLVER", { texto: txt });
+    };
+
+    btn.addEventListener("click", enviar);
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        enviar();
+      }
+    });
+    setTimeout(() => inp.focus(), 60);
+  }
+};

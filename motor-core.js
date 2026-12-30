@@ -14,12 +14,12 @@ export const CATALOGO_JOGOS = [
     ativo: true,
     minJogadores: 3,
     maxJogadores: 10,
-    etiqueta: "Votação Social · Todas as idades",
+    etiqueta: "",
     descricao: "A TV lança um cenário sobre a sala e todos votam no familiar que melhor encaixa. Acerta na maioria para somar pontos!",
     regras: [
       "Lê a pergunta na TV e pensa bem em quem encaixa melhor.",
       "Escolhe um jogador no teu telemóvel e confirma o voto.",
-      "Acertar na maioria dá +500 pts · Unanimidade dá +750 pts · Última ronda a dobrar!"
+      "Acertar na maioria vale 500 pontos (750 em unanimidade). A última ronda vale o dobro."
     ]
   },
   {
@@ -29,31 +29,44 @@ export const CATALOGO_JOGOS = [
     ativo: true,
     minJogadores: 3,
     maxJogadores: 8,
-    etiqueta: "Bluff & Criatividade",
+    etiqueta: "",
     descricao: "Preenche factos reais com uma mentira convincente. Ganha pontos ao enganar a família e ao descobrir a verdade!",
     regras: [
       "Surge um facto real com uma lacuna — inventa uma mentira que pareça verdadeira.",
       "A TV mistura as mentiras com a verdade. Vota na que achas certa!",
-      "Acertar na verdade: +1000 pts · Cada familiar enganado: +500 pts · Final a dobrar!"
+      "Acertar na verdade vale 1000 pontos e cada familiar enganado vale 500. A última ronda vale o dobro."
     ]
   },
   {
-    id: "sem_filtro",
-    nome: "Resposta à Tuga",
-    icone: "🎤",
-    ativo: false,
-    etiqueta: "Em breve · Criatividade",
-    descricao: "Duelos de respostas absurdas frente a frente com votação da sala inteira."
+    id: "roda_sorte",
+    nome: "Roda da Família",
+    icone: "🎡",
+    ativo: true,
+    minJogadores: 2,
+    maxJogadores: 8,
+    etiqueta: "",
+    descricao: "Desliza no telemóvel para rodar a roda, adivinha consoantes, compra vogais e resolve frases hilariantes antes dos outros!",
+    regras: [
+      "A roda sorteia quem começa. Na tua vez, desliza para rodar, compra uma vogal (-250 pts) ou resolve o painel.",
+      "Acertar numa consoante soma o prémio por cada letra e mantém o turno. Cuidado com a Bancarrota!",
+      "Quem resolver ganha +1000 pts e a última ronda é um Painel Relâmpago com botão rápido para todos!"
+    ]
   },
   {
     id: "rabisco_maluco",
     nome: "Rabisco Maluco",
     icone: "🎨",
     ativo: false,
-    etiqueta: "Em breve · Desenho",
+    etiqueta: "Em breve",
     descricao: "Desenha expressões portuguesas com o dedo sem borracha e tenta adivinhar."
   }
 ];
+
+export function prefereMovimentoReduzido() {
+  return typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
 // ==========================================================================
 // UTILITÁRIOS DE TEXTO, BARALHAMENTO E CÓDIGO DE SALA
@@ -128,7 +141,7 @@ export function renderizarQrCode(container, urlDestino) {
       console.warn("Falha ao gerar QR SVG:", e);
     }
   }
-  container.innerHTML = `<div style="color:#0f172a;font-weight:800;font-size:13px;padding:12px;text-align:center;">Usa o código abaixo em<br>jogar.html</div>`;
+  container.innerHTML = `<div class="qr-fallback-msg">Introduz o código abaixo no telemóvel.</div>`;
 }
 
 // ==========================================================================
@@ -176,11 +189,31 @@ class MotorAudio {
     osc.stop(agora + duracao + 0.02);
   }
 
-  tocar(evento) {
+  tocar(evento, extra = 0) {
     if (!this.ativo) return;
     switch (evento) {
       case "clique":
         this.nota(540, 0.06, "sine", 0.09);
+        break;
+      case "pino":
+        this.nota(880 + (extra % 4) * 55, 0.028, "triangle", 0.075);
+        break;
+      case "letra":
+        this.nota(523.25 * Math.pow(1.06, Math.min(extra, 10)), 0.14, "triangle", 0.12);
+        break;
+      case "erro":
+        this.nota(220, 0.14, "sawtooth", 0.08, 0);
+        this.nota(180, 0.18, "sawtooth", 0.08, 0.11);
+        break;
+      case "bancarrota":
+        this.nota(311, 0.16, "sawtooth", 0.1, 0);
+        this.nota(277, 0.16, "sawtooth", 0.1, 0.15);
+        this.nota(246, 0.18, "sawtooth", 0.1, 0.30);
+        this.nota(196, 0.36, "sawtooth", 0.11, 0.46);
+        break;
+      case "buzzer":
+        this.nota(660, 0.09, "square", 0.1, 0);
+        this.nota(880, 0.16, "square", 0.11, 0.08);
         break;
       case "entrada":
         this.nota(440, 0.1, "triangle", 0.11, 0);
@@ -220,12 +253,14 @@ class MotorAudio {
 export const audio = new MotorAudio();
 
 // ==========================================================================
-// GESTOR DE TIMERS CANCELÁVEIS (ZERO TIMERS FANTASMA EM INTERRUPÇÕES)
+// GESTOR DE TIMERS CANCELÁVEIS (TIMERS + RAF UNIFICADOS)
 // ==========================================================================
 export class GestorTimers {
   constructor() {
     this.timeouts = new Set();
     this.intervals = new Set();
+    this.rafs = new Set();
+    this.canceladores = new Set();
   }
 
   agendar(fn, ms) {
@@ -243,33 +278,66 @@ export class GestorTimers {
     return id;
   }
 
+  raf(fn) {
+    const id = requestAnimationFrame((t) => {
+      this.rafs.delete(id);
+      fn(t);
+    });
+    this.rafs.add(id);
+    return id;
+  }
+
+  registarCancelador(fn) {
+    if (typeof fn === "function") this.canceladores.add(fn);
+  }
+
   limparTudo() {
     for (const id of this.timeouts) clearTimeout(id);
     for (const id of this.intervals) clearInterval(id);
+    for (const id of this.rafs) cancelAnimationFrame(id);
+    for (const fn of this.canceladores) {
+      try { fn(); } catch {}
+    }
     this.timeouts.clear();
     this.intervals.clear();
+    this.rafs.clear();
+    this.canceladores.clear();
   }
 }
 
 // ==========================================================================
-// NÚMEROS ROLANTES SUAVES (d3motion-updated: contagem tabular sem tremer)
+// NÚMEROS ROLANTES SUAVES CANCELÁVEIS (d3motion-updated)
 // ==========================================================================
-export function rollNumero(el, de, para, duracaoMs = 680, sufixo = " pts") {
-  if (!el) return;
+export function rollNumero(el, de, para, duracaoMs = 720, sufixo = " pts") {
+  if (!el) return () => {};
+  if (prefereMovimentoReduzido() || de === para || duracaoMs <= 0) {
+    el.textContent = `${para}${sufixo}`;
+    return () => {};
+  }
+  let cancelado = false;
+  let rafId = 0;
   const inicio = performance.now();
   const diff = para - de;
+
   function passo(agora) {
+    if (cancelado) return;
     const t = Math.min(1, (agora - inicio) / duracaoMs);
     const ease = 1 - Math.pow(1 - t, 3);
     const atual = Math.round(de + diff * ease);
     el.textContent = `${atual}${sufixo}`;
-    if (t < 1) requestAnimationFrame(passo);
+    if (t < 1) {
+      rafId = requestAnimationFrame(passo);
+    }
   }
-  requestAnimationFrame(passo);
+  rafId = requestAnimationFrame(passo);
+  return () => {
+    cancelado = true;
+    cancelAnimationFrame(rafId);
+  };
 }
 
 // ==========================================================================
-// MOTOR FX CANVAS (CONFETIS + REAÇÕES FLUTUANTES COM DPR NÍTIDO)
+// MOTOR FX CANVAS (CANHÕES LATERAIS 3D + REAÇÕES + REDUCED-MOTION)
 // ==========================================================================
 export class MotorFxCanvas {
   constructor(canvas) {
@@ -296,37 +364,47 @@ export class MotorFxCanvas {
     this.dpr = dpr;
   }
 
-  lancarConfetis(quantidade = 90) {
-    if (!this.ctx) return;
+  // Canhões laterais de estúdio com arrasto do ar e rotação 3D simulada
+  lancarConfetis(quantidade = 80) {
+    if (!this.ctx || prefereMovimentoReduzido()) return;
     const cores = ["#ff4d6d", "#facc15", "#22c55e", "#38bdf8", "#a855f7", "#ffffff"];
-    for (let i = 0; i < quantidade; i++) {
-      this.particulas.push({
-        x: this.largura * (0.2 + Math.random() * 0.6),
-        y: -16 - Math.random() * 140,
-        vx: (Math.random() - 0.5) * 260,
-        vy: 140 + Math.random() * 240,
-        rot: Math.random() * Math.PI * 2,
-        vrot: (Math.random() - 0.5) * 8,
-        w: 8 + Math.random() * 7,
-        h: 5 + Math.random() * 5,
-        cor: cores[i % cores.length],
-        vida: 3.4 + Math.random() * 1.4
-      });
+    const metade = Math.ceil(quantidade / 2);
+
+    for (let lado = 0; lado < 2; lado++) {
+      const origemX = lado === 0 ? Math.min(310, this.largura * 0.25) : this.largura - 24;
+      const dir = lado === 0 ? 1 : -1;
+      for (let i = 0; i < metade; i++) {
+        const ang = (Math.PI * 0.22) + Math.random() * (Math.PI * 0.28);
+        const vel = 420 + Math.random() * 440;
+        this.particulas.push({
+          x: origemX,
+          y: this.altura * (0.68 + Math.random() * 0.22),
+          vx: dir * Math.cos(ang) * vel,
+          vy: -Math.sin(ang) * vel - 120,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 9,
+          tilt: Math.random() * Math.PI * 2,
+          vtilt: 6 + Math.random() * 8,
+          w: 9 + Math.random() * 6,
+          h: 5 + Math.random() * 5,
+          cor: cores[(i + lado * 3) % cores.length],
+          vida: 2.8 + Math.random() * 1.4
+        });
+      }
     }
     this.iniciarLoop();
   }
 
   lancarReacao(emoji, autor = "") {
-    if (!this.ctx) return;
+    if (!this.ctx || prefereMovimentoReduzido()) return;
     this.emojis.push({
       emoji,
       autor,
-      x: this.largura * (0.22 + Math.random() * 0.62),
+      x: this.largura * (0.3 + Math.random() * 0.58),
       y: this.altura - 30,
-      vy: 130 + Math.random() * 65,
+      vy: 140 + Math.random() * 60,
       fase: Math.random() * Math.PI * 2,
-      vida: 2.8,
-      vidaMax: 2.8
+      vida: 2.6
     });
     this.iniciarLoop();
   }
@@ -355,41 +433,44 @@ export class MotorFxCanvas {
     g.clearRect(0, 0, this.canvas.width, this.canvas.height);
     g.scale(this.dpr, this.dpr);
 
-    // Confetis
+    const drag = Math.exp(-1.35 * dt);
+
     for (let i = this.particulas.length - 1; i >= 0; i--) {
       const p = this.particulas[i];
       p.vida -= dt;
+      p.vx *= drag;
+      p.vy = p.vy * drag + 520 * dt;
       p.x += p.vx * dt;
       p.y += p.vy * dt;
-      p.vy += 260 * dt;
       p.rot += p.vrot * dt;
-      if (p.vida <= 0 || p.y > this.altura + 30) {
+      p.tilt += p.vtilt * dt;
+
+      if (p.vida <= 0 || p.y > this.altura + 40) {
         this.particulas.splice(i, 1);
         continue;
       }
       g.save();
       g.translate(p.x, p.y);
       g.rotate(p.rot);
-      g.globalAlpha = Math.min(1, p.vida);
+      g.scale(1, Math.max(0.18, Math.abs(Math.cos(p.tilt))));
+      g.globalAlpha = Math.min(1, p.vida / 0.7);
       g.fillStyle = p.cor;
       g.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
       g.restore();
     }
 
-    // Emojis flutuantes
     for (let i = this.emojis.length - 1; i >= 0; i--) {
       const e = this.emojis[i];
       e.vida -= dt;
       e.y -= e.vy * dt;
-      e.x += Math.sin(e.vida * 4 + e.fase) * 32 * dt;
+      e.x += Math.sin(e.vida * 4 + e.fase) * 28 * dt;
       if (e.vida <= 0) {
         this.emojis.splice(i, 1);
         continue;
       }
-      const alpha = Math.min(1, e.vida / 0.7);
       g.save();
-      g.globalAlpha = alpha;
-      g.font = "44px system-ui, Apple Color Emoji, Segoe UI Emoji";
+      g.globalAlpha = Math.min(1, e.vida / 0.65);
+      g.font = "42px system-ui, Apple Color Emoji, Segoe UI Emoji";
       g.textAlign = "center";
       g.fillText(e.emoji, e.x, e.y);
       if (e.autor) {

@@ -27,10 +27,12 @@ import {
 
 import { JOGO_QUEM_FAMILIA } from "./jogo-quem-familia.js";
 import { JOGO_MENTIRA_PEGADA } from "./jogo-mentira-pegada.js";
+import { JOGO_RODA_SORTE } from "./jogo-roda-sorte.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
-  mentira_pegada: JOGO_MENTIRA_PEGADA
+  mentira_pegada: JOGO_MENTIRA_PEGADA,
+  roda_sorte: JOGO_RODA_SORTE
 };
 
 const dom = {
@@ -50,13 +52,11 @@ const dom = {
   inpCodigo: document.getElementById("inp-codigo"),
   inpNome: document.getElementById("inp-nome"),
   grelhaAvatares: document.getElementById("m-grelha-avatares"),
-  grelhaCores: document.getElementById("m-grelha-cores"),
   erroEntrar: document.getElementById("m-erro-entrar"),
   btnEntrar: document.getElementById("btn-m-entrar"),
 
   lobbyAvatar: document.getElementById("m-lobby-avatar"),
   lobbyNome: document.getElementById("m-lobby-nome"),
-  lobbyStatus: document.getElementById("m-lobby-status"),
   painelVip: document.getElementById("m-painel-vip"),
   vipJogadores: document.getElementById("m-vip-jogadores"),
   vipJogo: document.getElementById("m-vip-jogo"),
@@ -67,10 +67,8 @@ const dom = {
   textoEsperaVip: document.getElementById("m-texto-espera-vip"),
   btnSair: document.getElementById("btn-m-sair"),
 
-  esperaIcone: document.getElementById("m-espera-icone"),
   esperaTitulo: document.getElementById("m-espera-titulo"),
   esperaDesc: document.getElementById("m-espera-desc"),
-  esperaResumo: document.getElementById("m-espera-resumo"),
   vipAtalhos: document.getElementById("m-vip-atalhos"),
   btnVipSaltar: document.getElementById("btn-m-vip-saltar"),
   btnVipPausa: document.getElementById("btn-m-vip-pausa"),
@@ -79,7 +77,6 @@ const dom = {
   timerNumero: document.getElementById("m-timer-numero"),
   palcoInput: document.getElementById("m-palco-input"),
 
-  podioIcone: document.getElementById("m-podio-icone"),
   podioPosicao: document.getElementById("m-podio-posicao"),
   podioPontos: document.getElementById("m-podio-pontos"),
   vipPodioAcoes: document.getElementById("m-vip-podio-acoes"),
@@ -90,17 +87,17 @@ const dom = {
 const estadoM = {
   codigoSala: "",
   avatar: AVATARES[0],
-  cor: CORES_JOGADOR[0],
   meuNome: "",
   unsubSala: null,
   sala: null,
   ultimoRenderJogoChave: "",
   ultimaReacaoTs: 0,
-  timerInterval: null
+  timerInterval: null,
+  entrando: false
 };
 
 async function inicializarMobile() {
-  montarSeletoresAvatarCor();
+  montarSeletorAvatar();
   montarBarrasReacoes();
   ligarEventosMobile();
 
@@ -127,7 +124,16 @@ function mostrarTelaMobile(nome) {
   });
 }
 
-function montarSeletoresAvatarCor() {
+function atribuirCorAutomatica(nome, avatar) {
+  const idxAvatar = Math.max(0, AVATARES.indexOf(avatar));
+  let soma = idxAvatar;
+  for (let i = 0; i < nome.length; i++) {
+    soma += nome.charCodeAt(i);
+  }
+  return CORES_JOGADOR[soma % CORES_JOGADOR.length];
+}
+
+function montarSeletorAvatar() {
   dom.grelhaAvatares.innerHTML = AVATARES.map((av, idx) => `
     <button type="button" class="btn-avatar-opt ${idx === 0 ? "is-selecionado" : ""}" data-avatar="${av}" aria-label="Avatar ${av}">${av}</button>
   `).join("");
@@ -137,18 +143,6 @@ function montarSeletoresAvatarCor() {
       dom.grelhaAvatares.querySelectorAll(".btn-avatar-opt").forEach((b) => b.classList.remove("is-selecionado"));
       btn.classList.add("is-selecionado");
       estadoM.avatar = btn.dataset.avatar;
-    });
-  });
-
-  dom.grelhaCores.innerHTML = CORES_JOGADOR.map((cor, idx) => `
-    <button type="button" class="btn-cor-opt ${idx === 0 ? "is-selecionado" : ""}" data-cor="${cor}" style="background:${cor}" aria-label="Cor ${idx + 1}"></button>
-  `).join("");
-
-  dom.grelhaCores.querySelectorAll(".btn-cor-opt").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      dom.grelhaCores.querySelectorAll(".btn-cor-opt").forEach((b) => b.classList.remove("is-selecionado"));
-      btn.classList.add("is-selecionado");
-      estadoM.cor = btn.dataset.cor;
     });
   });
 }
@@ -171,8 +165,8 @@ function montarBarrasReacoes() {
         const agora = Date.now();
         if (!estadoM.codigoSala || agora - estadoM.ultimaReacaoTs < 1500) return;
         estadoM.ultimaReacaoTs = agora;
-        btn.style.opacity = "0.5";
-        setTimeout(() => { btn.style.opacity = ""; }, 1500);
+        btn.classList.add("is-cooldown");
+        setTimeout(() => { btn.classList.remove("is-cooldown"); }, 1500);
         await enviarReacao(estadoM.codigoSala, btn.dataset.emoji, estadoM.meuNome);
       });
     });
@@ -201,7 +195,7 @@ function ligarEventosMobile() {
     const cod = dom.inpCodigo.value.trim().toUpperCase();
     const sessao = obterSessaoGuardada(cod);
     if (!sessao) return;
-    await executarEntrada(cod, sessao.nome, sessao.avatar, sessao.cor);
+    await executarEntrada(cod, sessao.nome, sessao.avatar, sessao.cor || atribuirCorAutomatica(sessao.nome, sessao.avatar));
   });
 
   dom.formEntrar.addEventListener("submit", async (e) => {
@@ -218,7 +212,7 @@ function ligarEventosMobile() {
       dom.erroEntrar.textContent = "Escreve um nome com pelo menos 2 letras.";
       return;
     }
-    await executarEntrada(cod, nome, estadoM.avatar, estadoM.cor);
+    await executarEntrada(cod, nome, estadoM.avatar, atribuirCorAutomatica(nome, estadoM.avatar));
   });
 
   // Controlos VIP
@@ -255,7 +249,10 @@ function ligarEventosMobile() {
     }
     estadoM.codigoSala = "";
     estadoM.sala = null;
-    dom.headerSala.textContent = "Sem sala";
+    dom.headerSala.textContent = "";
+    dom.headerSala.classList.add("is-oculto");
+    dom.headerAvatar.textContent = "SF";
+    dom.headerNome.textContent = "Serão em Família";
     dom.badgeVip.classList.add("is-oculto");
     dom.headerPontos.classList.add("is-oculto");
     mostrarTelaMobile("ENTRAR");
@@ -263,7 +260,10 @@ function ligarEventosMobile() {
 }
 
 async function executarEntrada(codigo, nome, avatar, cor) {
+  if (estadoM.entrando) return;
+  estadoM.entrando = true;
   dom.btnEntrar.disabled = true;
+  dom.btnEntrar.textContent = "A entrar...";
   dom.erroEntrar.textContent = "";
 
   try {
@@ -280,12 +280,13 @@ async function executarEntrada(codigo, nome, avatar, cor) {
     estadoM.codigoSala = codigo;
     estadoM.meuNome = nome;
     estadoM.avatar = avatar;
-    estadoM.cor = cor;
     estadoM.ultimoRenderJogoChave = "";
 
     dom.headerAvatar.textContent = avatar;
     dom.headerNome.textContent = nome;
-    dom.headerSala.textContent = `SALA ${codigo}`;
+    dom.headerSala.textContent = `Sala ${codigo}`;
+    dom.headerSala.classList.remove("is-oculto");
+    try { window.history.replaceState(null, "", `?sala=${encodeURIComponent(codigo)}`); } catch {}
     dom.headerPontos.classList.remove("is-oculto");
     dom.lobbyAvatar.textContent = avatar;
     dom.lobbyNome.textContent = nome;
@@ -296,7 +297,9 @@ async function executarEntrada(codigo, nome, avatar, cor) {
     console.error(err);
     dom.erroEntrar.textContent = "Não foi possível entrar na sala. Tenta outra vez.";
   } finally {
+    estadoM.entrando = false;
     dom.btnEntrar.disabled = false;
+    dom.btnEntrar.textContent = "Entrar";
   }
 }
 
@@ -305,7 +308,7 @@ function aoAtualizarSalaMobile(sala) {
     // Sala foi encerrada pela TV
     clearInterval(estadoM.timerInterval);
     mostrarTelaMobile("ENTRAR");
-    dom.erroEntrar.textContent = "A sala foi encerrada na TV.";
+    dom.erroEntrar.textContent = "A sala foi encerrada.";
     return;
   }
 
@@ -334,13 +337,11 @@ function aoAtualizarSalaMobile(sala) {
   // Jogo pausado?
   if (meta.pausado) {
     mostrarTelaMobile("ESPERA");
-    dom.esperaIcone.textContent = "⏸️";
-    dom.esperaTitulo.textContent = "Jogo em Pausa";
-    dom.esperaDesc.textContent = "A aguardar que a partida continue na TV.";
-    dom.esperaResumo.classList.add("is-oculto");
+    dom.esperaTitulo.textContent = "Jogo em pausa";
+    dom.esperaDesc.textContent = "À espera que o jogo continue na TV.";
     dom.vipAtalhos.classList.toggle("is-oculto", !souVip);
     dom.btnVipSaltar.classList.add("is-oculto");
-    dom.btnVipPausa.textContent = "Continuar Jogo";
+    dom.btnVipPausa.textContent = "Continuar jogo";
     return;
   }
 
@@ -353,45 +354,58 @@ function aoAtualizarSalaMobile(sala) {
 
   if (meta.estado === "REGRAS") {
     mostrarTelaMobile("ESPERA");
-    dom.esperaIcone.textContent = "📺";
-    dom.esperaTitulo.textContent = "Olha para a TV!";
-    dom.esperaDesc.textContent = "O Tó-Zé está a explicar as regras do jogo.";
-    dom.esperaResumo.classList.add("is-oculto");
+    dom.esperaTitulo.textContent = "Olha para a TV";
+    dom.esperaDesc.textContent = "As regras estão no ecrã principal.";
     dom.vipAtalhos.classList.toggle("is-oculto", !souVip);
     dom.btnVipSaltar.classList.remove("is-oculto");
-    dom.btnVipPausa.textContent = "Pausar Jogo";
+    dom.btnVipPausa.textContent = "Pausar jogo";
     return;
   }
 
   if (meta.estado === "RONDA" && sala.ronda) {
     const fase = sala.ronda.fase;
-    const faseAtivaInput = fase === "MENTIR" || fase === "VOTAR";
+    const eRoda = meta.jogoAtivo === "roda_sorte";
+    const fasesAtivasRoda = ["DECISAO", "GIRAR", "CONSOANTE", "VOGAL", "RESOLVER", "RELAMPAGO_ABRIR", "RELAMPAGO_RESPONDER"];
+    const faseAtivaInput = eRoda ? fasesAtivasRoda.includes(fase) : (fase === "MENTIR" || fase === "VOTAR");
 
     if (!faseAtivaInput) {
       mostrarTelaMobile("ESPERA");
-      dom.esperaIcone.textContent = fase === "REVELAR" ? "🎭" : "👀";
-      dom.esperaTitulo.textContent = fase === "REVELAR" ? "Hora da Revelação!" : "Lê a pergunta na TV!";
-      dom.esperaDesc.textContent = fase === "REVELAR"
-        ? "Olha para a televisão para ver quem caiu nas mentiras!"
-        : "Prepara o dedo — a tua vez começa já.";
-      dom.esperaResumo.classList.add("is-oculto");
+      if (eRoda) {
+        dom.esperaTitulo.textContent = fase === "SORTEIO"
+          ? "Sorteio na TV"
+          : fase === "PAINEL_RESOLVIDO"
+            ? "Painel resolvido!"
+            : "Olha para a TV";
+        dom.esperaDesc.textContent = sala.ronda.dadosPublicos?.avisoPainel || "Acompanha o painel no ecrã principal.";
+      } else {
+        dom.esperaTitulo.textContent = fase === "REVELAR" ? "Revelação na TV" : "Lê a pergunta na TV";
+        dom.esperaDesc.textContent = fase === "REVELAR"
+          ? "Olha para a televisão para ver o resultado."
+          : "Prepara o dedo — a tua vez começa já.";
+      }
       dom.vipAtalhos.classList.toggle("is-oculto", !souVip);
       dom.btnVipSaltar.classList.add("is-oculto");
-      dom.btnVipPausa.textContent = "Pausar Jogo";
+      dom.btnVipPausa.textContent = "Pausar jogo";
       return;
     }
 
-    // Fase de input ativo (MENTIR ou VOTAR)
     mostrarTelaMobile("JOGO");
-    dom.rondaEtiqueta.textContent = `RONDA ${sala.ronda.numero} DE ${sala.ronda.totalRondas}`;
+    dom.rondaEtiqueta.textContent = `Ronda ${sala.ronda.numero} de ${sala.ronda.totalRondas}`;
     atualizarTimerMobile(sala.ronda.terminaEm);
 
-    const jaSubmeteu = fase === "MENTIR"
-      ? Boolean(sala.ronda.respostas?.[meuUid])
-      : Boolean(sala.ronda.votos?.[meuUid]);
+    let chaveRender = "";
+    if (eRoda) {
+      const pub = sala.ronda.dadosPublicos || {};
+      const meuSaldo = (pub.saldosRonda || {})[meuUid] || 0;
+      const bloq = ((pub.bloqueadosRelampago || {})[meuUid] || 0) > Date.now() ? 1 : 0;
+      chaveRender = `rs|${sala.ronda.numero}|${fase}|${pub.jogadorAtualUid}|${pub.relampagoResponderUid}|${meuSaldo}|${pub.soFaltamVogais}|${pub.vogaisRestantes}|${bloq}`;
+    } else {
+      const jaSubmeteu = fase === "MENTIR"
+        ? Boolean(sala.ronda.respostas?.[meuUid])
+        : Boolean(sala.ronda.votos?.[meuUid]);
+      chaveRender = `${meta.jogoAtivo}|${sala.ronda.numero}|${fase}|${jaSubmeteu}`;
+    }
 
-    // Chave de estabilidade: evita apagar o que o jogador está a escrever quando outros respondem!
-    const chaveRender = `${meta.jogoAtivo}|${sala.ronda.numero}|${fase}|${jaSubmeteu}`;
     if (chaveRender !== estadoM.ultimoRenderJogoChave) {
       estadoM.ultimoRenderJogoChave = chaveRender;
       const modulo = MODULOS_JOGO[meta.jogoAtivo];
@@ -409,22 +423,19 @@ function aoAtualizarSalaMobile(sala) {
 
   if (meta.estado === "TABELA") {
     mostrarTelaMobile("ESPERA");
-    dom.esperaIcone.textContent = eu.ultimoDelta > 0 ? "🎉" : "📊";
     dom.esperaTitulo.textContent = eu.ultimoDelta > 0 ? `+${eu.ultimoDelta} pontos!` : "Classificação na TV";
     dom.esperaDesc.textContent = eu.resumoRonda || "Prepara-te para a próxima ronda!";
-    dom.esperaResumo.classList.add("is-oculto");
     dom.vipAtalhos.classList.toggle("is-oculto", !souVip);
     dom.btnVipSaltar.classList.add("is-oculto");
-    dom.btnVipPausa.textContent = "Pausar Jogo";
+    dom.btnVipPausa.textContent = "Pausar jogo";
     return;
   }
 
   if (meta.estado === "PODIO") {
     const ordenados = Object.values(jogadores).sort((a, b) => (b.pontos || 0) - (a.pontos || 0));
     const pos = ordenados.findIndex((j) => j.uid === meuUid) + 1;
-    dom.podioIcone.textContent = pos === 1 ? "🏆" : pos === 2 ? "🥈" : pos === 3 ? "🥉" : "🎉";
-    dom.podioPosicao.textContent = pos === 1 ? "Foste o Grande Campeão!" : `Terminaste em ${pos}.º lugar!`;
-    dom.podioPontos.textContent = `${eu.pontos || 0} pontos acumulados`;
+    dom.podioPosicao.textContent = pos === 1 ? "1.º lugar — Campeão!" : `Terminaste em ${pos}.º lugar!`;
+    dom.podioPontos.textContent = `${eu.pontos || 0} pts`;
     dom.vipPodioAcoes.classList.toggle("is-oculto", !souVip);
     mostrarTelaMobile("PODIO");
   }
@@ -434,23 +445,23 @@ function atualizarLobbyMobile(sala, souVip) {
   const meta = sala.meta || {};
   const cfg = meta.config || {};
   const lista = Object.values(sala.jogadores || {}).filter((j) => j.conectado !== false);
-  const min = cfg.modoTeste2 ? 2 : 3;
+  const min = (cfg.modoTeste2 || meta.jogoAtivo === "roda_sorte") ? 2 : 3;
 
   dom.painelVip.classList.toggle("is-oculto", !souVip);
   dom.esperaNaoVip.classList.toggle("is-oculto", souVip);
 
   if (souVip) {
-    dom.vipJogadores.textContent = `${lista.length} ${lista.length === 1 ? "jogador" : "jogadores"} na sala`;
+    dom.vipJogadores.textContent = `${lista.length} ${lista.length === 1 ? "jogador" : "jogadores"}`;
     dom.vipJogo.value = meta.jogoAtivo || "quem_familia";
     dom.btnVipModoFamilia.textContent = cfg.modoFamilia ? "Tempo: +50%" : "Tempo: Normal";
-    dom.btnVipRondas.textContent = `${cfg.totalRondas || 6} Rondas`;
+    dom.btnVipRondas.textContent = `${cfg.totalRondas || 6} rondas`;
     dom.btnVipComecar.disabled = lista.length < min;
     dom.btnVipComecar.textContent = lista.length < min
       ? `Faltam ${min - lista.length} jogadores`
-      : "Começar Jogo";
+      : "Começar jogo";
   } else {
     const vipNome = sala.jogadores?.[meta.vipUid]?.nome || "VIP";
-    dom.textoEsperaVip.textContent = `A aguardar que ${vipNome} (VIP) comece a partida na TV...`;
+    dom.textoEsperaVip.textContent = `À espera que ${vipNome} (VIP) comece o jogo.`;
   }
 }
 
@@ -458,7 +469,7 @@ function atualizarTimerMobile(terminaEm) {
   clearInterval(estadoM.timerInterval);
   const atualizar = () => {
     if (!terminaEm) {
-      dom.timerNumero.textContent = "--s";
+      dom.timerNumero.textContent = "—";
       return;
     }
     const seg = Math.max(0, Math.ceil((terminaEm - Date.now()) / 1000));

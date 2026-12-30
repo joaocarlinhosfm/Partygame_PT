@@ -165,10 +165,32 @@ export const JOGO_QUEM_FAMILIA = {
       const rev = pub.revelacao;
       const passo = rev.passoVisivel ?? rev.itens.length;
       const visiveis = rev.itens.slice(0, passo);
+      const fimRevelacao = passo >= rev.itens.length;
 
-      const cartoesHtml = visiveis.length
-        ? visiveis.map((item, idx) => `
-          <article class="cartao-opcao-tv stagger-item ${item.vencedor && passo >= rev.itens.length ? "is-vencedor" : ""}" style="--i:${idx}">
+      let grelha = container.querySelector(".tv-grelha-opcoes[data-qf-rev]");
+      if (!grelha) {
+        container.innerHTML = `
+          <div class="cartao-pergunta-tv">
+            <p class="texto-pergunta-tv">${escaparHtml(pub.textoPergunta || "")}</p>
+          </div>
+          <div class="tv-grelha-opcoes" data-qf-rev="1"></div>
+        `;
+        grelha = container.querySelector(".tv-grelha-opcoes[data-qf-rev]");
+      }
+
+      if (!visiveis.length) {
+        grelha.innerHTML = `<p class="texto-apoio">Ninguém votou a tempo nesta ronda!</p>`;
+        return;
+      }
+
+      // Atualização incremental: cartões já revelados ficam fixos (sem piscar)
+      visiveis.forEach((item) => {
+        let card = grelha.querySelector(`[data-rev-uid="${item.alvoUid}"]`);
+        if (!card) {
+          card = document.createElement("article");
+          card.className = "cartao-opcao-tv is-novo-reveal";
+          card.dataset.revUid = item.alvoUid;
+          card.innerHTML = `
             <div class="opcao-tv-topo">
               <span class="opcao-tv-titulo">${item.avatar} ${escaparHtml(item.nome)}</span>
               <span class="opcao-tv-votos-num mono-tabular">${item.votos} ${item.votos === 1 ? "voto" : "votos"}</span>
@@ -176,16 +198,11 @@ export const JOGO_QUEM_FAMILIA = {
             <div class="opcao-tv-etiquetas">
               ${item.votantes.map((v) => `<span class="etiqueta-votante">${v.avatar} ${escaparHtml(v.nome)}</span>`).join("")}
             </div>
-          </article>
-        `).join("")
-        : `<p class="texto-apoio">Ninguém votou a tempo nesta ronda!</p>`;
-
-      container.innerHTML = `
-        <div class="cartao-pergunta-tv">
-          <p class="texto-pergunta-tv">${escaparHtml(pub.textoPergunta || "")}</p>
-        </div>
-        <div class="tv-grelha-opcoes">${cartoesHtml}</div>
-      `;
+          `;
+          grelha.appendChild(card);
+        }
+        card.classList.toggle("is-vencedor", Boolean(item.vencedor && fimRevelacao));
+      });
     }
   },
 
@@ -198,9 +215,8 @@ export const JOGO_QUEM_FAMILIA = {
     if (jaVotou) {
       container.innerHTML = `
         <div class="cartao m-cartao-espera">
-          <div class="m-icone-grande">✅</div>
-          <h3 class="m-titulo-centro">Voto enviado!</h3>
-          <p class="m-subtitulo-centro">Olha para a TV enquanto os restantes decidem.</p>
+          <h3 class="m-titulo-centro">Voto enviado</h3>
+          <p class="m-subtitulo-centro">Olha para a TV enquanto os restantes votam.</p>
         </div>
       `;
       return;
@@ -208,6 +224,7 @@ export const JOGO_QUEM_FAMILIA = {
 
     const jogadores = Object.values(sala.jogadores || {}).sort((a, b) => (a.entrouEm || 0) - (b.entrouEm || 0));
     let selecionadoUid = null;
+    let enviando = false;
 
     container.innerHTML = `
       <div class="m-pergunta-box">${escaparHtml(ronda.dadosPublicos?.textoPergunta || "")}</div>
@@ -219,7 +236,7 @@ export const JOGO_QUEM_FAMILIA = {
           </button>
         `).join("")}
       </div>
-      <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-qf-confirmar" disabled>Confirmar Voto</button>
+      <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-qf-confirmar" disabled>Confirmar voto</button>
     `;
 
     const botoes = container.querySelectorAll(".btn-voto-jogador");
@@ -235,10 +252,17 @@ export const JOGO_QUEM_FAMILIA = {
     });
 
     btnConfirmar.addEventListener("click", async () => {
-      if (!selecionadoUid) return;
+      if (!selecionadoUid || enviando) return;
+      enviando = true;
       btnConfirmar.disabled = true;
       btnConfirmar.textContent = "A enviar...";
-      await aoEnviarVoto({ alvoUid: selecionadoUid });
+      try {
+        await aoEnviarVoto({ alvoUid: selecionadoUid });
+      } catch {
+        enviando = false;
+        btnConfirmar.disabled = false;
+        btnConfirmar.textContent = "Confirmar voto";
+      }
     });
   }
 };

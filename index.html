@@ -3,276 +3,266 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Serão em Família — Ecrã da TV</title>
+  <title>Serão em Família — TV</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilos-base.css">
   <link rel="stylesheet" href="estilos-telas.css">
 </head>
-<body class="app-tv" data-estado="SPLASH" data-palco-toze="oculto">
+<body class="app-tv" data-estado="SPLASH">
 
-  <!-- Camada de Efeitos Determinísticos / Confetis / Reações -->
   <canvas id="fx-canvas" class="camada-fx" aria-hidden="true"></canvas>
 
   <!-- Barra Superior Fixa da TV -->
   <header class="tv-topbar" id="tv-topbar">
     <div class="tv-marca">
       <span class="marca-emblema" aria-hidden="true">SF</span>
-      <div class="marca-texto">
-        <span class="marca-titulo">Serão em Família</span>
-        <span class="marca-badge-modo" id="tv-badge-modo">Modo Teste Local</span>
-      </div>
-    </div>
-
-    <div class="tv-topbar-centro" id="tv-topbar-sala">
-      <span class="sala-etiqueta">SALA</span>
-      <span class="sala-codigo-mini mono-tabular" id="tv-codigo-topbar">----</span>
-      <span class="ronda-pilula mono-tabular" id="tv-ronda-topbar"></span>
+      <span class="marca-titulo">Serão em Família</span>
+      <span class="badge-aviso is-oculto" id="tv-badge-modo">Modo local</span>
     </div>
 
     <nav class="tv-topbar-acoes" aria-label="Controlos da TV">
-      <button type="button" class="btn btn-ghost btn-icone" id="btn-tv-som" title="Alternar Som" aria-label="Alternar Som">
-        <span class="icone-txt" id="ico-som">🔊</span>
+      <button type="button" class="btn btn-ghost btn-icone" id="btn-tv-som" title="Alternar som" aria-label="Alternar som" aria-pressed="true">
+        <svg class="icone-svg ico-som-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg class="icone-svg ico-som-off is-oculto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
       </button>
       <button type="button" class="btn btn-ghost btn-icone" id="btn-tv-definicoes" title="Definições" aria-label="Definições">
-        <span class="icone-txt">⚙️</span>
+        <svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
       </button>
-      <button type="button" class="btn btn-ghost btn-icone is-oculto" id="btn-tv-pausa" title="Pausa (ESC)" aria-label="Pausa">
-        <span class="icone-txt">⏸️</span>
+      <button type="button" class="btn btn-ghost btn-icone is-oculto" id="btn-tv-pausa" title="Pausa (ESC)" aria-label="Pausar jogo">
+        <svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
       </button>
-      <button type="button" class="btn btn-ghost btn-icone" id="btn-tv-fullscreen" title="Ecrã Inteiro" aria-label="Ecrã Inteiro">
-        <span class="icone-txt">⛶</span>
+      <button type="button" class="btn btn-ghost btn-icone" id="btn-tv-fullscreen" title="Ecrã inteiro" aria-label="Ecrã inteiro">
+        <svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <polyline points="9 21 3 21 3 15"></polyline>
+          <line x1="21" y1="3" x2="14" y2="10"></line>
+          <line x1="3" y1="21" x2="10" y2="14"></line>
+        </svg>
       </button>
     </nav>
   </header>
 
-  <!-- Palco Persistente do Apresentador 3D (Tó-Zé) -->
-  <aside class="toze-palco" id="toze-palco" aria-live="polite">
-    <div class="toze-balao" id="toze-balao">
-      <span class="toze-nome-tag">TÓ-ZÉ</span>
-      <p class="toze-texto" id="toze-texto">Boa noite, sala! Prontos para começar o serão?</p>
-    </div>
-    <div class="toze-viewport" id="toze-viewport">
-      <canvas id="host-canvas" aria-label="Apresentador 3D Tó-Zé"></canvas>
-      <div id="host-svg-fallback" class="host-svg-fallback" aria-hidden="true"></div>
-    </div>
-  </aside>
+  <!-- Shell Permanente em 2 Zonas: Estúdio Tó-Zé (280px) + Palco dos Jogos (1fr) -->
+  <div class="tv-shell">
 
-  <!-- Área Principal de Ecrãs da TV -->
-  <main class="tv-palco-principal" id="tv-palco-principal">
-
-    <!-- 0. SPLASH / ARRANQUE -->
-    <section class="tela tela-splash is-active" id="tela-splash" data-tela="SPLASH">
-      <div class="splash-caixa">
-        <span class="etiqueta-destaque">JOGO DE SALA EM PORTUGUÊS</span>
-        <h1 class="titulo-hero">Serão em Família</h1>
-        <p class="subtitulo-hero">A TV é o palco. Os telemóveis são os comandos. O Tó-Zé trata do resto.</p>
-        <div class="splash-acoes">
-          <button type="button" class="btn btn-primario btn-lg" id="btn-splash-abrir">Abrir Sala</button>
-          <button type="button" class="btn btn-secundario btn-lg is-oculto" id="btn-splash-retomar">Retomar Última Sala</button>
-          <button type="button" class="btn btn-ghost" id="btn-splash-tema">Alternar Tema</button>
-        </div>
-        <p class="nota-discreta" id="splash-info-conexao">Clica em "Abrir Sala" para ativar o áudio e acordar o apresentador.</p>
+    <!-- ZONA 1: BARRA LATERAL DEDICADA DE ESTÚDIO (280px fixa à esquerda) -->
+    <aside class="tv-estudio-sidebar" id="tv-estudio-sidebar" aria-label="Estúdio do apresentador">
+      <div class="estudio-sala-bloco" id="tv-estudio-sala">
+        <span class="rotulo-campo">Código da sala</span>
+        <div class="estudio-codigo mono-tabular" id="tv-codigo-estudio">----</div>
+        <span class="estudio-ronda mono-tabular is-oculto" id="tv-ronda-estudio"></span>
       </div>
-    </section>
 
-    <!-- 1. MENU DE JOGOS -->
-    <section class="tela tela-menu" id="tela-menu" data-tela="MENU">
-      <div class="tv-grid-12">
-        <div class="col-4 espaco-toze-menu" aria-hidden="true"></div>
-        <div class="col-8 menu-conteudo">
-          <header class="secao-cabecalho">
-            <span class="etiqueta-destaque">ESCOLHE O MINIJOGO</span>
-            <h2 class="titulo-secao">O que vamos jogar hoje?</h2>
-          </header>
+      <div class="toze-estudio-base" aria-live="polite">
+        <div class="toze-balao" id="toze-balao">
+          <span class="toze-nome-tag">Tó-Zé</span>
+          <p class="toze-texto" id="toze-texto"></p>
+        </div>
+        <div class="toze-viewport">
+          <canvas id="host-canvas" aria-label="Apresentador 3D Tó-Zé"></canvas>
+          <div id="host-svg-fallback" class="host-svg-fallback" aria-hidden="true"></div>
+        </div>
+      </div>
+    </aside>
 
-          <div class="grelha-jogos" id="tv-grelha-jogos">
-            <!-- Preenchido dinamicamente por app-tv.js a partir de CATALOGO_JOGOS -->
+    <!-- ZONA 2: PALCO DOS JOGOS (100% da restante largura) -->
+    <main class="tv-palco-principal">
+
+      <!-- 0. ARRANQUE -->
+      <section class="tela tela-splash is-active" data-tela="SPLASH">
+        <div class="splash-caixa">
+          <h1 class="titulo-hero">Serão em Família</h1>
+          <p class="subtitulo-hero">Joga na televisão usando os telemóveis como comando.</p>
+          <div class="splash-acoes">
+            <button type="button" class="btn btn-primario btn-lg" id="btn-splash-abrir">Abrir sala</button>
+            <button type="button" class="btn btn-secundario btn-lg is-oculto" id="btn-splash-retomar">Retomar sala</button>
+            <button type="button" class="btn btn-ghost" id="btn-splash-tema">Alternar tema</button>
           </div>
+          <p class="nota-discreta is-oculto" id="splash-info-conexao"></p>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 2. LOBBY / SALA DE ESPERA -->
-    <section class="tela tela-lobby" id="tela-lobby" data-tela="LOBBY">
-      <div class="tv-grid-12 lobby-layout">
-        <!-- Coluna Esquerda: Cartão QR + Código -->
-        <div class="col-5 lobby-coluna-qr">
+      <!-- 1. MENU DE JOGOS -->
+      <section class="tela tela-menu" data-tela="MENU">
+        <div class="palco-centrado palco-menu">
+          <h2 class="titulo-secao">Escolhe o jogo</h2>
+          <div class="grelha-jogos" id="tv-grelha-jogos"></div>
+        </div>
+      </section>
+
+      <!-- 2. LOBBY -->
+      <section class="tela tela-lobby" data-tela="LOBBY">
+        <div class="lobby-layout">
           <div class="cartao cartao-qr">
-            <div class="qr-cabecalho">
-              <span class="etiqueta-destaque" id="lobby-jogo-nome">QUEM DA FAMÍLIA?</span>
-              <h2 class="titulo-cartao">Aponta a câmara do telemóvel</h2>
-            </div>
-
+            <h2 class="titulo-cartao" id="lobby-jogo-nome">Quem da Família?</h2>
             <div class="qr-moldura-branca" id="tv-qr-container" aria-label="Código QR para entrar na sala"></div>
+            <p class="texto-apoio">Aponta a câmara do telemóvel para entrar.</p>
+            <a class="link-sala-direto" id="tv-link-sala" href="jogar.html" target="_blank" rel="noopener">Abrir comando</a>
+          </div>
 
-            <div class="qr-codigo-bloco">
-              <span class="rotulo-pequeno">CÓDIGO DA SALA</span>
-              <div class="codigo-sala-grande mono-tabular" id="tv-codigo-grande">----</div>
-              <a class="link-sala-direto" id="tv-link-sala" href="jogar.html" target="_blank" rel="noopener">Abrir comando neste navegador</a>
+          <div class="lobby-coluna-jogadores">
+            <div class="lobby-topo-lista">
+              <div class="lobby-titulo-bloco">
+                <h2 class="titulo-secao">Jogadores <span class="contador-pilula mono-tabular" id="tv-contador-jogadores">0/10</span></h2>
+                <p class="texto-apoio" id="tv-aviso-minimo">Faltam 3 jogadores para começar.</p>
+              </div>
+              <div class="lobby-acoes-tv">
+                <button type="button" class="btn btn-secundario" id="btn-lobby-trocar-jogo">Trocar jogo</button>
+                <button type="button" class="btn btn-primario" id="btn-lobby-comecar" disabled>Começar jogo</button>
+              </div>
             </div>
+
+            <div class="grelha-avatares" id="tv-grelha-jogadores"></div>
           </div>
         </div>
+      </section>
 
-        <!-- Coluna Direita: Jogadores na Sala -->
-        <div class="col-7 lobby-coluna-jogadores">
-          <div class="lobby-topo-lista">
-            <div>
-              <h2 class="titulo-secao">Na Sala <span class="contador-pilula mono-tabular" id="tv-contador-jogadores">0 / 10</span></h2>
-              <p class="texto-apoio" id="tv-aviso-minimo">Aguardando pelo menos 3 jogadores para começar.</p>
-            </div>
-            <div class="lobby-acoes-tv">
-              <button type="button" class="btn btn-secundario" id="btn-lobby-trocar-jogo">Trocar Jogo</button>
-              <button type="button" class="btn btn-primario" id="btn-lobby-comecar" disabled>Começar Jogo</button>
-            </div>
-          </div>
-
-          <div class="grelha-avatares" id="tv-grelha-jogadores">
-            <!-- 10 lugares preenchidos por app-tv.js -->
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. INTRO / REGRAS RÁPIDAS -->
-    <section class="tela tela-regras" id="tela-regras" data-tela="REGRAS">
-      <div class="tv-grid-12">
-        <div class="col-4 espaco-toze-menu" aria-hidden="true"></div>
-        <div class="col-8 regras-conteudo">
-          <span class="etiqueta-destaque" id="regras-badge">COMO SE JOGA</span>
+      <!-- 3. REGRAS -->
+      <section class="tela tela-regras" data-tela="REGRAS">
+        <div class="palco-centrado palco-regras">
           <h2 class="titulo-secao" id="regras-titulo">Quem da Família?</h2>
           <ol class="lista-regras" id="regras-passos"></ol>
           <div class="regras-rodape">
-            <div class="barra-progresso-caixa">
+            <div class="barra-progresso-caixa" aria-hidden="true">
               <div class="barra-progresso-enchimento" id="regras-barra"></div>
             </div>
-            <button type="button" class="btn btn-secundario" id="btn-regras-saltar">Saltar Regras</button>
+            <button type="button" class="btn btn-secundario" id="btn-regras-saltar">Saltar regras</button>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- 4. RONDA ATIVA (Renderizada pelo módulo do jogo ativo) -->
-    <section class="tela tela-ronda" id="tela-ronda" data-tela="RONDA">
-      <div class="ronda-cabecalho">
-        <div class="ronda-meta">
-          <span class="etiqueta-destaque" id="ronda-badge-fase">RONDA 1 DE 6</span>
-          <span class="badge-dobro is-oculto" id="ronda-badge-dobro">RONDA FINAL · 2× PONTOS</span>
-        </div>
-        <div class="temporizador-bloco" id="tv-temporizador-bloco">
-          <div class="temporizador-barra-wrap">
-            <div class="temporizador-barra" id="tv-temporizador-barra"></div>
+      <!-- 4. RONDA ATIVA -->
+      <section class="tela tela-ronda" data-tela="RONDA">
+        <div class="ronda-cabecalho">
+          <div class="ronda-meta">
+            <span class="meta-etiqueta mono-tabular" id="ronda-badge-fase">Ronda 1 de 6</span>
+            <span class="badge-dobro is-oculto" id="ronda-badge-dobro">Ronda final (2×)</span>
           </div>
-          <span class="temporizador-numero mono-tabular" id="tv-temporizador-numero">30</span>
+          <div class="temporizador-bloco" id="tv-temporizador-bloco">
+            <div class="temporizador-barra-wrap" aria-hidden="true">
+              <div class="temporizador-barra" id="tv-temporizador-barra"></div>
+            </div>
+            <span class="temporizador-numero mono-tabular" id="tv-temporizador-numero">30</span>
+          </div>
         </div>
-      </div>
 
-      <div class="ronda-palco-jogo" id="tv-palco-jogo">
-        <!-- Conteúdo dinâmico do jogo ativo -->
-      </div>
+        <div class="ronda-palco-jogo" id="tv-palco-jogo"></div>
 
-      <footer class="ronda-rodape-status" id="tv-ronda-status-jogadores">
-        <!-- Avatares compactos que acendem quando cada jogador responde -->
-      </footer>
-    </section>
+        <footer class="ronda-rodape-status" id="tv-ronda-status-jogadores"></footer>
+      </section>
 
-    <!-- 5. TABELA INTERMÉDIA -->
-    <section class="tela tela-tabela" id="tela-tabela" data-tela="TABELA">
-      <div class="tabela-wrapper">
-        <header class="secao-cabecalho centro-curto">
-          <span class="etiqueta-destaque" id="tabela-subtitulo">CLASSIFICAÇÃO INTERMÉDIA</span>
-          <h2 class="titulo-secao">Tabela de Pontos</h2>
-        </header>
-        <div class="tabela-lista" id="tv-tabela-lista"></div>
-      </div>
-    </section>
-
-    <!-- 6. PÓDIO E PRÉMIOS FINAIS -->
-    <section class="tela tela-podio" id="tela-podio" data-tela="PODIO">
-      <div class="podio-wrapper">
-        <header class="secao-cabecalho centro-curto">
-          <span class="etiqueta-destaque">FIM DO SERÃO</span>
-          <h2 class="titulo-secao">Pódio da Família</h2>
-        </header>
-
-        <div class="podio-colunas" id="tv-podio-colunas"></div>
-        <div class="premios-grelha" id="tv-premios-grelha"></div>
-
-        <div class="podio-acoes">
-          <button type="button" class="btn btn-primario btn-lg" id="btn-podio-repetir">Jogar Outra Vez</button>
-          <button type="button" class="btn btn-secundario btn-lg" id="btn-podio-trocar">Trocar de Jogo</button>
-          <button type="button" class="btn btn-ghost" id="btn-podio-encerrar">Encerrar Sala</button>
+      <!-- 5. TABELA INTERMÉDIA -->
+      <section class="tela tela-tabela" data-tela="TABELA">
+        <div class="tabela-wrapper">
+          <header class="secao-cabecalho centro-curto">
+            <h2 class="titulo-secao">Classificação</h2>
+            <span class="meta-etiqueta mono-tabular" id="tabela-subtitulo">Ronda 1 de 6</span>
+          </header>
+          <div class="tabela-lista" id="tv-tabela-lista"></div>
         </div>
-      </div>
-    </section>
+      </section>
 
-  </main>
+      <!-- 6. PÓDIO -->
+      <section class="tela tela-podio" data-tela="PODIO">
+        <div class="podio-wrapper">
+          <h2 class="titulo-secao">Pódio</h2>
+          <div class="podio-colunas" id="tv-podio-colunas"></div>
+          <div class="premios-grelha" id="tv-premios-grelha"></div>
+          <div class="podio-acoes">
+            <button type="button" class="btn btn-primario btn-lg" id="btn-podio-repetir">Jogar novamente</button>
+            <button type="button" class="btn btn-secundario btn-lg" id="btn-podio-trocar">Trocar de jogo</button>
+            <button type="button" class="btn btn-ghost" id="btn-podio-encerrar">Encerrar sala</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
 
   <!-- MODAL DE DEFINIÇÕES -->
   <div class="modal-overlay" id="modal-definicoes" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-def">
     <div class="modal-cartao">
       <header class="modal-cabecalho">
-        <h3 class="titulo-cartao" id="titulo-modal-def">Definições do Serão</h3>
-        <button type="button" class="btn btn-ghost btn-icone" id="btn-fechar-def" aria-label="Fechar definições">✕</button>
+        <h3 class="titulo-cartao" id="titulo-modal-def">Definições</h3>
+        <button type="button" class="btn btn-ghost btn-icone" id="btn-fechar-def" aria-label="Fechar definições">
+          <svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </header>
 
       <div class="modal-corpo">
         <div class="campo-grupo">
-          <label class="campo-rotulo" for="def-tema">Tema Visual</label>
+          <label class="campo-rotulo" for="def-tema">Tema</label>
           <select class="campo-input" id="def-tema">
-            <option value="festa_neon">Festa Néon (Escuro)</option>
-            <option value="tabuleiro_quente">Tabuleiro Quente (Claro)</option>
+            <option value="festa_neon">Escuro (Festa Néon)</option>
+            <option value="tabuleiro_quente">Claro (Tabuleiro Quente)</option>
           </select>
         </div>
 
         <div class="campo-grupo">
-          <label class="campo-rotulo" for="def-rondas">Número de Rondas</label>
+          <label class="campo-rotulo" for="def-rondas">Número de rondas</label>
           <select class="campo-input" id="def-rondas">
-            <option value="4">4 Rondas (Rápido)</option>
-            <option value="6" selected>6 Rondas (Clássico)</option>
-            <option value="8">8 Rondas (Serão Longo)</option>
+            <option value="4">4 rondas</option>
+            <option value="6" selected>6 rondas</option>
+            <option value="8">8 rondas</option>
           </select>
         </div>
 
         <div class="campo-grupo">
-          <label class="campo-rotulo" for="def-filtro">Tipo de Perguntas</label>
+          <label class="campo-rotulo" for="def-filtro">Tipo de perguntas</label>
           <select class="campo-input" id="def-filtro">
-            <option value="familia" selected>Modo Família (Todas as idades)</option>
-            <option value="amigos">Modo Amigos (Mais picante / atrevido)</option>
+            <option value="familia" selected>Família (todas as idades)</option>
+            <option value="amigos">Amigos (mais atrevido)</option>
           </select>
         </div>
 
         <div class="campo-grupo">
-          <label class="campo-rotulo" for="def-voz">Voz do Tó-Zé</label>
+          <label class="campo-rotulo" for="def-voz">Voz do apresentador</label>
           <select class="campo-input" id="def-voz">
-            <option value="cartoon" selected>Voz Cartoon (Compatível com todas as TVs)</option>
-            <option value="pt">Voz Portuguesa (Web Speech PT-PT)</option>
-            <option value="mudo">Só Legendas (Silencioso)</option>
+            <option value="cartoon" selected>Voz Cartoon</option>
+            <option value="pt">Voz Portuguesa</option>
+            <option value="mudo">Só legendas</option>
           </select>
         </div>
 
         <div class="interruptores-bloco">
           <label class="linha-toggle">
             <div>
-              <span class="toggle-titulo">Tempo Extra (Modo Família +50%)</span>
-              <span class="toggle-desc">Mais segundos para ler e escrever com calma.</span>
+              <span class="toggle-titulo">Tempo extra (+50%)</span>
+              <span class="toggle-desc">Mais tempo para ler e responder.</span>
             </div>
             <input type="checkbox" id="def-modo-familia" checked>
           </label>
 
           <label class="linha-toggle">
             <div>
-              <span class="toggle-titulo">Efeitos Sonoros da TV</span>
-              <span class="toggle-desc">Cliques, contagem regressiva e fanfarra.</span>
+              <span class="toggle-titulo">Efeitos sonoros</span>
             </div>
             <input type="checkbox" id="def-som" checked>
           </label>
 
           <label class="linha-toggle">
             <div>
-              <span class="toggle-titulo">Modo Teste (Mínimo 2 Jogadores)</span>
-              <span class="toggle-desc">Permite começar só com 2 comandos ligados.</span>
+              <span class="toggle-titulo">Permitir 2 jogadores</span>
+              <span class="toggle-desc">Começar jogo com apenas dois telemóveis.</span>
             </div>
             <input type="checkbox" id="def-teste-2">
           </label>
@@ -280,7 +270,7 @@
       </div>
 
       <footer class="modal-rodape">
-        <button type="button" class="btn btn-primario btn-full" id="btn-guardar-def">Guardar e Fechar</button>
+        <button type="button" class="btn btn-primario btn-full" id="btn-guardar-def">Guardar</button>
       </footer>
     </div>
   </div>
@@ -289,25 +279,27 @@
   <div class="modal-overlay" id="modal-pausa" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-pausa">
     <div class="modal-cartao">
       <header class="modal-cabecalho">
-        <h3 class="titulo-cartao" id="titulo-modal-pausa">Jogo em Pausa</h3>
-        <button type="button" class="btn btn-ghost btn-icone" id="btn-pausa-continuar-x" aria-label="Continuar">✕</button>
+        <h3 class="titulo-cartao" id="titulo-modal-pausa">Jogo em pausa</h3>
+        <button type="button" class="btn btn-ghost btn-icone" id="btn-pausa-continuar-x" aria-label="Continuar jogo">
+          <svg class="icone-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
       </header>
 
       <div class="modal-corpo">
-        <p class="texto-apoio">O temporizador foi congelado. Os telemóveis estão em espera.</p>
-
         <div class="pausa-jogadores-lista" id="pausa-jogadores-lista"></div>
 
         <div class="pausa-acoes-pilha">
-          <button type="button" class="btn btn-primario btn-full" id="btn-pausa-continuar">Continuar Partida</button>
-          <button type="button" class="btn btn-secundario btn-full" id="btn-pausa-saltar">Saltar Fase Atual</button>
-          <button type="button" class="btn btn-perigo btn-full" id="btn-pausa-lobby">Voltar ao Lobby</button>
+          <button type="button" class="btn btn-primario btn-full" id="btn-pausa-continuar">Continuar jogo</button>
+          <button type="button" class="btn btn-secundario btn-full" id="btn-pausa-saltar">Saltar fase</button>
+          <button type="button" class="btn btn-perigo btn-full" id="btn-pausa-lobby">Voltar ao lobby</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- QR Code vetorial leve (fallback automático se offline) -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script type="module" src="app-tv.js"></script>
 </body>

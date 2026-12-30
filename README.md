@@ -4,7 +4,7 @@ Jogo online multiplayer de sala estilo **Jackbox**, 100% em português de Portug
 
 Inclui:
 - **Tó-Zé (Apresentador 3D):** Boneco procedural em Three.js (com fallback SVG automático) que chama os familiares pelo nome, reage aos acontecimentos e fala em modo *Voz Cartoon*, *Voz PT-PT* ou *Só Legendas*.
-- **2 Minijogos Completos:** *Quem da Família?* (votação social) e *Mentira Pegada* (bluff & factos reais verificados com proteção anti-batota).
+- **3 Minijogos Completos:** *Quem da Família?* (votação social), *Mentira Pegada* (bluff & factos reais verificados) e *Roda da Família* (turnos, swipe para rodar, compra de vogais e Painel Relâmpago).
 - **Modo Teste Local Automático:** Funciona logo sem configurar nada (usando `BroadcastChannel` entre separadores do mesmo navegador) e sobe para multiplayer real em qualquer rede assim que colares o teu `FIREBASE_CONFIG`.
 
 ---
@@ -13,7 +13,7 @@ Inclui:
 
 1. Abre `index.html` num servidor local (ex.: Live Server no VS Code ou `python3 -m http.server 8000`) ou diretamente no teu link do GitHub Pages.
 2. Clica em **Abrir Sala** e escolhe um jogo.
-3. Abre **Definições (⚙️)** e ativa **Modo Teste (Mínimo 2 Jogadores)** se quiseres testar apenas com 2 comandos.
+3. Abre **Definições (⚙️)** e ativa **Permitir 2 jogadores** se quiseres testar apenas com 2 comandos.
 4. Clica duas vezes no link por baixo do código QR para abrir 2 separadores de `jogar.html?sala=XXXX`, escolhe nomes/avatares e joga!
 
 ---
@@ -68,7 +68,7 @@ Inclui:
 
 ## 3. Publicar no GitHub Pages (Raiz do Repositório)
 
-1. Extrai todos os **14 ficheiros** diretamente para a raiz do teu repositório GitHub (sem subpastas).
+1. Extrai todos os **15 ficheiros** diretamente para a raiz do teu repositório GitHub (sem subpastas).
 2. Faz commit e push para o branch `main`.
 3. No GitHub, vai a **Settings → Pages → Build and deployment**:
    - **Source:** Deploy from a branch
@@ -77,14 +77,14 @@ Inclui:
 
 ---
 
-## 4. Estrutura dos 14 Ficheiros na Raiz
+## 4. Estrutura dos 15 Ficheiros na Raiz
 
 | Ficheiro | Função |
 | :--- | :--- |
 | `index.html` | Ecrã principal da TV + palco do Tó-Zé 3D + modais |
 | `jogar.html` | Comando móvel responsivo (1 coluna, alvos táteis ≥ 44×44px) |
 | `estilos-base.css` | Tokens 4pt, temas (*Festa Néon* / *Tabuleiro Quente*) e transições CSS |
-| `estilos-telas.css` | Grelha 12 colunas TV + layout mobile |
+| `estilos-telas.css` | Barra lateral dedicada de estúdio (280px) + palco TV 1fr + layout mobile |
 | `motor-firebase.js` | Firebase Realtime Database + Auth anónima + Modo Teste Local |
 | `motor-core.js` | Catálogo de jogos, áudio Web Audio API, QR SVG, timers e FX Canvas |
 | `motor-apresentador.js` | Tó-Zé 3D (Three.js + fallback SVG) e voz híbrida PT-PT |
@@ -93,5 +93,6 @@ Inclui:
 | `app-mobile.js` | Máquina de estados mobile, painel VIP e reconexão |
 | `jogo-quem-familia.js` | Módulo do Jogo 1 (*Quem da Família?*) |
 | `jogo-mentira-pegada.js` | Módulo do Jogo 2 (*Mentira Pegada*) |
-| `dados-perguntas.js` | 50 perguntas *Quem da Família?* + 35 factos verificados *Mentira Pegada* |
+| `jogo-roda-sorte.js` | Módulo do Jogo 3 (*Roda da Família*: rodas Canvas, painel 4×14, swipe e Painel Relâmpago) |
+| `dados-perguntas.js` | 50 perguntas *Quem da Família?* + 35 factos *Mentira Pegada* + 60 painéis *Roda da Família* (12 temas) |
 | `README.md` | Este guia de instalação e publicação |

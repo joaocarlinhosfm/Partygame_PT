@@ -62,12 +62,11 @@ export class ApresentadorToZe {
   }
 
   definirPalco(modo) {
-    // 'oculto' | 'menu' | 'lobby' | 'compacto' | 'podio'
-    document.body.dataset.palcoToze = modo;
-    if (modo === "menu") this.olharPara(0.35, 0.05);
-    else if (modo === "lobby") this.olharPara(0.42, 0.12);
-    else if (modo === "compacto") this.olharPara(0.28, 0.22);
-    else this.olharPara(0, 0.05);
+    // Estúdio dedicado à esquerda (280px): orienta o olhar do Tó-Zé para o palco à direita
+    if (modo === "lobby") this.olharPara(0.42, 0.12);
+    else if (modo === "ronda" || modo === "tabela") this.olharPara(0.36, 0.16);
+    else if (modo === "podio") this.olharPara(0.28, 0.08);
+    else this.olharPara(0.34, 0.06);
   }
 
   olharPara(x, y) {
@@ -378,17 +377,44 @@ export class ApresentadorToZe {
     maoDirGrupo.add(maoD, caboMic, cabecaMic, anelLed);
     boneco.add(maoDirGrupo);
 
-    // Loop de animação leve a 60fps
-    const clock = new THREE.Clock();
-    const animar = () => {
+    // Estado interpolado contínuo (independente dos Hz do ecrã: 30/60/120Hz)
+    const pose = {
+      posY: -0.35,
+      rotCabZ: 0,
+      sobEY: 0.29,
+      sobDY: 0.29,
+      sobERot: 0,
+      sobDRot: 0,
+      maoEX: -0.82,
+      maoEY: 0.12,
+      maoDY: 0.22
+    };
+    const corAtual = new THREE.Color(CORES_EMOCAO.idle);
+    const corAlvo = new THREE.Color(CORES_EMOCAO.idle);
+
+    let ultimoTs = performance.now();
+    let tAcum = 0;
+
+    const animar = (agora) => {
       requestAnimationFrame(animar);
-      const t = clock.getElapsedTime();
+      const dt = Math.min(0.05, Math.max(0.001, (agora - ultimoTs) / 1000));
+      ultimoTs = agora;
 
-      // Damping suave do olhar
-      this.olharAtual.x += (this.olharAlvo.x - this.olharAtual.x) * 0.08;
-      this.olharAtual.y += (this.olharAlvo.y - this.olharAtual.y) * 0.08;
+      // Poupa GPU quando o canvas está oculto (Splash, tab inativa ou ecrãs <= 1024px)
+      if (document.hidden || !this.canvas || this.canvas.offsetParent === null) {
+        return;
+      }
 
-      // Respiração base
+      tAcum += dt;
+      const t = tAcum;
+      const kOlhar = 1 - Math.exp(-5.5 * dt);
+      const kPose = 1 - Math.exp(-10.5 * dt);
+      const kBoca = 1 - Math.exp(-18 * dt);
+
+      this.olharAtual.x += (this.olharAlvo.x - this.olharAtual.x) * kOlhar;
+      this.olharAtual.y += (this.olharAlvo.y - this.olharAtual.y) * kOlhar;
+
+      // Alvos da emoção ativa
       let posY = -0.35 + Math.sin(t * 2.4) * 0.04;
       let rotCabZ = Math.sin(t * 1.4) * 0.04;
       let sobEY = 0.29, sobDY = 0.29, sobERot = 0, sobDRot = 0;
@@ -419,50 +445,62 @@ export class ApresentadorToZe {
         sobERot = -0.15; sobDRot = 0.15;
       }
 
-      boneco.position.y = posY;
+      const alvoMaoDY = 0.22 + (this.aFalar ? Math.sin(t * 9) * 0.05 : Math.sin(t * 2.4) * 0.025);
+
+      // Suavização exponencial entre emoções (sem saltos secos)
+      pose.posY += (posY - pose.posY) * kPose;
+      pose.rotCabZ += (rotCabZ - pose.rotCabZ) * kPose;
+      pose.sobEY += (sobEY - pose.sobEY) * kPose;
+      pose.sobDY += (sobDY - pose.sobDY) * kPose;
+      pose.sobERot += (sobERot - pose.sobERot) * kPose;
+      pose.sobDRot += (sobDRot - pose.sobDRot) * kPose;
+      pose.maoEX += (maoEX - pose.maoEX) * kPose;
+      pose.maoEY += (maoEY - pose.maoEY) * kPose;
+      pose.maoDY += (alvoMaoDY - pose.maoDY) * kPose;
+
+      boneco.position.y = pose.posY;
       cabecaGrupo.rotation.y = this.olharAtual.x * 0.85;
       cabecaGrupo.rotation.x = -this.olharAtual.y * 0.45;
-      cabecaGrupo.rotation.z = rotCabZ;
+      cabecaGrupo.rotation.z = pose.rotCabZ;
 
       pupilaE.position.x = -0.24 + this.olharAtual.x * 0.055;
       pupilaD.position.x = 0.24 + this.olharAtual.x * 0.055;
       pupilaE.position.y = 0.08 + this.olharAtual.y * 0.045;
       pupilaD.position.y = 0.08 + this.olharAtual.y * 0.045;
 
-      // Piscar natural a cada ~4 segundos
       const piscar = (t % 4.1) > 3.96 ? 0.12 : 1;
       olhoE.scale.y = piscar;
       olhoD.scale.y = piscar;
       pupilaE.scale.y = piscar;
       pupilaD.scale.y = piscar;
 
-      sobE.position.y = sobEY;
-      sobD.position.y = sobDY;
-      sobE.rotation.z = sobERot;
-      sobD.rotation.z = sobDRot;
+      sobE.position.y = pose.sobEY;
+      sobD.position.y = pose.sobDY;
+      sobE.rotation.z = pose.sobERot;
+      sobD.rotation.z = pose.sobDRot;
 
-      maoE.position.set(maoEX, maoEY, 0.35);
-      maoDirGrupo.position.y = 0.22 + (this.aFalar ? Math.sin(t * 9) * 0.05 : Math.sin(t * 2.4) * 0.025);
+      maoE.position.set(pose.maoEX, pose.maoEY, 0.35);
+      maoDirGrupo.position.y = pose.maoDY;
 
-      // Lip-sync da boca e LED do microfone
       const alvoBoca = this.aFalar
         ? 0.6 + Math.abs(Math.sin(t * 19)) * 1.1
         : (this.emocao === "choque" || this.emocao === "surpreso" ? 1.25 : 0.45);
-      this.bocaAberta += (alvoBoca - this.bocaAberta) * 0.3;
+      this.bocaAberta += (alvoBoca - this.bocaAberta) * kBoca;
       boca.scale.set(this.bocaAberta, 1, 1);
 
-      const corLed = CORES_EMOCAO[this.emocao] || 0x38bdf8;
-      matLed.color.setHex(corLed);
-      matLed.emissive.setHex(corLed);
+      corAlvo.setHex(CORES_EMOCAO[this.emocao] || 0x38bdf8);
+      corAtual.lerp(corAlvo, kPose);
+      matLed.color.copy(corAtual);
+      matLed.emissive.copy(corAtual);
       matLed.emissiveIntensity = this.aFalar ? 2.1 + Math.sin(t * 22) * 0.7 : 0.9;
 
       renderer.render(scene, camera);
     };
-    animar();
+    requestAnimationFrame(animar);
   }
 
   ativarSvgFallback() {
-    if (this.canvas) this.canvas.style.display = "none";
+    if (this.canvas) this.canvas.classList.add("canvas-oculto");
     if (!this.fallbackEl) return;
     this.fallbackEl.classList.add("is-ativo");
     this.atualizarSvgFallback();

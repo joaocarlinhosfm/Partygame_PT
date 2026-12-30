@@ -375,3 +375,89 @@ export const FACTOS_MENTIRA_PEGADA = [
     explicacao: "Para poupar oxigénio nas profundezas do oceano, o ritmo cardíaco desce para cerca de 2 batimentos por minuto."
   }
 ];
+
+export const PAINEIS_RODA_SORTE = [
+  // 1. Disse que conhecia um atalho
+  { id: "rs01", tema: "Disse que conhecia um atalho", frase: "ACABÁMOS NUM CAMINHO DE CABRAS" },
+  { id: "rs02", tema: "Disse que conhecia um atalho", frase: "DEMOROU O DOBRO DO TEMPO" },
+  { id: "rs03", tema: "Disse que conhecia um atalho", frase: "PARÁMOS NUMA ESTRADA SEM SAÍDA" },
+  { id: "rs04", tema: "Disse que conhecia um atalho", frase: "O GPS DESISTIU DE FALAR" },
+  { id: "rs05", tema: "Disse que conhecia um atalho", frase: "FOMOS DAR A OUTRO CONCELHO" },
+
+  // 2. Um drama no provador
+  { id: "rs06", tema: "Um drama no provador", frase: "A CAMISOLA NÃO PASSA DA CABEÇA" },
+  { id: "rs07", tema: "Um drama no provador", frase: "O FECHO PRESO A MEIO DAS COSTAS" },
+  { id: "rs08", tema: "Um drama no provador", frase: "AS CALÇAS SERVEM MAS NÃO RESPIRO" },
+  { id: "rs09", tema: "Um drama no provador", frase: "A CORTINA NÃO FECHA TODA" },
+  { id: "rs10", tema: "Um drama no provador", frase: "CHAMAR A MÃE PELO TAMANHO ACIMA" },
+
+  // 3. Fui ao cinema mas...
+  { id: "rs11", tema: "Fui ao cinema mas...", frase: "COMI AS PIPOCAS NOS ANÚNCIOS" },
+  { id: "rs12", tema: "Fui ao cinema mas...", frase: "ADORMECI ANTES DO PRIMEIRO TIRO" },
+  { id: "rs13", tema: "Fui ao cinema mas...", frase: "SENTEI-ME ATRÁS DE UM GIGANTE" },
+  { id: "rs14", tema: "Fui ao cinema mas...", frase: "O TIPO DO LADO CONTOU O FINAL" },
+  { id: "rs15", tema: "Fui ao cinema mas...", frase: "TOCOU UM TELEMÓVEL NO SILÊNCIO" },
+
+  // 4. Frases de mãe portuguesa
+  { id: "rs16", tema: "Frases de mãe portuguesa", frase: "LEVA CASACO QUE VAI ARREFECER" },
+  { id: "rs17", tema: "Frases de mãe portuguesa", frase: "VÊ LÁ SE EU VOU AÍ E ENCONTRO" },
+  { id: "rs18", tema: "Frases de mãe portuguesa", frase: "COME TUDO QUE HÁ QUEM NÃO TENHA" },
+  { id: "rs19", tema: "Frases de mãe portuguesa", frase: "EM CASA É QUE NÓS CONVERSAMOS" },
+  { id: "rs20", tema: "Frases de mãe portuguesa", frase: "NÃO ÉS COMO OS OUTROS MENINOS" },
+
+  // 5. Desculpas para chegar atrasado
+  { id: "rs21", tema: "Desculpas para chegar atrasado", frase: "O TRÂNSITO ESTAVA TODO PARADO" },
+  { id: "rs22", tema: "Desculpas para chegar atrasado", frase: "NÃO ENCONTRAVA AS CHAVES DE CASA" },
+  { id: "rs23", tema: "Desculpas para chegar atrasado", frase: "O DESPERTADOR NÃO TOCOU HOJE" },
+  { id: "rs24", tema: "Desculpas para chegar atrasado", frase: "SAÍ DE CASA MAS VOLTEI ATRÁS" },
+  { id: "rs25", tema: "Desculpas para chegar atrasado", frase: "PERDI A NOÇÃO DAS HORAS" },
+
+  // 6. Acontece sempre no supermercado
+  { id: "rs26", tema: "Acontece sempre no supermercado", frase: "O CARRINHO TEM UMA RODA TORTA" },
+  { id: "rs27", tema: "Acontece sempre no supermercado", frase: "ESQUECI OS SACOS NA BAGAGEIRA" },
+  { id: "rs28", tema: "Acontece sempre no supermercado", frase: "A MINHA FILA É A MAIS LENTA" },
+  { id: "rs29", tema: "Acontece sempre no supermercado", frase: "VIM BUSCAR PÃO E GASTEI CEM EUROS" },
+  { id: "rs30", tema: "Acontece sempre no supermercado", frase: "ESTE PRODUTO NÃO TEM PREÇO" },
+
+  // 7. No almoço de domingo
+  { id: "rs31", tema: "No almoço de domingo", frase: "SOBROU COMIDA PARA UMA SEMANA" },
+  { id: "rs32", tema: "No almoço de domingo", frase: "ALGUÉM ADORMECEU NO SOFÁ" },
+  { id: "rs33", tema: "No almoço de domingo", frase: "COMEÇOU A DISCUSSÃO DE FUTEBOL" },
+  { id: "rs34", tema: "No almoço de domingo", frase: "HÁ SEMPRE ESPAÇO PARA SOBREMESA" },
+  { id: "rs35", tema: "No almoço de domingo", frase: "LEVAR COMIDA EM CAIXAS PARA CASA" },
+
+  // 8. Promessas que ninguém cumpre
+  { id: "rs36", tema: "Promessas que ninguém cumpre", frase: "SEGUNDA-FEIRA COMEÇO A DIETA" },
+  { id: "rs37", tema: "Promessas que ninguém cumpre", frase: "SÓ VOU VER MAIS UM EPISÓDIO" },
+  { id: "rs38", tema: "Promessas que ninguém cumpre", frase: "HOJE DEITO-ME CEDO SEM FALTA" },
+  { id: "rs39", tema: "Promessas que ninguém cumpre", frase: "VOU POUPAR A PARTIR DESTE MÊS" },
+  { id: "rs40", tema: "Promessas que ninguém cumpre", frase: "SÓ VOU BEBER UM COPO E VENHO" },
+
+  // 9. Pânico em casa
+  { id: "rs41", tema: "Pânico em casa", frase: "ACABOU A ÁGUA QUENTE NO BANHO" },
+  { id: "rs42", tema: "Pânico em casa", frase: "A INTERNET FOI ABAIXO NO JOGO" },
+  { id: "rs43", tema: "Pânico em casa", frase: "ESTÁ UMA MELGA DENTRO DO QUARTO" },
+  { id: "rs44", tema: "Pânico em casa", frase: "PISAR UM LEGO DE PÉ DESCALÇO" },
+  { id: "rs45", tema: "Pânico em casa", frase: "DEIXEI A PORTA TRANCADA POR FORA" },
+
+  // 10. Um dia na praia
+  { id: "rs46", tema: "Um dia na praia", frase: "A AREIA A QUEIMAR OS PÉS" },
+  { id: "rs47", tema: "Um dia na praia", frase: "O GUARDA-SOL VOOU COM O VENTO" },
+  { id: "rs48", tema: "Um dia na praia", frase: "A ÁGUA DO MAR ESTÁ GELADA" },
+  { id: "rs49", tema: "Um dia na praia", frase: "BOLA DE BERLIM CHEIA DE AREIA" },
+  { id: "rs50", tema: "Um dia na praia", frase: "FICAR VERMELHO COMO UM CAMARÃO" },
+
+  // 11. Quando montas um móvel
+  { id: "rs51", tema: "Quando montas um móvel", frase: "SOBRARAM QUATRO PARAFUSOS NO FIM" },
+  { id: "rs52", tema: "Quando montas um móvel", frase: "A PORTA FICOU MONTADA AO CONTRÁRIO" },
+  { id: "rs53", tema: "Quando montas um móvel", frase: "NINGUÉM LÊ O MANUAL DE INSTRUÇÕES" },
+  { id: "rs54", tema: "Quando montas um móvel", frase: "FALTA A CHAVE MAIS PEQUENA" },
+  { id: "rs55", tema: "Quando montas um móvel", frase: "UMA GAVETA QUE NÃO ABRE TODA" },
+
+  // 12. Aventuras de carro
+  { id: "rs56", tema: "Aventuras de carro", frase: "ACENDEU UMA LUZ NO PAINEL" },
+  { id: "rs57", tema: "Aventuras de carro", frase: "FAZ UM BARULHO MAS SÓ ÀS VEZES" },
+  { id: "rs58", tema: "Aventuras de carro", frase: "ESTACIONAR EM SEGUNDA FILA" },
+  { id: "rs59", tema: "Aventuras de carro", frase: "ANDAR NA RESERVA HÁ DOIS DIAS" },
+  { id: "rs60", tema: "Aventuras de carro", frase: "ESQUECER ONDE ESTACIONEI O CARRO" }
+];

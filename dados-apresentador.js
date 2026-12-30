@@ -207,5 +207,116 @@ export const FALAS_TOZE = {
     amigos: [
       "{nome} limpou a mesa toda com {pontos} pontos! Agora tem direito a gabar-se até amanhã!"
     ]
+  },
+
+  rs_sorteio: {
+    emocao: "festa",
+    familia: [
+      "E a roda escolheu {nome} para abrir as hostilidades! Força nisso!",
+      "Sorteio feito! {nome} tem a honra de rodar primeiro!"
+    ],
+    amigos: [
+      "A roda apontou para {nome}! Vamos ver se trazes sorte ou bancarrota!"
+    ]
+  },
+
+  rs_bancarrota: {
+    emocao: "gargalhada",
+    familia: [
+      "Ai, {nome}! Bancarrota! Foi tudo o que tinhas na ronda pelo cano abaixo!",
+      "Que azar, {nome}! A bancarrota limpou-te o saldo provisório!"
+    ],
+    amigos: [
+      "BANCARROTA! {nome}, nem deu tempo de aquecer os pontos!"
+    ]
+  },
+
+  rs_escudo_salvou: {
+    emocao: "surpreso",
+    familia: [
+      "O escudo salvou {nome} mesmo à última da hora! Que sorte!",
+      "Escudo ativado! {nome} escapou por um triz e mantém a jogada!"
+    ],
+    amigos: [
+      "Aquele escudo valeu ouro, {nome}! Safaste-te à grande!"
+    ]
+  },
+
+  rs_perde_vez: {
+    emocao: "olhar_desconfiado",
+    familia: [
+      "Perdeu a vez! Desculpa lá, {nome}, passa o microfone ao próximo.",
+      "Ai, {nome}, parou no Perde a Vez! O teu saldo fica salvo, mas agora jogam os outros."
+    ],
+    amigos: [
+      "Perdeu a vez, {nome}! Senta-te lá um bocadinho enquanto os outros faturam."
+    ]
+  },
+
+  rs_letra_multipla: {
+    emocao: "festa",
+    familia: [
+      "Que tiro, {nome}! {quantidade} letras '{letra}' de uma só vez — mais {pontos} pontos!",
+      "Brilhante, {nome}! Encheste o painel com a letra '{letra}'!"
+    ],
+    amigos: [
+      "{nome} partiu a loiça toda com {quantidade} letras '{letra}'!"
+    ]
+  },
+
+  rs_letra_falhou: {
+    emocao: "provocar",
+    familia: [
+      "Zero letras '{letra}'! {nome}, isso foi um tiro ao lado!",
+      "Não há nenhum '{letra}' no painel! Passa a vez, {nome}."
+    ],
+    amigos: [
+      "Bola ao poste, {nome}! Zero letras '{letra}'!"
+    ]
+  },
+
+  rs_so_faltam_vogais: {
+    emocao: "surpreso",
+    familia: [
+      "Atenção, sala! Já não há consoantes no painel — só faltam vogais ou resolver!",
+      "Consoantes esgotadas! Agora é comprar vogal ou arriscar a solução!"
+    ],
+    amigos: [
+      "Acabaram-se as consoantes! Quem é que tem coragem para resolver já?"
+    ]
+  },
+
+  rs_resolveu: {
+    emocao: "festa",
+    familia: [
+      "RESOLVIDO! {nome} limpou o painel e levou o bónus para casa!",
+      "É isso mesmo! Palmas para {nome}, que matou o painel sem hesitar!"
+    ],
+    amigos: [
+      "{nome} fechou a loja! Painel resolvido com classe!"
+    ]
+  },
+
+  rs_falhou_resolver: {
+    emocao: "gargalhada",
+    familia: [
+      "Quase, {nome}... mas não era nada disso! Passa a vez!",
+      "Boa tentativa, {nome}, mas o painel não concorda contigo!"
+    ],
+    amigos: [
+      "Ao lado, {nome}! Isso era de outro programa de televisão!"
+    ]
+  },
+
+  rs_relampago: {
+    emocao: "surpreso",
+    familia: [
+      "PAINEL RELÂMPAGO! Dedos no botão — o primeiro a carregar tenta resolver!",
+      "Último painel a abrir letra a letra! Quem souber primeiro, carrega no botão!"
+    ],
+    amigos: [
+      "Vale tudo no Painel Relâmpago! Quem tiver o dedo mais rápido leva 1500 pontos!"
+    ]
   }
+
 };
