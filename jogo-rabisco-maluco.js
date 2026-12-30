@@ -1,0 +1,826 @@
+// ==========================================================================
+// JOGO 4 — RABISCO MALUCO (Desenho Sem Borracha + Replay Vetorial + Bluff)
+// ==========================================================================
+import { EXPRESSOES_RABISCO_MALUCO } from "./dados-perguntas.js";
+import {
+  normalizarTexto,
+  limparExibicaoMentira,
+  hashCurto,
+  embaralhar,
+  escaparHtml,
+  prefereMovimentoReduzido
+} from "./motor-core.js";
+
+const PARES_CORES = [
+  ["#e11d48", "#1e3a8a"],
+  ["#059669", "#a21caf"],
+  ["#ea580c", "#3730a3"],
+  ["#0284c7", "#be123c"],
+  ["#7c3aed", "#15803d"],
+  ["#b45309", "#0f766e"],
+  ["#db2777", "#1d4ed8"],
+  ["#dc2626", "#047857"]
+];
+
+const LOGICO = 300;
+const MAX_PONTOS = 850;
+const DIST_MIN = 4;
+
+let replayAtivo = { rafId: 0, chave: "" };
+
+export function resetarReplayDesenho() {
+  cancelAnimationFrame(replayAtivo.rafId);
+  replayAtivo = { rafId: 0, chave: "" };
+}
+
+function desenharTracosAte(ctx, tracos, cores, limitePontos) {
+  ctx.save();
+  ctx.fillStyle = "#faf8f5";
+  ctx.fillRect(0, 0, LOGICO, LOGICO);
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 6;
+
+  let desenhados = 0;
+  for (const traco of tracos || []) {
+    if (!Array.isArray(traco) || traco.length < 3) continue;
+    const cor = cores[traco[0]] || cores[0] || "#1e293b";
+    ctx.strokeStyle = cor;
+    ctx.fillStyle = cor;
+
+    const totalPts = Math.floor((traco.length - 1) / 2);
+    if (totalPts <= 0) continue;
+
+    if (totalPts === 1) {
+      if (desenhados >= limitePontos) break;
+      ctx.beginPath();
+      ctx.arc(traco[1], traco[2], 3, 0, Math.PI * 2);
+      ctx.fill();
+      desenhados += 1;
+      continue;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(traco[1], traco[2]);
+    desenhados += 1;
+    for (let i = 1; i < totalPts; i++) {
+      if (desenhados >= limitePontos) break;
+      ctx.lineTo(traco[1 + i * 2], traco[2 + i * 2]);
+      desenhados += 1;
+    }
+    ctx.stroke();
+    if (desenhados >= limitePontos) break;
+  }
+  ctx.restore();
+}
+
+function contarPontosTracos(tracos) {
+  let total = 0;
+  for (const t of tracos || []) {
+    if (Array.isArray(t) && t.length >= 3) total += Math.floor((t.length - 1) / 2);
+  }
+  return total;
+}
+
+function renderizarCanvasTV(canvas, tracos, cores, animarReplay, chaveUnica) {
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const px = Math.round(LOGICO * dpr);
+  if (canvas.width !== px || canvas.height !== px) {
+    canvas.width = px;
+    canvas.height = px;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const totalPts = Math.max(1, contarPontosTracos(tracos));
+  if (!animarReplay || prefereMovimentoReduzido()) {
+    desenharTracosAte(ctx, tracos, cores, totalPts);
+    return;
+  }
+
+  if (replayAtivo.chave === chaveUnica) return;
+  resetarReplayDesenho();
+  replayAtivo.chave = chaveUnica;
+
+  const duracaoMs = 1800;
+  const inicio = performance.now();
+
+  const step = (agora) => {
+    if (replayAtivo.chave !== chaveUnica) return;
+    const t = Math.min(1, (agora - inicio) / duracaoMs);
+    const ptsAgora = Math.max(1, Math.ceil(totalPts * t));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    desenharTracosAte(ctx, tracos, cores, ptsAgora);
+    if (t < 1) {
+      replayAtivo.rafId = requestAnimationFrame(step);
+    }
+  };
+
+  replayAtivo.rafId = requestAnimationFrame(step);
+}
+
+export const JOGO_RABISCO_MALUCO = {
+  id: "rabisco_maluco",
+  nome: "Rabisco Maluco",
+
+  escolherExpressoes(quantidade, usadasSet, filtro) {
+    let pool = EXPRESSOES_RABISCO_MALUCO.filter((e) => {
+      if (filtro === "familia" && e.modo !== "familia") return false;
+      return !usadasSet.has(e.id);
+    });
+    if (pool.length < quantidade) {
+      pool = EXPRESSOES_RABISCO_MALUCO.filter((e) => filtro !== "familia" || e.modo === "familia");
+    }
+    const baralhado = embaralhar(pool);
+    const selecionadas = [];
+    for (let i = 0; i < quantidade; i++) {
+      const item = baralhado[i % baralhado.length];
+      usadasSet.add(item.id);
+      selecionadas.push(item);
+    }
+    return selecionadas;
+  },
+
+  prepararRonda({ numero, totalRondas, usadasSet, config, jogadoresLista }) {
+    const ativos = (jogadoresLista || []).filter((j) => j.conectado !== false);
+    const expressoes = this.escolherExpressoes(Math.max(1, ativos.length), usadasSet, config.filtro);
+    const eFinal = numero === totalRondas && totalRondas > 1;
+    const tempoDesenhar = config.modoFamilia ? 90 : 60;
+    const tempoInventar = config.modoFamilia ? 52 : 35;
+    const tempoVotar = config.modoFamilia ? 38 : 25;
+
+    const promptsPorUid = {};
+    const promptsPublicos = {};
+    const coresPorUid = {};
+
+    ativos.forEach((j, idx) => {
+      const exp = expressoes[idx];
+      const cores = PARES_CORES[(idx + numero * 2) % PARES_CORES.length];
+      promptsPorUid[j.uid] = exp;
+      promptsPublicos[j.uid] = exp.texto;
+      coresPorUid[j.uid] = cores;
+    });
+
+    return {
+      estadoLocalTV: {
+        promptsPorUid,
+        coresPorUid,
+        desenhos: [], // [{ autorUid, expressao, cores, tracos }]
+        indiceObra: 0,
+        opcoesCompletas: [],
+        tempoDesenhar,
+        tempoInventar,
+        tempoVotar,
+        eFinal,
+        totalRondas
+      },
+      rondaFirebase: {
+        numero,
+        totalRondas,
+        eFinal,
+        fase: "DESENHAR",
+        terminaEm: Date.now() + tempoDesenhar * 1000,
+        duracaoSeg: tempoDesenhar,
+        perguntaId: `rm_ciclo_${numero}`,
+        dadosPublicos: {
+          promptsPorUid: promptsPublicos,
+          coresPorUid,
+          obraAtual: null,
+          opcoesVotacao: [],
+          revelacao: null
+        },
+        respostas: {},
+        votos: {}
+      }
+    };
+  },
+
+  construirDadosObra(obra, eFinalObra) {
+    const textosVerdade = [obra.expressao.texto, ...(obra.expressao.sinonimos || [])];
+    const hashesVerdade = textosVerdade.map((t) => hashCurto(normalizarTexto(t)));
+    return {
+      obraId: `${obra.autorUid}_${obra.expressao.id}`,
+      autorUid: obra.autorUid,
+      cores: obra.cores,
+      tracos: obra.tracos,
+      hashesVerdade,
+      decoysReserva: obra.expressao.decoys || [],
+      eFinalObra
+    };
+  },
+
+  construirOpcoesVotacao(sala, estadoLocalTV) {
+    const obra = estadoLocalTV.desenhos[estadoLocalTV.indiceObra];
+    const respostas = sala.ronda?.respostas || {};
+    const porNorm = new Map();
+
+    for (const [uid, resp] of Object.entries(respostas)) {
+      if (uid === obra.autorUid) continue;
+      const exib = limparExibicaoMentira(resp.texto);
+      const norm = normalizarTexto(exib);
+      if (!norm) continue;
+      if (porNorm.has(norm)) {
+        porNorm.get(norm).autores.push(uid);
+      } else {
+        porNorm.set(norm, {
+          textoExibicao: exib,
+          norm,
+          autores: [uid],
+          eVerdade: false,
+          eReservaAuto: Boolean(resp.usouAjuda)
+        });
+      }
+    }
+
+    // Garantir pelo menos 2 títulos falsos (útil em modo 2 jogadores ou timeout)
+    const reservas = embaralhar(obra.expressao.decoys || ["ARTE ABSTRATA", "MISTÉRIO NA SALA"]);
+    for (const dec of reservas) {
+      if (porNorm.size >= 2) break;
+      const exib = limparExibicaoMentira(dec);
+      const norm = normalizarTexto(exib);
+      if (!porNorm.has(norm)) {
+        porNorm.set(norm, {
+          textoExibicao: exib,
+          norm,
+          autores: [],
+          eVerdade: false,
+          eCasa: true
+        });
+      }
+    }
+
+    const verdadeObj = {
+      textoExibicao: limparExibicaoMentira(obra.expressao.texto),
+      norm: normalizarTexto(obra.expressao.texto),
+      autores: [],
+      eVerdade: true
+    };
+
+    const listaCompleta = embaralhar([...porNorm.values(), verdadeObj]).map((item, idx) => ({
+      id: `rm_op_${idx + 1}`,
+      ...item
+    }));
+
+    estadoLocalTV.opcoesCompletas = listaCompleta;
+    return listaCompleta.map((op) => ({
+      id: op.id,
+      texto: op.textoExibicao,
+      autoresBloqueados: op.autores
+    }));
+  },
+
+  calcularResultadosObra(sala, estadoLocalTV) {
+    const jogadores = sala.jogadores || {};
+    const votos = sala.ronda?.votos || {};
+    const obra = estadoLocalTV.desenhos[estadoLocalTV.indiceObra];
+    const opcoes = estadoLocalTV.opcoesCompletas || [];
+    const eDobro = Boolean(estadoLocalTV.eFinal || estadoLocalTV.indiceObra === estadoLocalTV.desenhos.length - 1);
+    const mult = eDobro ? 2 : 1;
+
+    const pontosGanhos = {};
+    const resumos = {};
+    const estatisticasDelta = {};
+
+    for (const uid of Object.keys(jogadores)) {
+      pontosGanhos[uid] = 0;
+      resumos[uid] = "";
+      estatisticasDelta[uid] = {
+        rabiscosAdivinhadosAutor: 0,
+        rabiscosSemAcertoAutor: 0,
+        rabiscosAcertados: 0
+      };
+    }
+
+    const votosPorOpcao = {};
+    for (const [uidVotante, v] of Object.entries(votos)) {
+      if (uidVotante === obra.autorUid || !v.opcaoId) continue;
+      if (!votosPorOpcao[v.opcaoId]) votosPorOpcao[v.opcaoId] = [];
+      votosPorOpcao[v.opcaoId].push(uidVotante);
+    }
+
+    const opcaoVerdade = opcoes.find((o) => o.eVerdade);
+    const acertaram = opcaoVerdade ? (votosPorOpcao[opcaoVerdade.id] || []) : [];
+
+    // Pontos para quem adivinhou o título original + autor do desenho
+    for (const uid of acertaram) {
+      const pts = 1000 * mult;
+      pontosGanhos[uid] = (pontosGanhos[uid] || 0) + pts;
+      if (estatisticasDelta[uid]) estatisticasDelta[uid].rabiscosAcertados += 1;
+      resumos[uid] = `Descobriste o título original! +${pts} pts`;
+    }
+
+    if (obra.autorUid && jogadores[obra.autorUid]) {
+      const ganhoAutor = acertaram.length * 1000 * mult;
+      pontosGanhos[obra.autorUid] = (pontosGanhos[obra.autorUid] || 0) + ganhoAutor;
+      if (estatisticasDelta[obra.autorUid]) {
+        estatisticasDelta[obra.autorUid].rabiscosAdivinhadosAutor += acertaram.length;
+        if (acertaram.length === 0) estatisticasDelta[obra.autorUid].rabiscosSemAcertoAutor += 1;
+      }
+      resumos[obra.autorUid] = acertaram.length > 0
+        ? `${acertaram.length} ${acertaram.length === 1 ? "pessoa adivinhou" : "pessoas adivinharam"} o teu desenho! +${ganhoAutor} pts`
+        : "Ninguém percebeu o teu desenho desta vez!";
+    }
+
+    const passos = [];
+    for (const op of opcoes) {
+      if (op.eVerdade) continue;
+      const enganados = votosPorOpcao[op.id] || [];
+      if (!enganados.length) continue;
+
+      const ptsVoto = (op.eReservaAuto ? 250 : 500) * mult;
+      for (const autorUid of op.autores) {
+        const ganho = enganados.length * ptsVoto;
+        pontosGanhos[autorUid] = (pontosGanhos[autorUid] || 0) + ganho;
+        const txt = `Enganaste ${enganados.length} com o teu título (+${ganho} pts)`;
+        resumos[autorUid] = resumos[autorUid] ? `${resumos[autorUid]}. ${txt}` : txt;
+      }
+
+      passos.push({
+        tipo: "falso",
+        texto: op.textoExibicao,
+        autoresNomes: op.autores.length ? op.autores.map((u) => jogadores[u]?.nome || "?") : ["Título da Casa"],
+        enganados: enganados.map((u) => ({
+          uid: u,
+          nome: jogadores[u]?.nome || "?",
+          avatar: jogadores[u]?.avatar || "🙂"
+        }))
+      });
+    }
+
+    if (opcaoVerdade) {
+      passos.push({
+        tipo: "original",
+        texto: opcaoVerdade.textoExibicao,
+        autorNome: jogadores[obra.autorUid]?.nome || "?",
+        autorAvatar: jogadores[obra.autorUid]?.avatar || "🎨",
+        acertaram: acertaram.map((u) => ({
+          uid: u,
+          nome: jogadores[u]?.nome || "?",
+          avatar: jogadores[u]?.avatar || "🙂"
+        }))
+      });
+    }
+
+    for (const uid of Object.keys(jogadores)) {
+      if (!resumos[uid]) {
+        resumos[uid] = votos[uid] ? "Caíste num título falso!" : "Não votaste a tempo.";
+      }
+    }
+
+    const totalVotantesPossiveis = Math.max(1, Object.values(jogadores).filter((j) => j.conectado !== false && j.uid !== obra.autorUid).length);
+    return {
+      pontosGanhos,
+      resumos,
+      estatisticasDelta,
+      revelacao: {
+        passos,
+        todosAcertaram: acertaram.length >= totalVotantesPossiveis && acertaram.length > 0,
+        ninguemAcertou: acertaram.length === 0,
+        autorNome: jogadores[obra.autorUid]?.nome || "?",
+        tituloOriginal: obra.expressao.texto
+      }
+    };
+  },
+
+  renderTV(container, sala) {
+    const ronda = sala.ronda;
+    if (!ronda) return;
+    const pub = ronda.dadosPublicos || {};
+
+    if (ronda.fase === "DESENHAR") {
+      container.innerHTML = `
+        <div class="cartao-pergunta-tv stagger-item">
+          <p class="texto-pergunta-tv">Mãos à obra! Desenha no teu telemóvel sem borracha.</p>
+          <p class="texto-apoio explicacao-verdade">Olha para o teu ecrã para ver a expressão secreta. Os erros fazem parte da piada!</p>
+        </div>
+      `;
+      return;
+    }
+
+    const obra = pub.obraAtual;
+    if (!obra) return;
+
+    let palco = container.querySelector(".rm-galeria-palco");
+    if (!palco || palco.dataset.obraId !== obra.obraId) {
+      container.innerHTML = `
+        <div class="rm-galeria-palco" data-obra-id="${escaparHtml(obra.obraId)}">
+          <div class="rm-quadro-obra">
+            <canvas class="rm-canvas-tv" id="rm-canvas-tv"></canvas>
+            <p class="rm-legenda-obra" id="rm-legenda-obra"></p>
+          </div>
+          <div class="rm-painel-direito" id="rm-painel-direito"></div>
+        </div>
+      `;
+      palco = container.querySelector(".rm-galeria-palco");
+    }
+
+    const canvas = palco.querySelector("#rm-canvas-tv");
+    const legenda = palco.querySelector("#rm-legenda-obra");
+    const direito = palco.querySelector("#rm-painel-direito");
+
+    renderizarCanvasTV(
+      canvas,
+      obra.tracos,
+      obra.cores,
+      ronda.fase === "APRESENTAR",
+      `${obra.obraId}_${ronda.fase}`
+    );
+
+    if (ronda.fase === "APRESENTAR") {
+      legenda.textContent = "A reproduzir a obra de arte...";
+      direito.innerHTML = `
+        <div class="cartao rm-estado-box stagger-item">
+          <h3 class="titulo-cartao">O que será isto?</h3>
+          <p class="texto-apoio">Prepara um título falso bem convincente!</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (ronda.fase === "INVENTAR_TITULO") {
+      legenda.textContent = "Obra anónima em exposição";
+      direito.innerHTML = `
+        <div class="cartao rm-estado-box stagger-item">
+          <h3 class="titulo-cartao">Inventa um título no telemóvel</h3>
+          <p class="texto-apoio">Escreve o que achas que este desenho representa para enganar os outros.</p>
+        </div>
+      `;
+      return;
+    }
+
+    if (ronda.fase === "VOTAR_TITULO") {
+      legenda.textContent = "Qual é o título verdadeiro?";
+      const opcoes = pub.opcoesVotacao || [];
+      direito.innerHTML = `
+        <div class="rm-lista-opcoes-tv">
+          ${opcoes.map((op, i) => `
+            <div class="cartao-opcao-tv stagger-item" style="--i:${i}">
+              <span class="opcao-tv-titulo">${escaparHtml(op.texto)}</span>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      return;
+    }
+
+    if (ronda.fase === "REVELAR" && pub.revelacao) {
+      const rev = pub.revelacao;
+      const passoAtual = Math.min(rev.passoVisivel ?? rev.passos.length, rev.passos.length);
+      const visiveis = rev.passos.slice(0, passoAtual);
+      const mostrouOrig = visiveis.some((p) => p.tipo === "original");
+
+      legenda.textContent = mostrouOrig
+        ? `Obra de ${rev.autorNome}: "${rev.tituloOriginal}"`
+        : "Quem caiu nos títulos falsos?";
+
+      let lista = direito.querySelector(".rm-lista-opcoes-tv[data-rm-rev]");
+      if (!lista) {
+        direito.innerHTML = `<div class="rm-lista-opcoes-tv" data-rm-rev="1"></div>`;
+        lista = direito.querySelector(".rm-lista-opcoes-tv[data-rm-rev]");
+      }
+
+      visiveis.forEach((p, idx) => {
+        if (lista.querySelector(`[data-rm-idx="${idx}"]`)) return;
+        const card = document.createElement("article");
+        card.dataset.rmIdx = String(idx);
+        if (p.tipo === "original") {
+          card.className = "cartao-opcao-tv is-verdade is-novo-reveal";
+          card.innerHTML = `
+            <div class="opcao-tv-topo">
+              <span class="opcao-tv-titulo">🎨 ${escaparHtml(p.texto)}</span>
+              <span class="meta-etiqueta">Obra de ${p.autorAvatar} ${escaparHtml(p.autorNome)}</span>
+            </div>
+            <div class="opcao-tv-etiquetas">
+              ${p.acertaram.length
+                ? p.acertaram.map((j) => `<span class="etiqueta-votante">${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")
+                : `<span class="etiqueta-votante">Ninguém adivinhou!</span>`}
+            </div>
+          `;
+        } else {
+          card.className = "cartao-opcao-tv is-mentira-revelada is-novo-reveal";
+          card.innerHTML = `
+            <div class="opcao-tv-topo">
+              <span class="opcao-tv-titulo">🤥 ${escaparHtml(p.texto)}</span>
+              <span class="meta-etiqueta">De ${escaparHtml(p.autoresNomes.join(" e "))}</span>
+            </div>
+            <div class="opcao-tv-etiquetas">
+              ${p.enganados.map((j) => `<span class="etiqueta-votante">Caiu: ${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")}
+            </div>
+          `;
+        }
+        lista.appendChild(card);
+      });
+    }
+  },
+
+  renderMobile(container, { sala, meuUid, aoEnviarResposta, aoEnviarVoto }) {
+    const ronda = sala.ronda;
+    if (!ronda) return;
+    const pub = ronda.dadosPublicos || {};
+
+    // FASE 1: DESENHAR NO TELEMÓVEL (SEM BORRACHA + AUTO-ENVIO)
+    if (ronda.fase === "DESENHAR") {
+      if (ronda.respostas && ronda.respostas[meuUid]) {
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <h3 class="m-titulo-centro">Obra enviada!</h3>
+            <p class="m-subtitulo-centro">Olha para a TV enquanto os outros artistas terminam.</p>
+          </div>
+        `;
+        return;
+      }
+
+      const meuPrompt = (pub.promptsPorUid || {})[meuUid] || "Um gato feliz";
+      const cores = (pub.coresPorUid || {})[meuUid] || PARES_CORES[0];
+
+      container.innerHTML = `
+        <div class="m-pergunta-box">
+          <div class="meta-etiqueta">Desenha sem borracha</div>
+          <div>${escaparHtml(meuPrompt)}</div>
+        </div>
+
+        <div class="rm-pad-wrap">
+          <canvas class="rm-pad-canvas" id="rm-pad-canvas" width="300" height="300"></canvas>
+        </div>
+
+        <div class="rm-ferramentas">
+          <div class="rm-cores-par">
+            <button type="button" class="rm-cor-btn is-selecionado" data-cor-idx="0" style="--cor-pincel:${cores[0]}" aria-label="Cor 1"></button>
+            <button type="button" class="rm-cor-btn" data-cor-idx="1" style="--cor-pincel:${cores[1]}" aria-label="Cor 2"></button>
+          </div>
+          <div class="rm-tinta-bloco">
+            <span class="meta-etiqueta">Tinta</span>
+            <div class="rm-tinta-barra"><div class="rm-tinta-enchimento" id="rm-tinta-enchimento"></div></div>
+          </div>
+        </div>
+
+        <p class="msg-erro-inline" id="rm-erro-desenho" role="alert"></p>
+        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-rm-enviar-desenho">Enviar desenho</button>
+      `;
+
+      const canvas = container.querySelector("#rm-pad-canvas");
+      const ctx = canvas.getContext("2d");
+      const tintaEl = container.querySelector("#rm-tinta-enchimento");
+      const erroEl = container.querySelector("#rm-erro-desenho");
+      const btnEnviar = container.querySelector("#btn-rm-enviar-desenho");
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(LOGICO * dpr);
+      canvas.height = Math.round(LOGICO * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.fillStyle = "#faf8f5";
+      ctx.fillRect(0, 0, LOGICO, LOGICO);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 6;
+
+      let corIdx = 0;
+      let desenhando = false;
+      let enviado = false;
+      let tracos = [];
+      let tracoAtual = null;
+      let totalPontos = 0;
+      let ultX = 0, ultY = 0;
+
+      const atualizarTinta = () => {
+        const rest = Math.max(0, 1 - totalPontos / MAX_PONTOS);
+        tintaEl.style.setProperty("--tinta", String(rest));
+      };
+      atualizarTinta();
+
+      container.querySelectorAll(".rm-cor-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          container.querySelectorAll(".rm-cor-btn").forEach((b) => b.classList.remove("is-selecionado"));
+          btn.classList.add("is-selecionado");
+          corIdx = Number(btn.dataset.corIdx) || 0;
+        });
+      });
+
+      const coordsLogicas = (ev) => {
+        const rect = canvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(LOGICO, Math.round(((ev.clientX - rect.left) / rect.width) * LOGICO)));
+        const y = Math.max(0, Math.min(LOGICO, Math.round(((ev.clientY - rect.top) / rect.height) * LOGICO)));
+        return { x, y };
+      };
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (enviado || totalPontos >= MAX_PONTOS) return;
+        e.preventDefault();
+        desenhando = true;
+        erroEl.textContent = "";
+        canvas.setPointerCapture?.(e.pointerId);
+        const { x, y } = coordsLogicas(e);
+        ultX = x;
+        ultY = y;
+        tracoAtual = [corIdx, x, y];
+        tracos.push(tracoAtual);
+        totalPontos += 1;
+        ctx.fillStyle = cores[corIdx];
+        ctx.beginPath();
+        ctx.arc(x, y, 3, 0, Math.PI * 2);
+        ctx.fill();
+        atualizarTinta();
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!desenhando || enviado || !tracoAtual || totalPontos >= MAX_PONTOS) return;
+        e.preventDefault();
+        const { x, y } = coordsLogicas(e);
+        if (Math.hypot(x - ultX, y - ultY) < DIST_MIN) return;
+        ctx.strokeStyle = cores[corIdx];
+        ctx.beginPath();
+        ctx.moveTo(ultX, ultY);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+        tracoAtual.push(x, y);
+        ultX = x;
+        ultY = y;
+        totalPontos += 1;
+        atualizarTinta();
+      });
+
+      const parar = () => {
+        desenhando = false;
+        tracoAtual = null;
+      };
+      canvas.addEventListener("pointerup", parar);
+      canvas.addEventListener("pointercancel", parar);
+
+      const enviarAgora = async (automatico = false) => {
+        if (enviado) return;
+        if (!automatico && totalPontos < 3) {
+          erroEl.textContent = "Faz pelo menos um risco antes de enviar!";
+          return;
+        }
+        enviado = true;
+        btnEnviar.disabled = true;
+        btnEnviar.textContent = "A enviar obra...";
+        try {
+          await aoEnviarResposta({ tracos, vazio: totalPontos < 2 });
+        } catch {
+          enviado = false;
+          btnEnviar.disabled = false;
+          btnEnviar.textContent = "Enviar desenho";
+        }
+      };
+
+      btnEnviar.addEventListener("click", () => enviarAgora(false));
+
+      // Auto-envio de segurança quando falta 1s para acabar o tempo
+      const msAteAuto = Math.max(500, (ronda.terminaEm || Date.now() + 60000) - Date.now() - 1200);
+      const autoId = setTimeout(() => {
+        if (document.body.contains(canvas) && !enviado && totalPontos >= 2) {
+          enviarAgora(true);
+        }
+      }, msAteAuto);
+      btnEnviar.addEventListener("click", () => clearTimeout(autoId), { once: true });
+      return;
+    }
+
+    const obra = pub.obraAtual;
+    if (!obra) return;
+
+    // Autor do desenho fica em espera a ver a reação da família
+    if (obra.autorUid === meuUid) {
+      container.innerHTML = `
+        <div class="cartao m-cartao-espera">
+          <h3 class="m-titulo-centro">É o teu desenho na TV!</h3>
+          <p class="m-subtitulo-centro">Faz cara de artista e vê se a família consegue adivinhar.</p>
+        </div>
+      `;
+      return;
+    }
+
+    // FASE 2: INVENTAR TÍTULO FALSO
+    if (ronda.fase === "INVENTAR_TITULO") {
+      if (ronda.respostas && ronda.respostas[meuUid]) {
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <h3 class="m-titulo-centro">Título enviado</h3>
+            <p class="m-subtitulo-centro">Olha para a TV enquanto os outros escrevem.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="m-pergunta-box">Que título falso dás a este desenho?</div>
+        <div class="campo-grupo">
+          <label class="campo-rotulo" for="inp-rm-titulo">O teu título</label>
+          <input type="text" class="campo-input" id="inp-rm-titulo" maxlength="45" placeholder="Escreve aqui..." autocomplete="off">
+          <span class="m-contador-chars mono-tabular" id="rm-chars">0 / 45</span>
+        </div>
+        <p class="msg-erro-inline" id="rm-erro-titulo" role="alert"></p>
+        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-rm-enviar-titulo">Enviar título</button>
+        <button type="button" class="btn btn-secundario btn-full" id="btn-rm-ajuda">Inventar por mim (½ pontos)</button>
+      `;
+
+      const inp = container.querySelector("#inp-rm-titulo");
+      const chars = container.querySelector("#rm-chars");
+      const err = container.querySelector("#rm-erro-titulo");
+      const btnEnviar = container.querySelector("#btn-rm-enviar-titulo");
+      const btnAjuda = container.querySelector("#btn-rm-ajuda");
+
+      inp.addEventListener("input", () => {
+        chars.textContent = `${inp.value.length} / 45`;
+        err.textContent = "";
+      });
+
+      let enviando = false;
+      const submeter = async (bruto, usouAjuda = false) => {
+        if (enviando) return;
+        const txt = String(bruto || "").trim();
+        const norm = normalizarTexto(txt);
+        if (norm.length < 2) {
+          err.textContent = "Escreve pelo menos 2 letras!";
+          return;
+        }
+        if ((obra.hashesVerdade || []).includes(hashCurto(norm))) {
+          err.textContent = "Acertaste no título original! Inventa uma mentira.";
+          return;
+        }
+        const existentes = Object.values(ronda.respostas || {}).map((r) => normalizarTexto(r.texto));
+        if (existentes.includes(norm)) {
+          err.textContent = "Alguém já escreveu esse título! Tenta outro.";
+          return;
+        }
+        enviando = true;
+        btnEnviar.disabled = true;
+        btnAjuda.disabled = true;
+        try {
+          await aoEnviarResposta({ texto: limparExibicaoMentira(txt), usouAjuda });
+        } catch {
+          enviando = false;
+          btnEnviar.disabled = false;
+          btnAjuda.disabled = false;
+        }
+      };
+
+      btnEnviar.addEventListener("click", () => submeter(inp.value, false));
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); submeter(inp.value, false); }
+      });
+      btnAjuda.addEventListener("click", () => {
+        const usadas = new Set(Object.values(ronda.respostas || {}).map((r) => normalizarTexto(r.texto)));
+        const livres = (obra.decoysReserva || ["OBRA MISTERIOSA"]).filter((d) => !usadas.has(normalizarTexto(d)));
+        submeter(livres[Math.floor(Math.random() * livres.length)] || "ARTE INCOMPREENDIDA", true);
+      });
+      return;
+    }
+
+    // FASE 3: VOTAR NO TÍTULO ORIGINAL
+    if (ronda.fase === "VOTAR_TITULO") {
+      if (ronda.votos && ronda.votos[meuUid]) {
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <h3 class="m-titulo-centro">Voto enviado</h3>
+            <p class="m-subtitulo-centro">Olha para a TV para ver quem desenhou e quem enganou!</p>
+          </div>
+        `;
+        return;
+      }
+
+      const opcoes = (pub.opcoesVotacao || []).filter((op) => !(op.autoresBloqueados || []).includes(meuUid));
+      let escolhida = null;
+      let enviando = false;
+
+      container.innerHTML = `
+        <div class="m-pergunta-box">Qual é o título original do desenho?</div>
+        <div class="m-lista-opcoes-texto">
+          ${opcoes.map((op) => `
+            <button type="button" class="btn-voto-texto" data-id="${escaparHtml(op.id)}">${escaparHtml(op.texto)}</button>
+          `).join("")}
+        </div>
+        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-rm-confirmar-voto" disabled>Confirmar voto</button>
+      `;
+
+      const botoes = container.querySelectorAll(".btn-voto-texto");
+      const btnConf = container.querySelector("#btn-rm-confirmar-voto");
+      botoes.forEach((b) => {
+        b.addEventListener("click", () => {
+          botoes.forEach((x) => x.classList.remove("is-selecionado"));
+          b.classList.add("is-selecionado");
+          escolhida = b.dataset.id;
+          btnConf.disabled = false;
+        });
+      });
+
+      btnConf.addEventListener("click", async () => {
+        if (!escolhida || enviando) return;
+        enviando = true;
+        btnConf.disabled = true;
+        btnConf.textContent = "A enviar...";
+        try {
+          await aoEnviarVoto({ opcaoId: escolhida });
+        } catch {
+          enviando = false;
+          btnConf.disabled = false;
+          btnConf.textContent = "Confirmar voto";
+        }
+      });
+    }
+  }
+};

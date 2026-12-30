@@ -28,11 +28,15 @@ import {
 import { JOGO_QUEM_FAMILIA } from "./jogo-quem-familia.js";
 import { JOGO_MENTIRA_PEGADA } from "./jogo-mentira-pegada.js";
 import { JOGO_RODA_SORTE } from "./jogo-roda-sorte.js";
+import { JOGO_RABISCO_MALUCO } from "./jogo-rabisco-maluco.js";
+import { JOGO_RESPOSTA_TUGA } from "./jogo-resposta-tuga.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
   mentira_pegada: JOGO_MENTIRA_PEGADA,
-  roda_sorte: JOGO_RODA_SORTE
+  roda_sorte: JOGO_RODA_SORTE,
+  rabisco_maluco: JOGO_RABISCO_MALUCO,
+  resposta_tuga: JOGO_RESPOSTA_TUGA
 };
 
 const dom = {
@@ -364,9 +368,18 @@ function aoAtualizarSalaMobile(sala) {
 
   if (meta.estado === "RONDA" && sala.ronda) {
     const fase = sala.ronda.fase;
-    const eRoda = meta.jogoAtivo === "roda_sorte";
-    const fasesAtivasRoda = ["DECISAO", "GIRAR", "CONSOANTE", "VOGAL", "RESOLVER", "RELAMPAGO_ABRIR", "RELAMPAGO_RESPONDER"];
-    const faseAtivaInput = eRoda ? fasesAtivasRoda.includes(fase) : (fase === "MENTIR" || fase === "VOTAR");
+    const jogoId = meta.jogoAtivo;
+    const eRoda = jogoId === "roda_sorte";
+    const eRabisco = jogoId === "rabisco_maluco";
+    const eTuga = jogoId === "resposta_tuga";
+
+    const fasesAtivasPorJogo = {
+      roda_sorte: ["DECISAO", "GIRAR", "CONSOANTE", "VOGAL", "RESOLVER", "RELAMPAGO_ABRIR", "RELAMPAGO_RESPONDER"],
+      rabisco_maluco: ["DESENHAR", "INVENTAR_TITULO", "VOTAR_TITULO"],
+      resposta_tuga: ["ESCREVER", "VOTAR_DUELO", "ESCREVER_FINAL", "VOTAR_FINAL"]
+    };
+    const fasesAtivas = fasesAtivasPorJogo[jogoId] || ["MENTIR", "VOTAR"];
+    const faseAtivaInput = fasesAtivas.includes(fase);
 
     if (!faseAtivaInput) {
       estadoM.ultimoRenderJogoChave = "";
@@ -378,6 +391,14 @@ function aoAtualizarSalaMobile(sala) {
             ? "Painel resolvido!"
             : "Olha para a TV";
         dom.esperaDesc.textContent = sala.ronda.dadosPublicos?.avisoPainel || "Acompanha o painel no ecrã principal.";
+      } else if (eRabisco) {
+        dom.esperaTitulo.textContent = fase === "APRESENTAR" ? "Obra em exposição!" : "Revelação na TV";
+        dom.esperaDesc.textContent = fase === "APRESENTAR"
+          ? "Olha para a TV a ver o replay do desenho!"
+          : "Olha para a televisão para ver quem desenhou.";
+      } else if (eTuga) {
+        dom.esperaTitulo.textContent = "Resultado na TV";
+        dom.esperaDesc.textContent = "Olha para a televisão para ver quem levou os pontos!";
       } else {
         dom.esperaTitulo.textContent = fase === "REVELAR" ? "Revelação na TV" : "Lê a pergunta na TV";
         dom.esperaDesc.textContent = fase === "REVELAR"
@@ -395,21 +416,33 @@ function aoAtualizarSalaMobile(sala) {
     atualizarTimerMobile(sala.ronda.terminaEm);
 
     let chaveRender = "";
+    const pub = sala.ronda.dadosPublicos || {};
     if (eRoda) {
-      const pub = sala.ronda.dadosPublicos || {};
       const meuSaldo = (pub.saldosRonda || {})[meuUid] || 0;
       const bloq = ((pub.bloqueadosRelampago || {})[meuUid] || 0) > Date.now() ? 1 : 0;
       chaveRender = `rs|${sala.ronda.numero}|${fase}|${pub.jogadorAtualUid}|${pub.relampagoResponderUid}|${meuSaldo}|${pub.soFaltamVogais}|${pub.vogaisRestantes}|${bloq}`;
+    } else if (eRabisco) {
+      const sub = fase === "VOTAR_TITULO"
+        ? Boolean(sala.ronda.votos?.[meuUid])
+        : Boolean(sala.ronda.respostas?.[meuUid]);
+      chaveRender = `rm|${sala.ronda.numero}|${fase}|${pub.obraAtual?.obraId || ""}|${sub}`;
+    } else if (eTuga) {
+      const subCount = fase === "ESCREVER"
+        ? Object.keys(sala.ronda.respostas?.[meuUid]?.mapa || {}).length
+        : fase === "ESCREVER_FINAL"
+          ? (sala.ronda.respostas?.[meuUid] ? 1 : 0)
+          : (sala.ronda.votos?.[meuUid] ? 1 : 0);
+      chaveRender = `rt|${sala.ronda.numero}|${fase}|${pub.dueloAtual?.id || ""}|${subCount}`;
     } else {
       const jaSubmeteu = fase === "MENTIR"
         ? Boolean(sala.ronda.respostas?.[meuUid])
         : Boolean(sala.ronda.votos?.[meuUid]);
-      chaveRender = `${meta.jogoAtivo}|${sala.ronda.numero}|${fase}|${jaSubmeteu}`;
+      chaveRender = `${jogoId}|${sala.ronda.numero}|${fase}|${jaSubmeteu}`;
     }
 
     if (chaveRender !== estadoM.ultimoRenderJogoChave) {
       estadoM.ultimoRenderJogoChave = chaveRender;
-      const modulo = MODULOS_JOGO[meta.jogoAtivo];
+      const modulo = MODULOS_JOGO[jogoId];
       if (modulo) {
         modulo.renderMobile(dom.palcoInput, {
           sala,

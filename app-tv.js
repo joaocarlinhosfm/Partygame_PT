@@ -43,11 +43,15 @@ import {
   obterTextoMascarado,
   resetarMotorRoda
 } from "./jogo-roda-sorte.js";
+import { JOGO_RABISCO_MALUCO, resetarReplayDesenho } from "./jogo-rabisco-maluco.js";
+import { JOGO_RESPOSTA_TUGA } from "./jogo-resposta-tuga.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
   mentira_pegada: JOGO_MENTIRA_PEGADA,
-  roda_sorte: JOGO_RODA_SORTE
+  roda_sorte: JOGO_RODA_SORTE,
+  rabisco_maluco: JOGO_RABISCO_MALUCO,
+  resposta_tuga: JOGO_RESPOSTA_TUGA
 };
 
 const dom = {
@@ -141,7 +145,9 @@ const app = {
   usadasPorJogo: {
     quem_familia: new Set(),
     mentira_pegada: new Set(),
-    roda_sorte: new Set()
+    roda_sorte: new Set(),
+    rabisco_maluco: new Set(),
+    resposta_tuga: new Set()
   },
   estadoLocalRonda: null,
   ordemRodaSorte: [],
@@ -612,7 +618,12 @@ async function iniciarPartida() {
       vezesEscolhido: 0,
       paineisResolvidos: 0,
       vogaisCompradas: 0,
-      bancarrotas: 0
+      bancarrotas: 0,
+      rabiscosAdivinhadosAutor: 0,
+      rabiscosSemAcertoAutor: 0,
+      rabiscosAcertados: 0,
+      melhorDuelo: 0,
+      goleadas: 0
     };
   }
   await atualizarJogadoresTV(app.codigoSala, resetMap);
@@ -636,12 +647,17 @@ async function comecarRonda(numero) {
   app.avisoFaltaUm = false;
   app.avisoRapido = false;
   resetarMotorRoda();
+  resetarReplayDesenho();
   dom.palcoJogo.innerHTML = "";
   dom.statusJogadores.innerHTML = "";
 
   const jogoId = app.sala.meta.jogoAtivo;
   const modulo = MODULOS_JOGO[jogoId];
-  const totalRondas = jogoId === "roda_sorte" ? Math.min(app.config.totalRondas, 4) : app.config.totalRondas;
+  const ativosCount = Object.values(app.sala.jogadores || {}).filter((j) => j.conectado !== false).length;
+  let totalRondas = app.config.totalRondas;
+  if (jogoId === "roda_sorte") totalRondas = Math.min(app.config.totalRondas, 4);
+  else if (jogoId === "rabisco_maluco") totalRondas = ativosCount <= 4 ? 2 : 1;
+  else if (jogoId === "resposta_tuga") totalRondas = 3;
 
   const jogadoresLista = Object.values(app.sala.jogadores || {}).sort((a, b) => (a.entrouEm || 0) - (b.entrouEm || 0));
   let proximoInicialUid = "";
@@ -669,10 +685,63 @@ async function comecarRonda(numero) {
   dom.rondaBadgeFase.textContent = `Ronda ${numero} de ${totalRondas}`;
   dom.rondaBadgeDobro.textContent = jogoId === "roda_sorte" && prep.estadoLocalTV.eRelampago
     ? "Painel Relâmpago"
-    : "Ronda final (2×)";
+    : jogoId === "resposta_tuga" && prep.rondaFirebase.eFinal
+      ? "Final à Tuga"
+      : "Ronda final (2×)";
   dom.rondaBadgeDobro.classList.toggle("is-oculto", !prep.rondaFirebase.eFinal);
 
   const duracaoIntroMs = prep.rondaFirebase.duracaoSeg * 1000;
+
+  if (jogoId === "rabisco_maluco") {
+    const picasso = melhorPor("rabiscosAdivinhadosAutor");
+    const abstrato = melhorPor("rabiscosSemAcertoAutor");
+    const tradutor = melhorPor("rabiscosAcertados");
+    return [
+      {
+        titulo: "🎨 Picasso da Sala",
+        avatar: picasso.avatar,
+        nome: picasso.nome,
+        detalhe: `Desenhos adivinhados ${app.statsSessao[picasso.uid]?.rabiscosAdivinhadosAutor || 0} vezes`
+      },
+      {
+        titulo: "🖌️ Arte Abstrata",
+        avatar: abstrato.avatar,
+        nome: abstrato.nome,
+        detalhe: `${app.statsSessao[abstrato.uid]?.rabiscosSemAcertoAutor || 0} obras incompreendidas`
+      },
+      {
+        titulo: "🧠 Tradutor de Rabiscos",
+        avatar: tradutor.avatar,
+        nome: tradutor.nome,
+        detalhe: `Acertou ${app.statsSessao[tradutor.uid]?.rabiscosAcertados || 0} títulos originais`
+      }
+    ];
+  }
+
+  if (jogoId === "resposta_tuga") {
+    const standup = melhorPor("melhorDuelo");
+    const goleador = melhorPor("goleadas");
+    return [
+      {
+        titulo: "🎤 Rei do Stand-Up",
+        avatar: standup.avatar,
+        nome: standup.nome,
+        detalhe: `Melhor duelo: ${app.statsSessao[standup.uid]?.melhorDuelo || 0} pts`
+      },
+      {
+        titulo: "🔥 Caçador de Goleadas",
+        avatar: goleador.avatar,
+        nome: goleador.nome,
+        detalhe: `${app.statsSessao[goleador.uid]?.goleadas || 0} vitórias unânimes`
+      },
+      {
+        titulo: "⚡ Piada Instantânea",
+        avatar: maisRapido.avatar,
+        nome: maisRapido.nome,
+        detalhe: "Sempre o primeiro a mandar a boca"
+      }
+    ];
+  }
 
   if (jogoId === "roda_sorte") {
     app.ordemRodaSorte = [...prep.estadoLocalTV.ordem];
@@ -698,6 +767,25 @@ async function comecarRonda(numero) {
       timers.agendar(() => iniciarPainelRelampago(), 3000);
     } else {
       timers.agendar(() => iniciarTurnoRodaSorte(), 2600);
+    }
+    return;
+  }
+
+  if (jogoId === "rabisco_maluco") {
+    app.tempoInicioFase = Date.now();
+    dom.timerBloco.classList.remove("is-oculto");
+    iniciarTemporizadorFase(prep.estadoLocalTV.tempoDesenhar * 1000, () => iniciarExposicaoRabiscoMaluco());
+    return;
+  }
+
+  if (jogoId === "resposta_tuga") {
+    app.tempoInicioFase = Date.now();
+    dom.timerBloco.classList.remove("is-oculto");
+    if (prep.estadoLocalTV.eFinal) {
+      toze.falarEvento("rt_final");
+      iniciarTemporizadorFase(prep.estadoLocalTV.tempoEscrever * 1000, () => avancarRespostaTugaVotarFinal());
+    } else {
+      iniciarTemporizadorFase(prep.estadoLocalTV.tempoEscrever * 1000, () => iniciarDuelosRespostaTuga());
     }
     return;
   }
@@ -1359,6 +1447,328 @@ async function resolverPainelRodaSorte(vencedorUid, eRelampago) {
   }
 }
 
+
+// ==========================================================================
+// JOGO 4: RABISCO MALUCO (Desenho -> Replay -> Títulos -> Voto -> Revelação)
+// ==========================================================================
+async function iniciarExposicaoRabiscoMaluco() {
+  timers.limparTudo();
+  const st = app.estadoLocalRonda;
+  if (!st || app.sala?.meta?.estado !== "RONDA") return;
+
+  const respostas = app.sala.ronda?.respostas || {};
+  const desenhos = [];
+
+  for (const [uid, exp] of Object.entries(st.promptsPorUid || {})) {
+    const r = respostas[uid];
+    if (!r || r.vazio || !Array.isArray(r.tracos) || !r.tracos.length) continue;
+    desenhos.push({
+      autorUid: uid,
+      expressao: exp,
+      cores: st.coresPorUid[uid],
+      tracos: r.tracos
+    });
+  }
+
+  if (!desenhos.length) {
+    toze.falarEvento("tempo_esgotado");
+    await esperarCancelavel(1800);
+    mostrarTabelaIntermedia();
+    return;
+  }
+
+  st.desenhos = desenhos;
+  st.indiceObra = 0;
+  apresentarProximaObraRabisco();
+}
+
+async function apresentarProximaObraRabisco() {
+  timers.limparTudo();
+  resetarReplayDesenho();
+  const st = app.estadoLocalRonda;
+  if (!st || app.sala?.meta?.estado !== "RONDA") return;
+
+  if (st.indiceObra >= st.desenhos.length) {
+    mostrarTabelaIntermedia();
+    return;
+  }
+
+  const obra = st.desenhos[st.indiceObra];
+  const eUltimaObra = st.indiceObra === st.desenhos.length - 1;
+  const obraPub = JOGO_RABISCO_MALUCO.construirDadosObra(obra, eUltimaObra);
+  dom.rondaBadgeFase.textContent = `Obra ${st.indiceObra + 1} de ${st.desenhos.length}`;
+  dom.rondaBadgeDobro.classList.toggle("is-oculto", !(st.eFinal || eUltimaObra));
+  dom.timerBloco.classList.add("is-oculto");
+
+  audio.tocar("revelar");
+  toze.falarEvento("rm_obra_arte", {}, 3600);
+
+  await atualizarRonda(app.codigoSala, {
+    fase: "APRESENTAR",
+    respostas: {},
+    votos: {},
+    dadosPublicos: {
+      ...(app.sala.ronda.dadosPublicos || {}),
+      obraAtual: obraPub,
+      opcoesVotacao: [],
+      revelacao: null
+    }
+  });
+
+  timers.agendar(() => avancarRabiscoInventarTitulo(), 2500);
+}
+
+async function avancarRabiscoInventarTitulo() {
+  timers.limparTudo();
+  const st = app.estadoLocalRonda;
+  const seg = st.tempoInventar;
+  app.tempoInicioFase = Date.now();
+  app.avisoFaltaUm = false;
+  app.avisoRapido = false;
+  dom.timerBloco.classList.remove("is-oculto");
+  audio.tocar("clique");
+
+  await atualizarRonda(app.codigoSala, {
+    fase: "INVENTAR_TITULO",
+    duracaoSeg: seg,
+    terminaEm: Date.now() + seg * 1000
+  });
+
+  iniciarTemporizadorFase(seg * 1000, () => avancarRabiscoVotarTitulo());
+}
+
+async function avancarRabiscoVotarTitulo() {
+  timers.limparTudo();
+  const st = app.estadoLocalRonda;
+  const opcoes = JOGO_RABISCO_MALUCO.construirOpcoesVotacao(app.sala, st);
+  const seg = st.tempoVotar;
+  app.tempoInicioFase = Date.now();
+  app.avisoFaltaUm = false;
+  app.avisoRapido = false;
+  dom.timerBloco.classList.remove("is-oculto");
+  audio.tocar("revelar");
+
+  await atualizarRonda(app.codigoSala, {
+    fase: "VOTAR_TITULO",
+    duracaoSeg: seg,
+    terminaEm: Date.now() + seg * 1000,
+    dadosPublicos: {
+      ...(app.sala.ronda.dadosPublicos || {}),
+      opcoesVotacao: opcoes
+    }
+  });
+
+  iniciarTemporizadorFase(seg * 1000, () => revelarObraRabisco());
+}
+
+async function revelarObraRabisco() {
+  timers.limparTudo();
+  app.callbackFimFaseAtual = null;
+  dom.timerBloco.classList.add("is-oculto");
+
+  const st = app.estadoLocalRonda;
+  const res = JOGO_RABISCO_MALUCO.calcularResultadosObra(app.sala, st);
+  await aplicarPontosRonda(res);
+
+  const revBase = res.revelacao;
+  const totalPassos = Math.max(1, revBase.passos.length);
+
+  for (let passo = 1; passo <= totalPassos; passo++) {
+    const passoObj = revBase.passos[passo - 1];
+    await atualizarRonda(app.codigoSala, {
+      fase: "REVELAR",
+      dadosPublicos: {
+        ...(app.sala.ronda.dadosPublicos || {}),
+        revelacao: { ...revBase, passoVisivel: passo }
+      }
+    });
+
+    if (passoObj?.tipo === "original") {
+      audio.tocar("verdade");
+      if (revBase.todosAcertaram) {
+        toze.falarEvento("rm_picasso", { nome: revBase.autorNome });
+        fx.lancarConfetis(60);
+      } else if (revBase.ninguemAcertou) {
+        toze.falarEvento("rm_ninguem_percebeu", { nome: revBase.autorNome });
+      }
+    } else {
+      audio.tocar("mentira");
+    }
+
+    await esperarCancelavel(passo === totalPassos ? 4200 : 2800);
+    if (app.sala?.meta?.estado !== "RONDA") return;
+  }
+
+  st.indiceObra += 1;
+  apresentarProximaObraRabisco();
+}
+
+// ==========================================================================
+// JOGO 5: RESPOSTA À TUGA (Duelos 1v1 + Goleada + Final com Medalhas)
+// ==========================================================================
+async function iniciarDuelosRespostaTuga() {
+  timers.limparTudo();
+  const st = app.estadoLocalRonda;
+  if (!st || app.sala?.meta?.estado !== "RONDA") return;
+
+  const respostas = app.sala.ronda?.respostas || {};
+  st.respostasColetadas = {};
+  for (const [uid, r] of Object.entries(respostas)) {
+    if (r && r.mapa) st.respostasColetadas[uid] = r.mapa;
+  }
+  st.indiceDuelo = 0;
+  avancarProximoDueloTuga();
+}
+
+async function avancarProximoDueloTuga() {
+  timers.limparTudo();
+  const st = app.estadoLocalRonda;
+  if (!st || app.sala?.meta?.estado !== "RONDA") return;
+
+  while (st.indiceDuelo < st.duelos.length) {
+    const duelo = st.duelos[st.indiceDuelo];
+    const dueloPub = JOGO_RESPOSTA_TUGA.montarDueloPublico(duelo, st.respostasColetadas);
+    if (dueloPub.temA || dueloPub.temB) {
+      st.dueloAtualPub = dueloPub;
+      dom.rondaBadgeFase.textContent = `Ronda ${app.sala.ronda.numero} · Duelo ${st.indiceDuelo + 1} de ${st.duelos.length}`;
+
+      // Se apenas 1 jogador respondeu, vitória automática em 3s sem desperdiçar votação
+      if (!dueloPub.temA || !dueloPub.temB) {
+        const faltouUid = dueloPub.temA ? dueloPub.uidB : dueloPub.uidA;
+        const nomeFaltou = app.sala.jogadores?.[faltouUid]?.nome || "Alguém";
+        toze.falarEvento("rt_sem_palavras", { nome: nomeFaltou });
+        revelarDueloTuga();
+        return;
+      }
+
+      const seg = st.tempoVotarDuelo;
+      app.tempoInicioFase = Date.now();
+      app.avisoFaltaUm = false;
+      app.avisoRapido = false;
+      dom.timerBloco.classList.remove("is-oculto");
+      audio.tocar("revelar");
+
+      await atualizarRonda(app.codigoSala, {
+        fase: "VOTAR_DUELO",
+        duracaoSeg: seg,
+        terminaEm: Date.now() + seg * 1000,
+        votos: {},
+        dadosPublicos: {
+          ...(app.sala.ronda.dadosPublicos || {}),
+          dueloAtual: dueloPub,
+          revelacaoDuelo: null
+        }
+      });
+
+      iniciarTemporizadorFase(seg * 1000, () => revelarDueloTuga());
+      return;
+    }
+    st.indiceDuelo += 1;
+  }
+
+  mostrarTabelaIntermedia();
+}
+
+async function revelarDueloTuga() {
+  timers.limparTudo();
+  app.callbackFimFaseAtual = null;
+  dom.timerBloco.classList.add("is-oculto");
+
+  const st = app.estadoLocalRonda;
+  const dueloPub = st.dueloAtualPub;
+  const res = JOGO_RESPOSTA_TUGA.calcularResultadoDuelo(app.sala, dueloPub, st.multiplicador);
+  await aplicarPontosRonda(res);
+
+  const rev = res.revelacaoDuelo;
+  await atualizarRonda(app.codigoSala, {
+    fase: "REVELAR_DUELO",
+    dadosPublicos: {
+      ...(app.sala.ronda.dadosPublicos || {}),
+      dueloAtual: dueloPub,
+      revelacaoDuelo: rev
+    }
+  });
+
+  if (rev.goleadaA || rev.goleadaB) {
+    audio.tocar("verdade");
+    fx.lancarConfetis(65);
+    toze.falarEvento("rt_goleada", {
+      nomeA: rev.goleadaA ? rev.nomeA : rev.nomeB,
+      nomeB: rev.goleadaA ? rev.nomeB : rev.nomeA
+    });
+  } else if (rev.empate) {
+    audio.tocar("revelar");
+    toze.falarEvento("rt_empate", { nomeA: rev.nomeA, nomeB: rev.nomeB });
+  } else {
+    audio.tocar("revelar");
+  }
+
+  await esperarCancelavel(dueloPub.temA && dueloPub.temB ? 4500 : 3200);
+  if (app.sala?.meta?.estado !== "RONDA") return;
+  st.indiceDuelo += 1;
+  avancarProximoDueloTuga();
+}
+
+async function avancarRespostaTugaVotarFinal() {
+  timers.limparTudo();
+  const st = app.estadoLocalRonda;
+  const opcoes = JOGO_RESPOSTA_TUGA.construirOpcoesFinal(app.sala, st);
+  if (!opcoes.length) {
+    mostrarPodioFinal();
+    return;
+  }
+
+  const seg = st.tempoVotarFinal;
+  app.tempoInicioFase = Date.now();
+  app.avisoFaltaUm = false;
+  app.avisoRapido = false;
+  dom.timerBloco.classList.remove("is-oculto");
+  audio.tocar("revelar");
+
+  await atualizarRonda(app.codigoSala, {
+    fase: "VOTAR_FINAL",
+    duracaoSeg: seg,
+    terminaEm: Date.now() + seg * 1000,
+    votos: {},
+    dadosPublicos: {
+      ...(app.sala.ronda.dadosPublicos || {}),
+      opcoesFinal: opcoes,
+      revelacaoFinal: null
+    }
+  });
+
+  iniciarTemporizadorFase(seg * 1000, () => revelarFinalRespostaTuga());
+}
+
+async function revelarFinalRespostaTuga() {
+  timers.limparTudo();
+  app.callbackFimFaseAtual = null;
+  dom.timerBloco.classList.add("is-oculto");
+
+  const st = app.estadoLocalRonda;
+  const res = JOGO_RESPOSTA_TUGA.calcularResultadoFinal(app.sala, st);
+  await aplicarPontosRonda(res);
+
+  const itens = res.revelacaoFinal.itens || [];
+  const totalPassos = Math.max(1, itens.length);
+
+  for (let passo = 1; passo <= totalPassos; passo++) {
+    await atualizarRonda(app.codigoSala, {
+      fase: "REVELAR_FINAL",
+      dadosPublicos: {
+        ...(app.sala.ronda.dadosPublicos || {}),
+        revelacaoFinal: { ...res.revelacaoFinal, passoVisivel: passo }
+      }
+    });
+    audio.tocar(passo === totalPassos ? "verdade" : "revelar");
+    if (passo === totalPassos) fx.lancarConfetis(70);
+    await esperarCancelavel(passo === totalPassos ? 4500 : 2500);
+    if (app.sala?.meta?.estado !== "RONDA") return;
+  }
+
+  mostrarPodioFinal();
+}
+
 // ==========================================================================
 // PONTUAÇÃO E RENDERIZAÇÃO INCREMENTAL DA RONDA
 // ==========================================================================
@@ -1381,6 +1791,11 @@ async function aplicarPontosRonda(res) {
     st.verdadesAcertadas += d.verdadesAcertadas || 0;
     st.acertosMaioria += d.acertosMaioria || 0;
     st.vezesEscolhido += d.vezesEscolhido || 0;
+    st.rabiscosAdivinhadosAutor += d.rabiscosAdivinhadosAutor || 0;
+    st.rabiscosSemAcertoAutor += d.rabiscosSemAcertoAutor || 0;
+    st.rabiscosAcertados += d.rabiscosAcertados || 0;
+    st.melhorDuelo = Math.max(st.melhorDuelo || 0, d.melhorDuelo || 0);
+    st.goleadas += d.goleadas || 0;
   }
   await atualizarJogadoresTV(app.codigoSala, updates);
 }
@@ -1404,30 +1819,49 @@ function atualizarRondaTV(sala, listaJogadores) {
     return;
   }
 
-  // Fluxo Quem da Família? & Mentira Pegada
-  const passoRev = ronda.dadosPublicos?.revelacao?.passoVisivel ?? "";
-  const chaveRender = `${ronda.numero}|${ronda.fase}|${passoRev}`;
+  // Fluxo Quem da Família?, Mentira Pegada, Rabisco Maluco & Resposta à Tuga
+  const pub = ronda.dadosPublicos || {};
+  const passoRev = pub.revelacao?.passoVisivel ?? pub.revelacaoFinal?.passoVisivel ?? "";
+  const idSub = pub.obraAtual?.obraId || pub.dueloAtual?.id || "";
+  const chaveRender = `${ronda.numero}|${ronda.fase}|${idSub}|${passoRev}`;
   if (chaveRender !== app.ultimaChaveRondaRender) {
     app.ultimaChaveRondaRender = chaveRender;
-    dom.timerBloco.classList.toggle("is-oculto", ronda.fase === "REVELAR");
+    const faseSemTimer = ["REVELAR", "APRESENTAR", "REVELAR_DUELO", "REVELAR_FINAL"].includes(ronda.fase);
+    dom.timerBloco.classList.toggle("is-oculto", faseSemTimer);
     modulo.renderTV(dom.palcoJogo, sala);
   }
 
-  const faseInput = ronda.fase === "MENTIR" || ronda.fase === "VOTAR";
+  const fasesInputResp = ["MENTIR", "DESENHAR", "INVENTAR_TITULO", "ESCREVER", "ESCREVER_FINAL"];
+  const fasesInputVoto = ["VOTAR", "VOTAR_TITULO", "VOTAR_DUELO", "VOTAR_FINAL"];
+  const faseInput = fasesInputResp.includes(ronda.fase) || fasesInputVoto.includes(ronda.fase);
   dom.statusJogadores.classList.toggle("is-oculto", !faseInput);
   if (!faseInput) return;
 
-  const mapaSubmissoes = ronda.fase === "MENTIR" ? (ronda.respostas || {}) : (ronda.votos || {});
-  const ativos = listaJogadores.filter((j) => j.conectado !== false);
+  const mapaSubmissoes = fasesInputResp.includes(ronda.fase) ? (ronda.respostas || {}) : (ronda.votos || {});
+  let elegiveis = listaJogadores.filter((j) => j.conectado !== false);
+
+  // Filtrar quem realmente precisa de submeter nesta fase (ex.: autor do desenho ou duelistas ficam de fora)
+  if (jogoId === "rabisco_maluco" && (ronda.fase === "INVENTAR_TITULO" || ronda.fase === "VOTAR_TITULO")) {
+    elegiveis = elegiveis.filter((j) => j.uid !== pub.obraAtual?.autorUid);
+  } else if (jogoId === "resposta_tuga" && ronda.fase === "VOTAR_DUELO" && elegiveis.length >= 3) {
+    elegiveis = elegiveis.filter((j) => j.uid !== pub.dueloAtual?.uidA && j.uid !== pub.dueloAtual?.uidB);
+  }
+
+  const jaConcluiu = (uid) => {
+    const sub = mapaSubmissoes[uid];
+    if (!sub) return false;
+    if (jogoId === "resposta_tuga" && ronda.fase === "ESCREVER") return Boolean(sub.completo);
+    return true;
+  };
 
   // Atualização incremental das pílulas de status (permite transição suave para .is-pronto)
-  const ativosIds = new Set(ativos.map((j) => j.uid));
+  const elegIds = new Set(elegiveis.map((j) => j.uid));
   dom.statusJogadores.querySelectorAll(".pilula-status-jog").forEach((el) => {
-    if (!ativosIds.has(el.dataset.uid)) el.remove();
+    if (!elegIds.has(el.dataset.uid)) el.remove();
   });
 
-  ativos.forEach((j) => {
-    const pronto = Boolean(mapaSubmissoes[j.uid]);
+  elegiveis.forEach((j) => {
+    const pronto = jaConcluiu(j.uid);
     let pilula = dom.statusJogadores.querySelector(`.pilula-status-jog[data-uid="${j.uid}"]`);
     if (!pilula) {
       pilula = document.createElement("span");
@@ -1440,7 +1874,7 @@ function atualizarRondaTV(sala, listaJogadores) {
     pilula.querySelector(".pilula-check")?.classList.toggle("is-oculto", !pronto);
   });
 
-  const submetidos = ativos.filter((j) => Boolean(mapaSubmissoes[j.uid]));
+  const submetidos = elegiveis.filter((j) => jaConcluiu(j.uid));
   if (submetidos.length === 1 && !app.avisoRapido) {
     const primeiro = submetidos[0];
     const sub = mapaSubmissoes[primeiro.uid];
@@ -1452,13 +1886,13 @@ function atualizarRondaTV(sala, listaJogadores) {
     }
   }
 
-  const faltam = ativos.filter((j) => !mapaSubmissoes[j.uid]);
-  if (faltam.length === 1 && ativos.length >= 3 && !app.avisoFaltaUm) {
+  const faltam = elegiveis.filter((j) => !jaConcluiu(j.uid));
+  if (faltam.length === 1 && elegiveis.length >= 3 && !app.avisoFaltaUm) {
     app.avisoFaltaUm = true;
     toze.falarEvento("falta_um", { nome: faltam[0].nome }, 3600);
   }
 
-  if (ativos.length > 0 && faltam.length === 0 && typeof app.callbackFimFaseAtual === "function" && !sala.meta.pausado) {
+  if (elegiveis.length > 0 && faltam.length === 0 && typeof app.callbackFimFaseAtual === "function" && !sala.meta.pausado) {
     const fn = app.callbackFimFaseAtual;
     app.callbackFimFaseAtual = null;
     timers.limparTudo();

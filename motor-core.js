@@ -56,9 +56,39 @@ export const CATALOGO_JOGOS = [
     id: "rabisco_maluco",
     nome: "Rabisco Maluco",
     icone: "🎨",
+    ativo: true,
+    minJogadores: 3,
+    maxJogadores: 8,
+    etiqueta: "",
+    descricao: "Desenha expressões portuguesas com o dedo sem borracha! A sala inventa títulos falsos e tenta descobrir o original.",
+    regras: [
+      "Desenha no telemóvel a expressão secreta com apenas 2 cores — sem borracha nem desfazer!",
+      "A TV faz replay de cada obra e todos (menos o autor) inventam um título falso convincente.",
+      "Acertar no original dá +1000 pts (para ti e para o autor) e cada familiar enganado dá +500 pts!"
+    ]
+  },
+  {
+    id: "resposta_tuga",
+    nome: "Resposta à Tuga",
+    icone: "🎤",
+    ativo: true,
+    minJogadores: 3,
+    maxJogadores: 10,
+    etiqueta: "",
+    descricao: "Duelos de comédia 1 contra 1 frente a frente! A família vota na resposta mais engraçada e decide tudo na Final com medalhas.",
+    regras: [
+      "Nas Rondas 1 e 2 respondes a 2 perguntas absurdas em duelos 1 contra 1 (Ronda 2 vale o dobro).",
+      "Os restantes familiares votam na melhor resposta. Conseguir 100% dos votos dá bónus de Goleada!",
+      "Na Ronda 3 (Final à Tuga) todos respondem à mesma sigla e distribuem Ouro, Prata e Bronze!"
+    ]
+  },
+  {
+    id: "trivia_tuga",
+    nome: "Trívia à Portuguesa",
+    icone: "📚",
     ativo: false,
     etiqueta: "Em breve",
-    descricao: "Desenha expressões portuguesas com o dedo sem borracha e tenta adivinhar."
+    descricao: "Perguntas rápidas A/B/C/D sem escrita, séries de acertos e Aposta Final."
   }
 ];
 

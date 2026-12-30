@@ -317,6 +317,83 @@ export const FALAS_TOZE = {
     amigos: [
       "Vale tudo no Painel Relâmpago! Quem tiver o dedo mais rápido leva 1500 pontos!"
     ]
+  },
+
+  rm_obra_arte: {
+    emocao: "surpreso",
+    familia: [
+      "Senhoras e senhores, apreciem esta obra de arte... ou lá o que isto for!",
+      "Isto pertence ao Museu do Louvre... ou ao caixote do lixo! Inventem lá um título!"
+    ],
+    amigos: [
+      "Olhem bem para esta obra-prima abstrata! Boa sorte a adivinhar o que é!"
+    ]
+  },
+
+  rm_ninguem_percebeu: {
+    emocao: "gargalhada",
+    familia: [
+      "{nome}, ninguém percebeu o teu desenho — nem a tua própria mãe!",
+      "Zero acertos no desenho de {nome}! Arte moderna incompreendida!"
+    ],
+    amigos: [
+      "Coitado de {nome}, ninguém acertou! Próxima vez desenha com legendas!"
+    ]
+  },
+
+  rm_picasso: {
+    emocao: "festa",
+    familia: [
+      "Temos um Picasso na sala! Todos acertaram no desenho de {nome}!",
+      "Brilhante, {nome}! Um traço digno de galeria de arte!"
+    ],
+    amigos: [
+      "{nome} desenhou tão bem que ninguém se deixou enganar! Palmas!"
+    ]
+  },
+
+  rt_goleada: {
+    emocao: "festa",
+    familia: [
+      "GOLEADA! {nomeA} nem deixou {nomeB} respirar — 100% dos votos!",
+      "Vitória esmagadora de {nomeA} sobre {nomeB}! Que resposta de campeonato!"
+    ],
+    amigos: [
+      "GOLEADA HISTÓRICA! {nomeA} arrasou {nomeB} sem piedade!"
+    ]
+  },
+
+  rt_empate: {
+    emocao: "surpreso",
+    familia: [
+      "Empate certinho entre {nomeA} e {nomeB}! Dividam lá a taça ao meio!",
+      "A sala ficou partida ao meio! Pontos iguais para os dois!"
+    ],
+    amigos: [
+      "Empate técnico! Os dois estiveram ao mesmo nível de loucura!"
+    ]
+  },
+
+  rt_sem_palavras: {
+    emocao: "provocar",
+    familia: [
+      "{nome} bloqueou! O silêncio também é uma resposta... mas não dá pontos!",
+      "Ficou sem palavras, {nome}! Vitória automática para o adversário!"
+    ],
+    amigos: [
+      "Apagão criativo de {nome}! Pontos de bandeja para o outro lado!"
+    ]
+  },
+
+  rt_final: {
+    emocao: "festa",
+    familia: [
+      "CHEGÁMOS À FINAL À TUGA! Todos na mesma pergunta e votam com medalhas!",
+      "Última ronda! Deem tudo porque aqui distribuem-se Ouro, Prata e Bronze!"
+    ],
+    amigos: [
+      "FINAL À TUGA! Todos contra todos — agora vê-se quem tem realmente piada!"
+    ]
   }
 
 };

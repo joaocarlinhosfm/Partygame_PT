@@ -4,7 +4,7 @@ Jogo online multiplayer de sala estilo **Jackbox**, 100% em português de Portug
 
 Inclui:
 - **Tó-Zé (Apresentador 3D):** Boneco procedural em Three.js (com fallback SVG automático) que chama os familiares pelo nome, reage aos acontecimentos e fala em modo *Voz Cartoon*, *Voz PT-PT* ou *Só Legendas*.
-- **3 Minijogos Completos:** *Quem da Família?* (votação social), *Mentira Pegada* (bluff & factos reais verificados) e *Roda da Família* (turnos, swipe para rodar, compra de vogais e Painel Relâmpago).
+- **5 Minijogos Completos:** *Quem da Família?*, *Mentira Pegada*, *Roda da Família*, *Rabisco Maluco* (desenho sem borracha + replay vetorial) e *Resposta à Tuga* (duelos 1v1 + Final com medalhas).
 - **Modo Teste Local Automático:** Funciona logo sem configurar nada (usando `BroadcastChannel` entre separadores do mesmo navegador) e sobe para multiplayer real em qualquer rede assim que colares o teu `FIREBASE_CONFIG`.
 
 ---
@@ -68,7 +68,7 @@ Inclui:
 
 ## 3. Publicar no GitHub Pages (Raiz do Repositório)
 
-1. Extrai todos os **15 ficheiros** diretamente para a raiz do teu repositório GitHub (sem subpastas).
+1. Extrai todos os **17 ficheiros** diretamente para a raiz do teu repositório GitHub (sem subpastas).
 2. Faz commit e push para o branch `main`.
 3. No GitHub, vai a **Settings → Pages → Build and deployment**:
    - **Source:** Deploy from a branch
@@ -77,7 +77,7 @@ Inclui:
 
 ---
 
-## 4. Estrutura dos 15 Ficheiros na Raiz
+## 4. Estrutura dos 17 Ficheiros na Raiz
 
 | Ficheiro | Função |
 | :--- | :--- |
@@ -94,5 +94,7 @@ Inclui:
 | `jogo-quem-familia.js` | Módulo do Jogo 1 (*Quem da Família?*) |
 | `jogo-mentira-pegada.js` | Módulo do Jogo 2 (*Mentira Pegada*) |
 | `jogo-roda-sorte.js` | Módulo do Jogo 3 (*Roda da Família*: rodas Canvas, painel 4×14, swipe e Painel Relâmpago) |
-| `dados-perguntas.js` | 50 perguntas *Quem da Família?* + 35 factos *Mentira Pegada* + 60 painéis *Roda da Família* (12 temas) |
+| `jogo-rabisco-maluco.js` | Módulo do Jogo 4 (*Rabisco Maluco*: canvas vetorial sem borracha, replay animado e bluff) |
+| `jogo-resposta-tuga.js` | Módulo do Jogo 5 (*Resposta à Tuga*: duelos 1v1 em anel, goleadas e final com medalhas) |
+| `dados-perguntas.js` | 50 *Quem da Família?* + 35 *Mentira Pegada* + 60 *Roda da Família* + 45 *Rabisco Maluco* + 68 *Resposta à Tuga* |
 | `README.md` | Este guia de instalação e publicação |
