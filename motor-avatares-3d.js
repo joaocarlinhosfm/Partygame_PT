@@ -757,15 +757,44 @@ function renderizarPalco(palco, dt) {
   }
   const saltoExtra = Math.sin(palco.impulsoSalto * Math.PI) * 0.28;
 
+  const rotAlvo = typeof palco.rotAlvo === "number" ? palco.rotAlvo : palco.rotY;
+
   if (palco.modo === "celebrar") {
     const fase = palco.fase || 0;
     corpoGrupo.position.y = Math.abs(Math.sin(t * 5.2 + fase)) * 0.2 + saltoExtra;
+    corpoGrupo.rotation.x = 0;
+    corpoGrupo.rotation.z = 0;
     raiz.rotation.y = Math.sin(t * 2.2 + fase) * 0.38;
     cabecaGrupo.rotation.z = Math.sin(t * 5.2 + fase) * 0.1;
     maoE.position.y = 0.26 + Math.sin(t * 9 + fase) * 0.16;
     maoD.position.y = 0.26 + Math.cos(t * 9 + fase) * 0.16;
+  } else if (palco.modo === "passear") {
+    const fase = palco.fase || 0;
+    const suavizar = Math.min(1, dt * 8);
+    palco.rotY += (rotAlvo - palco.rotY) * suavizar;
+    raiz.rotation.y = palco.rotY;
+
+    if (palco.andando) {
+      const passo = t * 7.8 + fase;
+      corpoGrupo.position.y = Math.abs(Math.sin(passo)) * 0.13 + saltoExtra;
+      corpoGrupo.rotation.z = Math.sin(passo) * 0.085;
+      corpoGrupo.rotation.x = 0.06;
+      cabecaGrupo.rotation.z = -Math.sin(passo) * 0.05;
+      maoE.position.y = -0.06 + Math.sin(passo) * 0.11 + saltoExtra * 0.8;
+      maoD.position.y = -0.06 - Math.sin(passo) * 0.11 + saltoExtra * 0.8;
+    } else {
+      const resp = t * 2.5 + fase;
+      corpoGrupo.position.y = Math.sin(resp) * 0.04 + saltoExtra;
+      corpoGrupo.rotation.z *= Math.max(0, 1 - dt * 10);
+      corpoGrupo.rotation.x *= Math.max(0, 1 - dt * 10);
+      cabecaGrupo.rotation.z = Math.sin(t * 1.5 + fase) * 0.045;
+      maoE.position.y = -0.1 + Math.sin(resp * 1.15) * 0.05 + saltoExtra * 0.8;
+      maoD.position.y = -0.1 + Math.cos(resp * 1.15) * 0.05 + saltoExtra * 0.8;
+    }
   } else {
     corpoGrupo.position.y = Math.sin(t * 2.6) * 0.045 + saltoExtra;
+    corpoGrupo.rotation.x = 0;
+    corpoGrupo.rotation.z = 0;
     raiz.rotation.y = palco.rotY;
     cabecaGrupo.rotation.z = Math.sin(t * 1.7) * 0.04;
     maoE.position.y = -0.1 + Math.sin(t * 3.1) * 0.055 + saltoExtra * 0.9;
@@ -784,7 +813,7 @@ function renderizarPalco(palco, dt) {
 export function montarPalcoAvatar3D(canvas, specInicial, { modo = "preview", interativo = false, fase = 0 } = {}) {
   const ctx2d = canvas ? canvas.getContext("2d") : null;
   if (!canvas || !ctx2d) {
-    return { atualizar() {}, pular() {}, destruir() {} };
+    return { atualizar() {}, pular() {}, definirEstadoPasseio() {}, destruir() {} };
   }
 
   const palco = {
@@ -794,7 +823,9 @@ export function montarPalcoAvatar3D(canvas, specInicial, { modo = "preview", int
     modo,
     fase,
     t: 0,
-    rotY: 0.18,
+    rotY: modo === "passear" ? 0 : 0.18,
+    rotAlvo: 0,
+    andando: false,
     impulsoSalto: 0,
     arrastando: false,
     ultimoX: 0,
@@ -855,6 +886,13 @@ export function montarPalcoAvatar3D(canvas, specInicial, { modo = "preview", int
       if (palco.destruido) return;
       palco.impulsoSalto = 1;
       if (prefereMovimentoReduzido() && palco.boneco) renderizarPalco(palco, 0);
+    },
+    definirEstadoPasseio(andando, rotAlvo) {
+      if (palco.destruido) return;
+      palco.andando = Boolean(andando);
+      if (typeof rotAlvo === "number" && Number.isFinite(rotAlvo)) {
+        palco.rotAlvo = rotAlvo;
+      }
     },
     destruir() {
       palco.destruido = true;

@@ -29,7 +29,8 @@ import {
   rollNumero,
   MotorFxCanvas,
   escaparHtml,
-  cssEscape
+  cssEscape,
+  prefereMovimentoReduzido
 } from "./motor-core.js";
 
 import { ApresentadorToZe } from "./motor-apresentador.js";
@@ -166,12 +167,30 @@ const app = {
   statsSessao: {},
   lobbyParadoTimer: null,
   focoAntesModal: null,
-  palcosPodio3d: []
+  palcosPodio3d: [],
+  pracaLobby: {
+    atores: new Map(),
+    rafId: 0,
+    ultimoMs: 0
+  }
 };
 
 function limparPalcosPodio3d() {
   app.palcosPodio3d.forEach((p) => p.destruir());
   app.palcosPodio3d = [];
+}
+
+function limparPracaLobby() {
+  const praca = app.pracaLobby;
+  if (praca.rafId) {
+    cancelAnimationFrame(praca.rafId);
+    praca.rafId = 0;
+  }
+  praca.atores.forEach((ator) => {
+    ator.palco?.destruir();
+    ator.el?.remove();
+  });
+  praca.atores.clear();
 }
 
 // ==========================================================================
@@ -251,6 +270,7 @@ async function inicializarTV() {
 
 function mostrarTelaTV(nomeEstado) {
   if (nomeEstado !== "PODIO") limparPalcosPodio3d();
+  if (nomeEstado !== "LOBBY") limparPracaLobby();
   document.body.dataset.estado = nomeEstado;
   document.querySelectorAll(".app-tv .tela").forEach((el) => {
     el.classList.toggle("is-active", el.dataset.tela === nomeEstado);
@@ -704,61 +724,257 @@ async function executarComandoVip(cmd) {
   }
 }
 
+const PRACA_LIMITES = { xMin: 11, xMax: 89, yMin: 36, yMax: 92 };
+
+function sortearPontoPraca(atoresExistentes = [], evitarX = null, evitarY = null) {
+  let melhor = {
+    x: PRACA_LIMITES.xMin + Math.random() * (PRACA_LIMITES.xMax - PRACA_LIMITES.xMin),
+    y: PRACA_LIMITES.yMin + Math.random() * (PRACA_LIMITES.yMax - PRACA_LIMITES.yMin)
+  };
+  let melhorScore = -1;
+
+  for (let tentativa = 0; tentativa < 16; tentativa += 1) {
+    const x = PRACA_LIMITES.xMin + Math.random() * (PRACA_LIMITES.xMax - PRACA_LIMITES.xMin);
+    const y = PRACA_LIMITES.yMin + Math.random() * (PRACA_LIMITES.yMax - PRACA_LIMITES.yMin);
+
+    let minDist = 999;
+    atoresExistentes.forEach((outro) => {
+      const d = Math.hypot(x - outro.x, (y - outro.y) * 1.15);
+      if (d < minDist) minDist = d;
+    });
+    if (evitarX !== null && evitarY !== null) {
+      const distOrigem = Math.hypot(x - evitarX, y - evitarY);
+      if (distOrigem < 18) minDist *= 0.4;
+    }
+
+    if (minDist > melhorScore) {
+      melhorScore = minDist;
+      melhor = { x, y };
+    }
+  }
+  return melhor;
+}
+
+function aplicarTransformacaoAtorPraca(ator, totalAtores) {
+  const normY = (ator.y - PRACA_LIMITES.yMin) / (PRACA_LIMITES.yMax - PRACA_LIMITES.yMin);
+  const escalaProfundidade = 0.84 + Math.max(0, Math.min(1, normY)) * 0.22;
+  const fatorDensidade = totalAtores > 5 ? Math.max(0.76, 1 - (totalAtores - 5) * 0.048) : 1;
+  const escala = escalaProfundidade * fatorDensidade;
+
+  ator.el.style.left = `${ator.x.toFixed(2)}%`;
+  ator.el.style.top = `${ator.y.toFixed(2)}%`;
+  ator.el.style.zIndex = String(Math.round(ator.y * 10));
+  ator.el.style.setProperty("--escala-praca", escala.toFixed(3));
+  ator.el.classList.toggle("is-andando", ator.andando && !ator.offline);
+}
+
+function iniciarLoopPracaLobby() {
+  const praca = app.pracaLobby;
+  if (praca.rafId || !praca.atores.size || prefereMovimentoReduzido()) return;
+  praca.ultimoMs = performance.now();
+
+  const tick = (agora) => {
+    if (!praca.atores.size || document.body.dataset.estado !== "LOBBY") {
+      praca.rafId = 0;
+      return;
+    }
+
+    const dt = Math.min(0.05, Math.max(0.001, (agora - praca.ultimoMs) / 1000));
+    praca.ultimoMs = agora;
+
+    if (!document.hidden) {
+      const lista = [...praca.atores.values()];
+      const total = lista.length;
+
+      for (const ator of lista) {
+        if (ator.offline) {
+          ator.andando = false;
+          ator.rotAlvo = 0;
+          ator.palco?.definirEstadoPasseio(false, 0);
+          aplicarTransformacaoAtorPraca(ator, total);
+          continue;
+        }
+
+        if (ator.pausa > 0) {
+          ator.pausa -= dt;
+          ator.andando = false;
+          // Olhar curiosamente para a câmara enquanto descansa
+          ator.olharTimer -= dt;
+          if (ator.olharTimer <= 0) {
+            ator.rotAlvo = (Math.random() - 0.5) * 0.42;
+            ator.olharTimer = 1.2 + Math.random() * 1.4;
+          }
+          if (ator.pausa <= 0) {
+            const outros = lista.filter((o) => o !== ator);
+            const destino = sortearPontoPraca(outros, ator.x, ator.y);
+            ator.tx = destino.x;
+            ator.ty = destino.y;
+            ator.vel = 9.5 + Math.random() * 5.0;
+          }
+        } else {
+          let vx = ator.tx - ator.x;
+          let vy = ator.ty - ator.y;
+          const dist = Math.hypot(vx, vy);
+
+          if (dist < 2.2) {
+            ator.andando = false;
+            ator.pausa = 1.2 + Math.random() * 2.2;
+            ator.olharTimer = 0.2;
+            ator.rotAlvo = 0;
+            if (Math.random() < 0.24) ator.palco?.pular();
+          } else {
+            vx /= dist;
+            vy /= dist;
+
+            // Separação suave entre avatares para não ficarem sobrepostos
+            let sepX = 0;
+            let sepY = 0;
+            for (const outro of lista) {
+              if (outro === ator) continue;
+              const dx = ator.x - outro.x;
+              const dy = (ator.y - outro.y) * 1.2;
+              const d = Math.hypot(dx, dy);
+              if (d > 0.01 && d < 17) {
+                const forca = (17 - d) / 17;
+                sepX += (dx / d) * forca * 1.15;
+                sepY += (dy / d) * forca * 0.9;
+              }
+            }
+
+            const moveX = vx + sepX;
+            const moveY = vy + sepY;
+            const norm = Math.hypot(moveX, moveY) || 1;
+
+            ator.x = Math.max(PRACA_LIMITES.xMin, Math.min(PRACA_LIMITES.xMax, ator.x + (moveX / norm) * ator.vel * dt));
+            ator.y = Math.max(PRACA_LIMITES.yMin, Math.min(PRACA_LIMITES.yMax, ator.y + (moveY / norm) * (ator.vel * 0.72) * dt));
+            ator.andando = true;
+            // Virar ligeiramente para a direção do movimento sem esconder a cara
+            ator.rotAlvo = Math.max(-0.58, Math.min(0.58, (moveX / norm) * 0.58));
+          }
+        }
+
+        ator.palco?.definirEstadoPasseio(ator.andando, ator.rotAlvo);
+        aplicarTransformacaoAtorPraca(ator, total);
+      }
+    }
+
+    praca.rafId = requestAnimationFrame(tick);
+  };
+
+  praca.rafId = requestAnimationFrame(tick);
+}
+
 function renderizarLobbyTV(sala, listaJogadores) {
   const jogo = CATALOGO_JOGOS.find((j) => j.id === sala.meta.jogoAtivo) || CATALOGO_JOGOS[0];
   dom.lobbyJogoNome.textContent = jogo.nome;
   dom.contadorJogadores.textContent = `${listaJogadores.length}/${jogo.maxJogadores}`;
 
   if (!listaJogadores.length) {
-    dom.grelhaJogadores.innerHTML = `
-      <div class="lobby-vazio">
-        Nenhum jogador ligado. Aponta a câmara do telemóvel para o código QR ao lado.
-      </div>
-    `;
+    limparPracaLobby();
+    if (!dom.grelhaJogadores.querySelector(".lobby-vazio")) {
+      const vazio = document.createElement("div");
+      vazio.className = "lobby-vazio";
+      vazio.textContent = "Nenhum jogador ligado. Aponta a câmara do telemóvel para o código QR ao lado.";
+      dom.grelhaJogadores.appendChild(vazio);
+    }
     atualizarBotaoComecarLobby();
     return;
   }
 
   dom.grelhaJogadores.querySelector(".lobby-vazio")?.remove();
 
+  const praca = app.pracaLobby;
   const ativosSet = new Set(listaJogadores.map((j) => j.uid));
-  dom.grelhaJogadores.querySelectorAll(".slot-jogador").forEach((el) => {
-    if (!ativosSet.has(el.dataset.uid)) el.remove();
-  });
 
-  listaJogadores.forEach((j) => {
+  // Remover jogadores que saíram
+  for (const [uid, ator] of praca.atores.entries()) {
+    if (!ativosSet.has(uid)) {
+      ator.palco?.destruir();
+      ator.el?.remove();
+      praca.atores.delete(uid);
+    }
+  }
+
+  const total = listaJogadores.length;
+  listaJogadores.forEach((j, idx) => {
     const eVip = j.uid === sala.meta.vipUid;
     const offline = j.conectado === false;
-    let slot = dom.grelhaJogadores.querySelector(`.slot-jogador[data-uid="${cssEscape(j.uid)}"]`);
+    let ator = praca.atores.get(j.uid);
 
-    if (!slot) {
-      slot = document.createElement("div");
-      slot.className = "slot-jogador is-novo-slot";
-      slot.dataset.uid = j.uid;
-      slot.innerHTML = `
-        <span class="slot-avatar" style="--cor-jog:${escaparHtml(j.cor || "#ff4d6d")}">${escaparHtml(j.avatar)}</span>
-        <div class="slot-info">
-          <div class="slot-nome">${escaparHtml(j.nome)}</div>
-          <div class="slot-sub is-oculto">Sem ligação</div>
-        </div>
-        <span class="badge-vip is-oculto">VIP</span>
+    if (!ator) {
+      const existentes = [...praca.atores.values()];
+      const pos = existentes.length === 0
+        ? { x: 50, y: 74 }
+        : sortearPontoPraca(existentes);
+      const destino = sortearPontoPraca(existentes, pos.x, pos.y);
+      const fase = idx * 1.7 + Math.random() * Math.PI * 2;
+
+      const el = document.createElement("button");
+      el.type = "button";
+      el.className = "praca-avatar is-novo";
+      el.dataset.uid = j.uid;
+      el.title = `Fazer ${j.nome} saltar`;
+      el.style.setProperty("--cor-jog", j.cor || "#ff4d6d");
+      el.innerHTML = `
+        <span class="praca-nome-tag">
+          <span class="praca-nome-ponto" aria-hidden="true"></span>
+          <span class="praca-nome-texto">${escaparHtml(j.nome)}</span>
+          <span class="badge-vip praca-vip is-oculto">VIP</span>
+        </span>
+        <span class="praca-offline-tag is-oculto">Sem ligação</span>
+        <span class="praca-boneco">
+          <canvas class="praca-canvas" width="220" height="220" aria-hidden="true"></canvas>
+          <span class="praca-fallback" aria-hidden="true">${escaparHtml(j.avatar)}</span>
+        </span>
+        <span class="praca-sombra" aria-hidden="true"></span>
       `;
-      dom.grelhaJogadores.appendChild(slot);
+      dom.grelhaJogadores.appendChild(el);
+
+      const canvas = el.querySelector(".praca-canvas");
+      const palco = montarPalcoAvatar3D(canvas, j, { modo: "passear", fase });
+      el.addEventListener("click", () => ator?.palco?.pular());
+
+      ator = {
+        uid: j.uid,
+        el,
+        canvas,
+        fallbackEl: el.querySelector(".praca-fallback"),
+        nomeEl: el.querySelector(".praca-nome-texto"),
+        vipEl: el.querySelector(".praca-vip"),
+        offlineEl: el.querySelector(".praca-offline-tag"),
+        palco,
+        x: pos.x,
+        y: pos.y,
+        tx: destino.x,
+        ty: destino.y,
+        vel: 10 + Math.random() * 4.5,
+        pausa: 0.4 + Math.random() * 0.9,
+        olharTimer: 0.8,
+        rotAlvo: 0,
+        andando: false,
+        offline,
+        fase
+      };
+
+      praca.atores.set(j.uid, ator);
+      palco.pular();
+    } else {
+      ator.palco?.atualizar(j, true);
     }
 
-    const avatarEl = slot.querySelector(".slot-avatar");
-    if (avatarEl) {
-      avatarEl.style.setProperty("--cor-jog", j.cor || "#ff4d6d");
-      aplicarRetratoAvatar3D(avatarEl, j);
-    }
-    const nomeEl = slot.querySelector(".slot-nome");
-    if (nomeEl && nomeEl.textContent !== j.nome) nomeEl.textContent = j.nome;
+    ator.offline = offline;
+    ator.el.style.setProperty("--cor-jog", j.cor || "#ff4d6d");
+    ator.el.classList.toggle("is-offline", offline);
+    ator.el.title = `Fazer ${j.nome} saltar`;
+    if (ator.nomeEl && ator.nomeEl.textContent !== j.nome) ator.nomeEl.textContent = j.nome;
+    if (ator.fallbackEl && ator.fallbackEl.textContent !== j.avatar) ator.fallbackEl.textContent = j.avatar;
+    ator.vipEl?.classList.toggle("is-oculto", !eVip);
+    ator.offlineEl?.classList.toggle("is-oculto", !offline);
 
-    slot.classList.toggle("is-offline", offline);
-    slot.querySelector(".slot-sub")?.classList.toggle("is-oculto", !offline);
-    slot.querySelector(".badge-vip")?.classList.toggle("is-oculto", !eVip);
+    aplicarTransformacaoAtorPraca(ator, total);
   });
 
+  iniciarLoopPracaLobby();
   atualizarBotaoComecarLobby();
 }
 
