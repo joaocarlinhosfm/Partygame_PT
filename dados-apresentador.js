@@ -1,0 +1,211 @@
+// ==========================================================================
+// GUIÃO PT-PT DO APRESENTADOR 3D TÓ-ZÉ (COM INJEÇÃO DINÂMICA DE NOMES)
+// ==========================================================================
+
+export const FALAS_TOZE = {
+  menu: {
+    emocao: "acenar",
+    familia: [
+      "Boa noite, sala! Escolham lá o jogo antes que o sofá arrefeça!",
+      "Bem-vindos ao Serão em Família! O microfone está quente e eu estou pronto!",
+      "Quem manda no comando hoje? Escolham um minijogo e vamos a isto!"
+    ],
+    amigos: [
+      "Ora boa noite, malta! Escolham lá o jogo antes que comecem as desculpas!",
+      "Microfone ligado, juízo desligado! O que vamos jogar hoje?"
+    ]
+  },
+
+  lobby_aberto: {
+    emocao: "boas_vindas",
+    familia: [
+      "Sala aberta! Apontem lá a câmara do telemóvel para o código QR!",
+      "O código está no ecrã! Quem chegar primeiro fica com o comando VIP!"
+    ],
+    amigos: [
+      "Telemóveis na mão, pessoal! O primeiro a entrar manda nisto tudo!"
+    ]
+  },
+
+  vip_entrou: {
+    emocao: "festa",
+    familia: [
+      "Olha {nome}! Chegou primeiro, mandou logo no comando. Respeitem a chefia!",
+      "Temos VIP na sala! {nome} assumiu o controlo do serão!",
+      "Aplausos para {nome}, que entrou à velocidade da luz e ficou com a coroa VIP!"
+    ],
+    amigos: [
+      "{nome} agarrou logo no poder VIP! Isto promete ditadura de sofá!"
+    ]
+  },
+
+  jogador_entrou: {
+    emocao: "boas_vindas",
+    familia: [
+      "Atenção que {nome} acabou de entrar na sala! Agora é que a coisa aquece!",
+      "Bem-vindo ao palco, {nome}! Alguém esconda as mentiras!",
+      "Chegou {nome}! Com esse avatar já metes respeito na família toda.",
+      "Mais um craque na sala! Olá, {nome}!"
+    ],
+    amigos: [
+      "Olha quem apareceu: {nome}! Preparem-se que não há filtros hoje.",
+      "Entrou {nome}! Já sabemos quem vai reclamar das pontuações."
+    ]
+  },
+
+  lobby_parado: {
+    emocao: "impaciente",
+    familia: [
+      "O código QR não morde, malta! Apontem lá essa câmara que o serão não se faz sozinho.",
+      "Estou aqui de microfone na mão... falta alguém encontrar os óculos para ler o código?"
+    ],
+    amigos: [
+      "Bora lá, pessoal! O código não vai ficar aí até ao Natal!"
+    ]
+  },
+
+  regras: {
+    emocao: "idle",
+    familia: [
+      "Olhos na TV! Regras rápidas em três tempos e arrancamos já!",
+      "Prestem atenção às regras para depois ninguém dizer que não sabia!"
+    ],
+    amigos: [
+      "Regras rápidas, malta! E sem fazer batota a espreitar o telemóvel do lado!"
+    ]
+  },
+
+  resposta_rapida: {
+    emocao: "surpreso",
+    familia: [
+      "Uau, {nome} respondeu num piscar de olhos! Ou sabe tudo ou carregou à sorte!",
+      "Que rapidez, {nome}! Nem deixou a pergunta arrefecer!"
+    ],
+    amigos: [
+      "{nome} disparou em 3 segundos! Confiança máxima ou pânico total!"
+    ]
+  },
+
+  falta_um: {
+    emocao: "provocar",
+    familia: [
+      "Estamos todos a olhar para ti, {nome}! Não precisas de escrever um romance!",
+      "Falta só {nome}! Força nisso que o relógio está a contar!",
+      "Toda a sala à espera de {nome}... sem pressão, claro!"
+    ],
+    amigos: [
+      "Anda lá, {nome}! Está a sala inteira a secar à tua espera!"
+    ]
+  },
+
+  tempo_esgotado: {
+    emocao: "choque",
+    familia: [
+      "Tempo esgotado! Mãos no ar e olhos na TV!",
+      "Acabou o tempo! Quem respondeu, respondeu!"
+    ],
+    amigos: [
+      "Piiii! Acabou o tempo! Vamos ver que pérolas saíram daí!"
+    ]
+  },
+
+  qf_unanimidade: {
+    emocao: "gargalhada",
+    familia: [
+      "Unanimidade absoluta em {nome}! Até os vizinhos do prédio concordaram!",
+      "Todos votaram em {nome}! Nem houve discussão — bónus de sintonia para toda a sala!"
+    ],
+    amigos: [
+      "100% dos votos em {nome}! Nem tentem disfarçar, é verdade absoluta!"
+    ]
+  },
+
+  qf_autovoto: {
+    emocao: "olhar_desconfiado",
+    familia: [
+      "Espera lá... {nome} votou nele próprio?! Autoestima a duzentos por cento!",
+      "Olha {nome} a votar em si mesmo! Honestidade brutal ou jogada de mestre?"
+    ],
+    amigos: [
+      "{nome} votou nele próprio! Ao menos tem consciência!"
+    ]
+  },
+
+  qf_empate: {
+    emocao: "surpreso",
+    familia: [
+      "Temos empate no topo! A família ficou dividida ao meio!",
+      "Empate renhido! Pontos divididos para quem apontou aos dois da frente!"
+    ],
+    amigos: [
+      "Empate! Ninguém se consegue decidir nesta sala!"
+    ]
+  },
+
+  qf_vencedor: {
+    emocao: "festa",
+    familia: [
+      "A maioria falou mais alto: o troféu desta pergunta vai para {nome}!",
+      "Está decidido pela sala inteira — {nome} leva esta para casa!"
+    ],
+    amigos: [
+      "Veredito oficial: {nome} ganhou esta de lavada!"
+    ]
+  },
+
+  mp_enganou: {
+    emocao: "gargalhada",
+    familia: [
+      "{nomeA} caiu que nem um patinho na mentira de {nomeB}!",
+      "Que golpe de mestre de {nomeB}! {nomeA} acreditou mesmo nisto!",
+      "Apanhado! {nomeB} inventou e {nomeA} comprou logo a história!"
+    ],
+    amigos: [
+      "{nomeB} passou a perna a {nomeA} sem sequer pestanejar!"
+    ]
+  },
+
+  mp_ninguem_acertou: {
+    emocao: "choque",
+    familia: [
+      "Ninguém acertou na verdade?! Parabéns, vocês mentem melhor do que profissionais!",
+      "Zero pessoas na verdade! A sala inteira foi enganada!"
+    ],
+    amigos: [
+      "Ninguém acertou?! Esta sala é oficialmente um ninho de mentirosos!"
+    ]
+  },
+
+  mp_verdade: {
+    emocao: "festa",
+    familia: [
+      "E a verdade estava mesmo ali! Palmas para quem não se deixou enganar!",
+      "Aí está a resposta verdadeira! Quem acertou encheu os bolsos de pontos!"
+    ],
+    amigos: [
+      "Verdade revelada! Agora já podem mandar bocas a quem caiu nas mentiras!"
+    ]
+  },
+
+  tabela: {
+    emocao: "idle",
+    familia: [
+      "{nome} segue na frente com {pontos} pontos! Mas ainda há muito jogo pela frente!",
+      "Olha {nome} a liderar a tabela! Quem é que vai dar a volta a isto?"
+    ],
+    amigos: [
+      "{nome} está no topo com {pontos} pontos! Vão deixá-lo fugir assim?"
+    ]
+  },
+
+  podio: {
+    emocao: "festa",
+    familia: [
+      "Aplausos de pé para {nome} — o grande campeão do Serão em Família com {pontos} pontos!",
+      "E o troféu da noite fica com {nome}! Parabéns a toda a família por este serão espetacular!"
+    ],
+    amigos: [
+      "{nome} limpou a mesa toda com {pontos} pontos! Agora tem direito a gabar-se até amanhã!"
+    ]
+  }
+};

@@ -1,0 +1,471 @@
+// ==========================================================================
+// JOGO 2 — MENTIRA PEGADA (Bluff & Verdade — Módulo Plug-in Padrão)
+// ==========================================================================
+import { FACTOS_MENTIRA_PEGADA } from "./dados-perguntas.js";
+import {
+  normalizarTexto,
+  limparExibicaoMentira,
+  hashCurto,
+  embaralhar,
+  escaparHtml
+} from "./motor-core.js";
+
+export const JOGO_MENTIRA_PEGADA = {
+  id: "mentira_pegada",
+  nome: "Mentira Pegada",
+
+  escolherFacto(usadasSet, filtro) {
+    let pool = FACTOS_MENTIRA_PEGADA.filter((f) => {
+      if (filtro === "familia" && f.modo !== "familia") return false;
+      return !usadasSet.has(f.id);
+    });
+    if (!pool.length) {
+      pool = FACTOS_MENTIRA_PEGADA.filter((f) => filtro !== "familia" || f.modo === "familia");
+    }
+    const escolhido = pool[Math.floor(Math.random() * pool.length)];
+    usadasSet.add(escolhido.id);
+    return escolhido;
+  },
+
+  prepararRonda({ numero, totalRondas, usadasSet, config }) {
+    const facto = this.escolherFacto(usadasSet, config.filtro);
+    const eFinal = numero === totalRondas;
+    const tempoMentir = config.modoFamilia ? 75 : 50;
+    const tempoVotar = config.modoFamilia ? 45 : 30;
+
+    // A resposta verdadeira NUNCA vai em texto claro para o Firebase antes da revelação.
+    // Apenas os hashes normalizados são enviados para o telemóvel travar "acertaste na verdade".
+    const textosVerdade = [facto.verdade, ...(facto.sinonimos || [])];
+    const hashesVerdade = textosVerdade.map((t) => hashCurto(normalizarTexto(t)));
+
+    return {
+      estadoLocalTV: {
+        facto,
+        tempoMentir,
+        tempoVotar,
+        eFinal
+      },
+      rondaFirebase: {
+        numero,
+        totalRondas,
+        eFinal,
+        fase: "PERGUNTA",
+        terminaEm: Date.now() + 5000,
+        duracaoSeg: 5,
+        perguntaId: facto.id,
+        dadosPublicos: {
+          frase: facto.frase,
+          hashesVerdade,
+          mentirasReserva: facto.mentirasReserva || [],
+          opcoesVotacao: [],
+          revelacao: null
+        },
+        respostas: {},
+        votos: {}
+      }
+    };
+  },
+
+  // Monta opções anónimas (mentiras dos jogadores + verdade + reserva se faltarem)
+  construirOpcoesVotacao(sala, estadoLocalTV) {
+    const facto = estadoLocalTV.facto;
+    const respostas = sala.ronda?.respostas || {};
+    const porNorm = new Map();
+
+    // 1) Mentiras dos jogadores (agrupando se duas pessoas enviaram exatamente o mesmo texto)
+    for (const [uid, resp] of Object.entries(respostas)) {
+      const exib = limparExibicaoMentira(resp.texto);
+      const norm = normalizarTexto(exib);
+      if (!norm) continue;
+      if (porNorm.has(norm)) {
+        porNorm.get(norm).autores.push(uid);
+      } else {
+        porNorm.set(norm, {
+          textoExibicao: exib,
+          norm,
+          autores: [uid],
+          eVerdade: false,
+          eReservaAuto: Boolean(resp.usouAjuda)
+        });
+      }
+    }
+
+    // 2) Garantir pelo menos 2 mentiras além da verdade (útil em Modo Teste 2 jogadores ou timeout)
+    const reservas = embaralhar(facto.mentirasReserva || ["UM SEGREDO ANTIGO", "UMA TRADIÇÃO LOCAL"]);
+    for (const res of reservas) {
+      if (porNorm.size >= 2) break;
+      const exib = limparExibicaoMentira(res);
+      const norm = normalizarTexto(exib);
+      if (!porNorm.has(norm)) {
+        porNorm.set(norm, {
+          textoExibicao: exib,
+          norm,
+          autores: [],
+          eVerdade: false,
+          eCasa: true
+        });
+      }
+    }
+
+    // 3) Inserir a resposta verdadeira
+    const verdadeObj = {
+      textoExibicao: limparExibicaoMentira(facto.verdade),
+      norm: normalizarTexto(facto.verdade),
+      autores: [],
+      eVerdade: true
+    };
+
+    const listaCompleta = embaralhar([...porNorm.values(), verdadeObj]).map((item, idx) => ({
+      id: `op_${idx + 1}`,
+      ...item
+    }));
+
+    // Guardar mapa secreto completo apenas na TV; no Firebase vão apenas IDs opacos e textos
+    estadoLocalTV.opcoesCompletas = listaCompleta;
+
+    return listaCompleta.map((op) => ({
+      id: op.id,
+      texto: op.textoExibicao,
+      // Lista de autores serve apenas para o telemóvel ocultar o próprio botão (impedir auto-voto)
+      autoresBloqueados: op.autores
+    }));
+  },
+
+  calcularResultados(sala, estadoLocalTV) {
+    const jogadores = sala.jogadores || {};
+    const votos = sala.ronda?.votos || {};
+    const opcoes = estadoLocalTV.opcoesCompletas || [];
+    const facto = estadoLocalTV.facto;
+    const eFinal = Boolean(sala.ronda?.eFinal);
+    const mult = eFinal ? 2 : 1;
+
+    const pontosGanhos = {};
+    const resumos = {};
+    const estatisticasDelta = {};
+
+    for (const uid of Object.keys(jogadores)) {
+      pontosGanhos[uid] = 0;
+      resumos[uid] = "";
+      estatisticasDelta[uid] = { mentirasEnganadas: 0, verdadesAcertadas: 0 };
+    }
+
+    const votosPorOpcao = {};
+    for (const [uidVotante, v] of Object.entries(votos)) {
+      if (!v.opcaoId) continue;
+      if (!votosPorOpcao[v.opcaoId]) votosPorOpcao[v.opcaoId] = [];
+      votosPorOpcao[v.opcaoId].push(uidVotante);
+    }
+
+    const opcaoVerdade = opcoes.find((o) => o.eVerdade);
+    const acertaramVerdade = opcaoVerdade ? (votosPorOpcao[opcaoVerdade.id] || []) : [];
+    const ninguemAcertou = Object.keys(votos).length > 0 && acertaramVerdade.length === 0;
+
+    // Pontuar quem descobriu a verdade
+    for (const uid of acertaramVerdade) {
+      const pts = 1000 * mult;
+      pontosGanhos[uid] = (pontosGanhos[uid] || 0) + pts;
+      if (estatisticasDelta[uid]) estatisticasDelta[uid].verdadesAcertadas += 1;
+      resumos[uid] = `Descobriste a verdade! +${pts} pts`;
+    }
+
+    // Construir passos de revelação: primeiro as mentiras que receberam votos, por fim a verdade
+    const passosRevelacao = [];
+    const eventosEngano = [];
+
+    for (const op of opcoes) {
+      if (op.eVerdade) continue;
+      const enganados = votosPorOpcao[op.id] || [];
+      if (!enganados.length) continue;
+
+      const ptsPorVoto = (op.eReservaAuto ? 250 : 500) * mult;
+      const bonusTotal = ninguemAcertou ? 300 * mult : 0;
+
+      for (const autorUid of op.autores) {
+        const ganho = enganados.length * ptsPorVoto + bonusTotal;
+        pontosGanhos[autorUid] = (pontosGanhos[autorUid] || 0) + ganho;
+        if (estatisticasDelta[autorUid]) {
+          estatisticasDelta[autorUid].mentirasEnganadas += enganados.length;
+        }
+        const extra = `Enganaste ${enganados.length} ${enganados.length === 1 ? "familiar" : "familiares"} (+${ganho} pts)`;
+        resumos[autorUid] = resumos[autorUid] ? `${resumos[autorUid]} · ${extra}` : extra;
+
+        for (const vitUid of enganados) {
+          eventosEngano.push({
+            vitima: jogadores[vitUid]?.nome || "Alguém",
+            autor: jogadores[autorUid]?.nome || "A casa"
+          });
+        }
+      }
+
+      passosRevelacao.push({
+        tipo: "mentira",
+        texto: op.textoExibicao,
+        autoresNomes: op.autores.length
+          ? op.autores.map((u) => jogadores[u]?.nome || "?")
+          : ["Mentira da Casa"],
+        enganados: enganados.map((u) => ({
+          uid: u,
+          nome: jogadores[u]?.nome || "?",
+          avatar: jogadores[u]?.avatar || "🙂"
+        }))
+      });
+    }
+
+    // Passo final obrigatório: a verdade
+    if (opcaoVerdade) {
+      passosRevelacao.push({
+        tipo: "verdade",
+        texto: opcaoVerdade.textoExibicao,
+        explicacao: facto.explicacao || "",
+        acertaram: acertaramVerdade.map((u) => ({
+          uid: u,
+          nome: jogadores[u]?.nome || "?",
+          avatar: jogadores[u]?.avatar || "🙂"
+        }))
+      });
+    }
+
+    for (const uid of Object.keys(jogadores)) {
+      if (!resumos[uid]) {
+        resumos[uid] = votos[uid]
+          ? "Caíste numa mentira desta vez!"
+          : "Não votaste a tempo nesta ronda.";
+      }
+    }
+
+    return {
+      pontosGanhos,
+      resumos,
+      estatisticasDelta,
+      revelacao: {
+        passos: passosRevelacao,
+        ninguemAcertou,
+        eventosEngano,
+        verdadeTexto: facto.verdade,
+        explicacao: facto.explicacao || ""
+      }
+    };
+  },
+
+  formatarFraseComLacuna(frase, preenchimento = "_____") {
+    const seguro = escaparHtml(frase || "");
+    return seguro.replace(/_{3,}/g, `<span class="lacuna-destaque">${escaparHtml(preenchimento)}</span>`);
+  },
+
+  renderTV(container, sala) {
+    const ronda = sala.ronda;
+    if (!ronda) return;
+    const pub = ronda.dadosPublicos || {};
+
+    if (ronda.fase === "PERGUNTA" || ronda.fase === "MENTIR") {
+      const sub = ronda.fase === "PERGUNTA"
+        ? "Prepara uma mentira bem convincente..."
+        : "Escreve a tua mentira no telemóvel antes que o tempo acabe!";
+      container.innerHTML = `
+        <div class="cartao-pergunta-tv stagger-item">
+          <p class="texto-pergunta-tv">${this.formatarFraseComLacuna(pub.frase)}</p>
+        </div>
+        <p class="texto-apoio">${sub}</p>
+      `;
+      return;
+    }
+
+    if (ronda.fase === "VOTAR") {
+      const opcoes = pub.opcoesVotacao || [];
+      container.innerHTML = `
+        <div class="cartao-pergunta-tv">
+          <p class="texto-pergunta-tv">${this.formatarFraseComLacuna(pub.frase)}</p>
+        </div>
+        <div class="tv-grelha-opcoes">
+          ${opcoes.map((op, idx) => `
+            <div class="cartao-opcao-tv stagger-item" style="--i:${idx}">
+              <span class="opcao-tv-titulo">${escaparHtml(op.texto)}</span>
+            </div>
+          `).join("")}
+        </div>
+      `;
+      return;
+    }
+
+    if (ronda.fase === "REVELAR" && pub.revelacao) {
+      const rev = pub.revelacao;
+      const passoAtual = Math.min(rev.passoVisivel ?? rev.passos.length, rev.passos.length);
+      const visiveis = rev.passos.slice(0, passoAtual);
+      const mostrouVerdade = visiveis.some((p) => p.tipo === "verdade");
+
+      container.innerHTML = `
+        <div class="cartao-pergunta-tv">
+          <p class="texto-pergunta-tv">${this.formatarFraseComLacuna(pub.frase, mostrouVerdade ? rev.verdadeTexto : "_____")}</p>
+          ${mostrouVerdade && rev.explicacao ? `<p class="texto-apoio" style="margin:12px auto 0;">${escaparHtml(rev.explicacao)}</p>` : ""}
+        </div>
+        <div class="tv-grelha-opcoes">
+          ${visiveis.map((p, idx) => {
+            if (p.tipo === "verdade") {
+              return `
+                <article class="cartao-opcao-tv is-verdade stagger-item" style="--i:${idx}">
+                  <div class="opcao-tv-topo">
+                    <span class="opcao-tv-titulo">✅ ${escaparHtml(p.texto)}</span>
+                    <span class="etiqueta-destaque">A VERDADE</span>
+                  </div>
+                  <div class="opcao-tv-etiquetas">
+                    ${p.acertaram.length
+                      ? p.acertaram.map((j) => `<span class="etiqueta-votante">${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")
+                      : `<span class="etiqueta-votante">Ninguém acertou!</span>`}
+                  </div>
+                </article>
+              `;
+            }
+            return `
+              <article class="cartao-opcao-tv is-mentira-revelada stagger-item" style="--i:${idx}">
+                <div class="opcao-tv-topo">
+                  <span class="opcao-tv-titulo">🤥 ${escaparHtml(p.texto)}</span>
+                  <span class="rotulo-pequeno">Mentira de ${escaparHtml(p.autoresNomes.join(" & "))}</span>
+                </div>
+                <div class="opcao-tv-etiquetas">
+                  ${p.enganados.map((j) => `<span class="etiqueta-votante">Caíu: ${j.avatar} ${escaparHtml(j.nome)}</span>`).join("")}
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+  },
+
+  renderMobile(container, { sala, meuUid, aoEnviarResposta, aoEnviarVoto }) {
+    const ronda = sala.ronda;
+    if (!ronda) return;
+    const pub = ronda.dadosPublicos || {};
+
+    // FASE 1: INVENTAR MENTIRA
+    if (ronda.fase === "MENTIR") {
+      const jaEnviou = Boolean(ronda.respostas && ronda.respostas[meuUid]);
+      if (jaEnviou) {
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <div class="m-icone-grande">🤫</div>
+            <h3 class="m-titulo-centro">Mentira guardada!</h3>
+            <p class="m-subtitulo-centro">Faz cara séria e olha para a TV enquanto os outros escrevem.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="m-pergunta-box">${this.formatarFraseComLacuna(pub.frase)}</div>
+        <div class="campo-grupo">
+          <label class="campo-rotulo" for="inp-mp-mentira">A tua mentira convincente</label>
+          <input type="text" class="campo-input" id="inp-mp-mentira" maxlength="45" placeholder="Escreve aqui..." autocomplete="off">
+          <span class="m-contador-chars mono-tabular" id="mp-chars">0 / 45</span>
+        </div>
+        <p class="msg-erro-inline" id="mp-erro-input" role="alert"></p>
+        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-mp-enviar">Enviar Mentira</button>
+        <button type="button" class="btn btn-secundario btn-full" id="btn-mp-ajuda">Inventar por mim (½ pontos)</button>
+      `;
+
+      const inp = container.querySelector("#inp-mp-mentira");
+      const chars = container.querySelector("#mp-chars");
+      const erro = container.querySelector("#mp-erro-input");
+      const btnEnviar = container.querySelector("#btn-mp-enviar");
+      const btnAjuda = container.querySelector("#btn-mp-ajuda");
+
+      inp.addEventListener("input", () => {
+        chars.textContent = `${inp.value.length} / 45`;
+        erro.textContent = "";
+      });
+
+      const submeter = async (textoBruto, usouAjuda = false) => {
+        const texto = textoBruto.trim();
+        const norm = normalizarTexto(texto);
+        if (norm.length < 2) {
+          erro.textContent = "Escreve pelo menos 2 letras!";
+          return;
+        }
+        // Verificar se acertou na verdade sem querer
+        const hashesVerdade = pub.hashesVerdade || [];
+        if (hashesVerdade.includes(hashCurto(norm))) {
+          erro.textContent = "Acertaste na verdade! Inventa uma mentira.";
+          return;
+        }
+        // Verificar se alguém já escreveu exatamente a mesma mentira
+        const existentes = Object.values(ronda.respostas || {}).map((r) => normalizarTexto(r.texto));
+        if (existentes.includes(norm)) {
+          erro.textContent = "Alguém já escreveu isso! Tenta outra mentira.";
+          return;
+        }
+
+        btnEnviar.disabled = true;
+        btnAjuda.disabled = true;
+        await aoEnviarResposta({ texto: limparExibicaoMentira(texto), usouAjuda });
+      };
+
+      btnEnviar.addEventListener("click", () => submeter(inp.value, false));
+      inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          submeter(inp.value, false);
+        }
+      });
+
+      btnAjuda.addEventListener("click", () => {
+        const usadas = new Set(Object.values(ronda.respostas || {}).map((r) => normalizarTexto(r.texto)));
+        const reservas = (pub.mentirasReserva || ["UM MISTÉRIO ANTIGO"]).filter((r) => !usadas.has(normalizarTexto(r)));
+        const sugestao = reservas.length
+          ? reservas[Math.floor(Math.random() * reservas.length)]
+          : "UM SEGREDO DE FAMÍLIA";
+        submeter(sugestao, true);
+      });
+      return;
+    }
+
+    // FASE 2: VOTAR NA VERDADE
+    if (ronda.fase === "VOTAR") {
+      const jaVotou = Boolean(ronda.votos && ronda.votos[meuUid]);
+      if (jaVotou) {
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <div class="m-icone-grande">🎯</div>
+            <h3 class="m-titulo-centro">Voto registado!</h3>
+            <p class="m-subtitulo-centro">Será que descobriste a verdade ou caíste numa armadilha?</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Ocultar a própria mentira para impedir auto-voto
+      const opcoes = (pub.opcoesVotacao || []).filter(
+        (op) => !(op.autoresBloqueados || []).includes(meuUid)
+      );
+      let escolhidaId = null;
+
+      container.innerHTML = `
+        <div class="m-pergunta-box">Qual destas é a VERDADE?</div>
+        <div class="m-lista-opcoes-texto">
+          ${opcoes.map((op) => `
+            <button type="button" class="btn-voto-texto" data-id="${escaparHtml(op.id)}">${escaparHtml(op.texto)}</button>
+          `).join("")}
+        </div>
+        <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-mp-confirmar-voto" disabled>Confirmar Voto</button>
+      `;
+
+      const botoes = container.querySelectorAll(".btn-voto-texto");
+      const btnConfirmar = container.querySelector("#btn-mp-confirmar-voto");
+
+      botoes.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          botoes.forEach((b) => b.classList.remove("is-selecionado"));
+          btn.classList.add("is-selecionado");
+          escolhidaId = btn.dataset.id;
+          btnConfirmar.disabled = false;
+        });
+      });
+
+      btnConfirmar.addEventListener("click", async () => {
+        if (!escolhidaId) return;
+        btnConfirmar.disabled = true;
+        btnConfirmar.textContent = "A votar...";
+        await aoEnviarVoto({ opcaoId: escolhidaId });
+      });
+    }
+  }
+};

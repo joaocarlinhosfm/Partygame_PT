@@ -1,0 +1,488 @@
+// ==========================================================================
+// MOTOR APRESENTADOR 3D — TÓ-ZÉ (Three.js + Fallback SVG + Voz Híbrida PT-PT)
+// ==========================================================================
+import { FALAS_TOZE } from "./dados-apresentador.js";
+
+const CORES_EMOCAO = {
+  idle: 0x38bdf8,
+  acenar: 0xfacc15,
+  boas_vindas: 0x22c55e,
+  festa: 0xfacc15,
+  impaciente: 0xf59e0b,
+  surpreso: 0x38bdf8,
+  provocar: 0xf97316,
+  gargalhada: 0xff4d6d,
+  choque: 0xef4444,
+  olhar_desconfiado: 0xa855f7
+};
+
+export class ApresentadorToZe {
+  constructor({ canvas, fallbackEl, balaoEl, textoEl }) {
+    this.canvas = canvas;
+    this.fallbackEl = fallbackEl;
+    this.balaoEl = balaoEl;
+    this.textoEl = textoEl;
+
+    this.modoVoz = "cartoon"; // 'cartoon' | 'pt' | 'mudo'
+    this.filtro = "familia";  // 'familia' | 'amigos'
+    this.emocao = "idle";
+    this.emocaoTimer = null;
+    this.balaoTimer = null;
+    this.cartoonTimer = null;
+    this.historicoFalas = [];
+
+    this.aFalar = false;
+    this.bocaAberta = 0;
+    this.olharAlvo = { x: 0, y: 0 };
+    this.olharAtual = { x: 0, y: 0 };
+
+    this.usando3D = false;
+    this.audioCtx = null;
+    this.vozesPt = [];
+
+    if ("speechSynthesis" in window) {
+      const carregarVozes = () => {
+        const todas = window.speechSynthesis.getVoices() || [];
+        this.vozesPt = todas.filter((v) => v.lang && v.lang.toLowerCase().startsWith("pt"));
+      };
+      carregarVozes();
+      window.speechSynthesis.onvoiceschanged = carregarVozes;
+    }
+
+    this.iniciarVisual();
+  }
+
+  definirModoVoz(modo) {
+    this.modoVoz = modo;
+    if (modo === "mudo") this.calar();
+  }
+
+  definirFiltro(filtro) {
+    this.filtro = filtro === "amigos" ? "amigos" : "familia";
+  }
+
+  definirPalco(modo) {
+    // 'oculto' | 'menu' | 'lobby' | 'compacto' | 'podio'
+    document.body.dataset.palcoToze = modo;
+    if (modo === "menu") this.olharPara(0.35, 0.05);
+    else if (modo === "lobby") this.olharPara(0.42, 0.12);
+    else if (modo === "compacto") this.olharPara(0.28, 0.22);
+    else this.olharPara(0, 0.05);
+  }
+
+  olharPara(x, y) {
+    this.olharAlvo.x = Math.max(-0.6, Math.min(0.6, x));
+    this.olharAlvo.y = Math.max(-0.4, Math.min(0.4, y));
+  }
+
+  definirEmocao(emocao, duracaoMs = 3400) {
+    this.emocao = emocao || "idle";
+    clearTimeout(this.emocaoTimer);
+    if (this.emocao !== "idle" && duracaoMs > 0) {
+      this.emocaoTimer = setTimeout(() => {
+        this.emocao = "idle";
+        this.atualizarSvgFallback();
+      }, duracaoMs);
+    }
+    this.atualizarSvgFallback();
+  }
+
+  calar() {
+    this.aFalar = false;
+    this.bocaAberta = 0;
+    clearTimeout(this.cartoonTimer);
+    clearTimeout(this.balaoTimer);
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+  }
+
+  esconderBalao() {
+    if (this.balaoEl) this.balaoEl.classList.remove("is-visivel");
+  }
+
+  falarEvento(evento, variaveis = {}, duracaoBalaoMs = 5200) {
+    const bloco = FALAS_TOZE[evento];
+    if (!bloco) return;
+    const pool = bloco[this.filtro] && bloco[this.filtro].length
+      ? [...bloco[this.filtro], ...(bloco.familia || [])]
+      : (bloco.familia || []);
+
+    if (!pool.length) return;
+
+    // Anti-repetição das últimas 15 falas
+    let candidatas = pool.filter((f) => !this.historicoFalas.includes(f));
+    if (!candidatas.length) candidatas = pool;
+
+    const escolhida = candidatas[Math.floor(Math.random() * candidatas.length)];
+    this.historicoFalas.push(escolhida);
+    if (this.historicoFalas.length > 15) this.historicoFalas.shift();
+
+    const textoFinal = escolhida.replace(/\{(\w+)\}/g, (_, chave) => {
+      return variaveis[chave] !== undefined ? String(variaveis[chave]) : "";
+    });
+
+    this.falarTexto(textoFinal, bloco.emocao || "idle", duracaoBalaoMs);
+  }
+
+  falarTexto(texto, emocao = "idle", duracaoBalaoMs = 5200) {
+    this.calar();
+    this.definirEmocao(emocao, Math.max(2600, duracaoBalaoMs));
+
+    if (this.textoEl && this.balaoEl) {
+      this.textoEl.textContent = texto;
+      this.balaoEl.classList.add("is-visivel");
+      this.balaoTimer = setTimeout(() => {
+        this.esconderBalao();
+      }, duracaoBalaoMs);
+    }
+
+    if (this.modoVoz === "mudo") {
+      this.animarBocaSilenciosa(Math.min(2600, texto.length * 42));
+      return;
+    }
+
+    if (this.modoVoz === "pt" && "speechSynthesis" in window && this.vozesPt.length) {
+      this.falarWebSpeech(texto);
+    } else {
+      this.falarCartoon(texto);
+    }
+  }
+
+  animarBocaSilenciosa(ms) {
+    this.aFalar = true;
+    this.cartoonTimer = setTimeout(() => {
+      this.aFalar = false;
+      this.bocaAberta = 0;
+    }, ms);
+  }
+
+  falarWebSpeech(texto) {
+    try {
+      const u = new SpeechSynthesisUtterance(texto);
+      const vozPtPt = this.vozesPt.find((v) => v.lang.toLowerCase() === "pt-pt") || this.vozesPt[0];
+      if (vozPtPt) u.voice = vozPtPt;
+      u.lang = vozPtPt ? vozPtPt.lang : "pt-PT";
+      u.rate = 1.08;
+      u.pitch = 1.12;
+      u.onstart = () => { this.aFalar = true; };
+      u.onend = () => { this.aFalar = false; this.bocaAberta = 0; };
+      u.onerror = () => { this.aFalar = false; this.bocaAberta = 0; };
+      window.speechSynthesis.speak(u);
+    } catch {
+      this.falarCartoon(texto);
+    }
+  }
+
+  falarCartoon(texto) {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (AudioCtx && !this.audioCtx) {
+      try { this.audioCtx = new AudioCtx(); } catch {}
+    }
+    if (this.audioCtx && this.audioCtx.state === "suspended") {
+      this.audioCtx.resume().catch(() => {});
+    }
+
+    this.aFalar = true;
+    const silabas = Math.min(18, Math.max(5, Math.ceil(texto.length / 4)));
+    let i = 0;
+
+    const tocarSilaba = () => {
+      if (!this.aFalar || i >= silabas) {
+        this.aFalar = false;
+        this.bocaAberta = 0;
+        return;
+      }
+      i++;
+      if (this.audioCtx && this.audioCtx.state === "running") {
+        const agora = this.audioCtx.currentTime;
+        const osc = this.audioCtx.createOscillator();
+        const gain = this.audioCtx.createGain();
+        const base = this.emocao === "gargalhada" ? 410 : this.emocao === "choque" ? 480 : 310;
+        const freq = base + (Math.sin(i * 1.9) * 70) + (Math.random() * 45);
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(freq, agora);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.14, agora + 0.065);
+
+        gain.gain.setValueAtTime(0.0001, agora);
+        gain.gain.exponentialRampToValueAtTime(0.07, agora + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, agora + 0.085);
+
+        osc.connect(gain);
+        gain.connect(this.audioCtx.destination);
+        osc.start(agora);
+        osc.stop(agora + 0.095);
+      }
+      this.cartoonTimer = setTimeout(tocarSilaba, 95);
+    };
+
+    tocarSilaba();
+  }
+
+  // ========================================================================
+  // MOTOR 3D THREE.JS (COM FALLBACK SVG AUTOMÁTICO PARA TVS SEM WEBGL)
+  // ========================================================================
+  async iniciarVisual() {
+    try {
+      const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+      this.construirCena3D(THREE);
+      this.usando3D = true;
+    } catch (e) {
+      console.warn("WebGL/Three.js indisponível, a ativar Tó-Zé SVG:", e);
+      this.ativarSvgFallback();
+    }
+  }
+
+  construirCena3D(THREE) {
+    const renderer = new THREE.WebGLRenderer({
+      canvas: this.canvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: "high-performance"
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(320, 320, false);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+    camera.position.set(0, 0.45, 5.1);
+
+    // Iluminação quente de estúdio de TV
+    scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.35);
+    keyLight.position.set(3, 4.5, 4);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    rimLight.position.set(-3.5, 2, -2);
+    scene.add(rimLight);
+
+    // Grupo raiz do Tó-Zé
+    const boneco = new THREE.Group();
+    boneco.position.y = -0.35;
+    scene.add(boneco);
+
+    // Materiais estilo vinyl toy
+    const matPele = new THREE.MeshStandardMaterial({ color: 0xffd2b3, roughness: 0.42, metalness: 0.05 });
+    const matCabelo = new THREE.MeshStandardMaterial({ color: 0x261c15, roughness: 0.5 });
+    const matFato = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.1 });
+    const matCamisa = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
+    const matLaco = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.35, metalness: 0.15 });
+    const matBranco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
+    const matPupila = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15 });
+    const matBoca = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.4 });
+    const matMetal = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.8 });
+    const matLed = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.4 });
+
+    // Corpo / Fato
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.58, 1.05, 28), matFato);
+    torso.position.y = 0.05;
+    boneco.add(torso);
+
+    const colarinho = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.24, 20), matCamisa);
+    colarinho.position.y = 0.54;
+    boneco.add(colarinho);
+
+    // Laço vermelho de apresentador
+    const lacoGrupo = new THREE.Group();
+    lacoGrupo.position.set(0, 0.48, 0.45);
+    const asaEsq = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 12), matLaco);
+    asaEsq.rotation.z = -Math.PI / 2;
+    asaEsq.position.x = -0.14;
+    const asaDir = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 12), matLaco);
+    asaDir.rotation.z = Math.PI / 2;
+    asaDir.position.x = 0.14;
+    const noLaco = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), matLaco);
+    lacoGrupo.add(asaEsq, asaDir, noLaco);
+    boneco.add(lacoGrupo);
+
+    // Cabeça articulada
+    const cabecaGrupo = new THREE.Group();
+    cabecaGrupo.position.y = 1.24;
+    boneco.add(cabecaGrupo);
+
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), matPele);
+    cabeca.scale.set(1.02, 0.98, 0.96);
+    cabecaGrupo.add(cabeca);
+
+    // Orelhas
+    const orelhaGeo = new THREE.SphereGeometry(0.15, 16, 16);
+    const orelhaE = new THREE.Mesh(orelhaGeo, matPele);
+    orelhaE.position.set(-0.68, -0.02, 0);
+    const orelhaD = new THREE.Mesh(orelhaGeo, matPele);
+    orelhaD.position.set(0.68, -0.02, 0);
+    cabecaGrupo.add(orelhaE, orelhaD);
+
+    // Topete estilizado
+    const cabeloBase = new THREE.Mesh(new THREE.SphereGeometry(0.69, 28, 28, 0, Math.PI * 2, 0, Math.PI * 0.52), matCabelo);
+    cabeloBase.position.y = 0.08;
+    cabeloBase.rotation.x = -0.18;
+    const topete = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 20), matCabelo);
+    topete.scale.set(1.25, 0.72, 1.15);
+    topete.position.set(0.08, 0.68, 0.34);
+    topete.rotation.z = -0.25;
+    cabecaGrupo.add(cabeloBase, topete);
+
+    // Olhos + Pupilas
+    const olhoGeo = new THREE.SphereGeometry(0.155, 20, 20);
+    const pupilaGeo = new THREE.SphereGeometry(0.075, 16, 16);
+
+    const olhoE = new THREE.Mesh(olhoGeo, matBranco);
+    olhoE.position.set(-0.24, 0.08, 0.56);
+    const pupilaE = new THREE.Mesh(pupilaGeo, matPupila);
+    pupilaE.position.set(-0.24, 0.08, 0.68);
+
+    const olhoD = new THREE.Mesh(olhoGeo, matBranco);
+    olhoD.position.set(0.24, 0.08, 0.56);
+    const pupilaD = new THREE.Mesh(pupilaGeo, matPupila);
+    pupilaD.position.set(0.24, 0.08, 0.68);
+
+    cabecaGrupo.add(olhoE, pupilaE, olhoD, pupilaD);
+
+    // Sobrancelhas articuladas
+    const sobGeo = new THREE.BoxGeometry(0.26, 0.065, 0.07);
+    const sobE = new THREE.Mesh(sobGeo, matCabelo);
+    sobE.position.set(-0.24, 0.29, 0.62);
+    const sobD = new THREE.Mesh(sobGeo, matCabelo);
+    sobD.position.set(0.24, 0.29, 0.62);
+    cabecaGrupo.add(sobE, sobD);
+
+    // Nariz simpático
+    const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), matPele);
+    nariz.position.set(0, -0.04, 0.67);
+    cabecaGrupo.add(nariz);
+
+    // Boca (escala vertical no lip-sync)
+    const boca = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.14, 8, 14), matBoca);
+    boca.rotation.z = Math.PI / 2;
+    boca.position.set(0, -0.26, 0.6);
+    cabecaGrupo.add(boca);
+
+    // Mão esquerda (gesticula / acena)
+    const maoE = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 18), matPele);
+    maoE.position.set(-0.82, 0.12, 0.35);
+    boneco.add(maoE);
+
+    // Mão direita + Microfone com LED reativo
+    const maoDirGrupo = new THREE.Group();
+    maoDirGrupo.position.set(0.76, 0.22, 0.52);
+    const maoD = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 18), matPele);
+    const caboMic = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.42, 14), matFato);
+    caboMic.position.set(0, 0.12, 0.06);
+    caboMic.rotation.z = 0.28;
+    const cabecaMic = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 18), matMetal);
+    cabecaMic.position.set(-0.08, 0.36, 0.08);
+    const anelLed = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.022, 10, 20), matLed);
+    anelLed.position.set(-0.08, 0.28, 0.08);
+    anelLed.rotation.x = Math.PI / 2;
+    maoDirGrupo.add(maoD, caboMic, cabecaMic, anelLed);
+    boneco.add(maoDirGrupo);
+
+    // Loop de animação leve a 60fps
+    const clock = new THREE.Clock();
+    const animar = () => {
+      requestAnimationFrame(animar);
+      const t = clock.getElapsedTime();
+
+      // Damping suave do olhar
+      this.olharAtual.x += (this.olharAlvo.x - this.olharAtual.x) * 0.08;
+      this.olharAtual.y += (this.olharAlvo.y - this.olharAtual.y) * 0.08;
+
+      // Respiração base
+      let posY = -0.35 + Math.sin(t * 2.4) * 0.04;
+      let rotCabZ = Math.sin(t * 1.4) * 0.04;
+      let sobEY = 0.29, sobDY = 0.29, sobERot = 0, sobDRot = 0;
+      let maoEY = 0.12 + Math.sin(t * 2.2) * 0.05;
+      let maoEX = -0.82;
+
+      if (this.emocao === "acenar" || this.emocao === "boas_vindas") {
+        maoEY = 0.85 + Math.sin(t * 9) * 0.16;
+        maoEX = -0.95 + Math.cos(t * 9) * 0.08;
+        sobEY = 0.33; sobDY = 0.33;
+      } else if (this.emocao === "festa") {
+        posY = -0.35 + Math.abs(Math.sin(t * 6.5)) * 0.2;
+        maoEY = 0.95 + Math.sin(t * 10) * 0.12;
+        sobEY = 0.35; sobDY = 0.35;
+      } else if (this.emocao === "gargalhada") {
+        posY = -0.35 + Math.abs(Math.sin(t * 12)) * 0.1;
+        rotCabZ = Math.sin(t * 12) * 0.1;
+        sobERot = 0.18; sobDRot = -0.18;
+      } else if (this.emocao === "surpreso" || this.emocao === "choque") {
+        sobEY = 0.38; sobDY = 0.38;
+        rotCabZ = Math.sin(t * 14) * 0.04;
+      } else if (this.emocao === "olhar_desconfiado" || this.emocao === "provocar") {
+        sobEY = 0.23; sobERot = -0.25;
+        sobDY = 0.35; sobDRot = 0.18;
+      } else if (this.emocao === "impaciente") {
+        rotCabZ = -0.1;
+        sobEY = 0.25; sobDY = 0.25;
+        sobERot = -0.15; sobDRot = 0.15;
+      }
+
+      boneco.position.y = posY;
+      cabecaGrupo.rotation.y = this.olharAtual.x * 0.85;
+      cabecaGrupo.rotation.x = -this.olharAtual.y * 0.45;
+      cabecaGrupo.rotation.z = rotCabZ;
+
+      pupilaE.position.x = -0.24 + this.olharAtual.x * 0.055;
+      pupilaD.position.x = 0.24 + this.olharAtual.x * 0.055;
+      pupilaE.position.y = 0.08 + this.olharAtual.y * 0.045;
+      pupilaD.position.y = 0.08 + this.olharAtual.y * 0.045;
+
+      // Piscar natural a cada ~4 segundos
+      const piscar = (t % 4.1) > 3.96 ? 0.12 : 1;
+      olhoE.scale.y = piscar;
+      olhoD.scale.y = piscar;
+      pupilaE.scale.y = piscar;
+      pupilaD.scale.y = piscar;
+
+      sobE.position.y = sobEY;
+      sobD.position.y = sobDY;
+      sobE.rotation.z = sobERot;
+      sobD.rotation.z = sobDRot;
+
+      maoE.position.set(maoEX, maoEY, 0.35);
+      maoDirGrupo.position.y = 0.22 + (this.aFalar ? Math.sin(t * 9) * 0.05 : Math.sin(t * 2.4) * 0.025);
+
+      // Lip-sync da boca e LED do microfone
+      const alvoBoca = this.aFalar
+        ? 0.6 + Math.abs(Math.sin(t * 19)) * 1.1
+        : (this.emocao === "choque" || this.emocao === "surpreso" ? 1.25 : 0.45);
+      this.bocaAberta += (alvoBoca - this.bocaAberta) * 0.3;
+      boca.scale.set(this.bocaAberta, 1, 1);
+
+      const corLed = CORES_EMOCAO[this.emocao] || 0x38bdf8;
+      matLed.color.setHex(corLed);
+      matLed.emissive.setHex(corLed);
+      matLed.emissiveIntensity = this.aFalar ? 2.1 + Math.sin(t * 22) * 0.7 : 0.9;
+
+      renderer.render(scene, camera);
+    };
+    animar();
+  }
+
+  ativarSvgFallback() {
+    if (this.canvas) this.canvas.style.display = "none";
+    if (!this.fallbackEl) return;
+    this.fallbackEl.classList.add("is-ativo");
+    this.atualizarSvgFallback();
+  }
+
+  atualizarSvgFallback() {
+    if (this.usando3D || !this.fallbackEl) return;
+    const bocaPath = this.emocao === "choque"
+      ? "M 88 124 A 12 12 0 1 0 112 124 A 12 12 0 1 0 88 124"
+      : "M 82 120 Q 100 136 118 120";
+    this.fallbackEl.innerHTML = `
+      <svg viewBox="0 0 200 200" width="100%" height="100%" aria-hidden="true">
+        <circle cx="100" cy="96" r="56" fill="#ffd2b3"/>
+        <path d="M 48 84 Q 100 20 152 84 Q 130 56 100 62 Q 70 56 48 84 Z" fill="#261c15"/>
+        <circle cx="80" cy="92" r="11" fill="#ffffff"/><circle cx="82" cy="92" r="5" fill="#0f172a"/>
+        <circle cx="120" cy="92" r="11" fill="#ffffff"/><circle cx="122" cy="92" r="5" fill="#0f172a"/>
+        <path d="${bocaPath}" stroke="#7f1d1d" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <rect x="64" y="150" width="72" height="40" rx="18" fill="#1e293b"/>
+        <polygon points="100,158 84,150 84,166" fill="#ff3b5c"/>
+        <polygon points="100,158 116,150 116,166" fill="#ff3b5c"/>
+      </svg>`;
+  }
+}
