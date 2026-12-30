@@ -173,19 +173,19 @@ export class ApresentadorToZe {
   falarEvento(evento, variaveis = {}, duracaoBalaoMs = 6800) {
     const bloco = FALAS_TOZE[evento];
     if (!bloco) return;
-    const pool = bloco[this.filtro] && bloco[this.filtro].length
-      ? [...bloco[this.filtro], ...(bloco.familia || [])]
-      : (bloco.familia || []);
+    const pool = Array.isArray(bloco.falas) && bloco.falas.length
+      ? bloco.falas
+      : [...(bloco.familia || []), ...(bloco.amigos || [])];
 
     if (!pool.length) return;
 
-    // Anti-repetição das últimas 15 falas
+    // Anti-repetição das últimas 25 falas
     let candidatas = pool.filter((f) => !this.historicoFalas.includes(f));
     if (!candidatas.length) candidatas = pool;
 
     const escolhida = candidatas[Math.floor(Math.random() * candidatas.length)];
     this.historicoFalas.push(escolhida);
-    if (this.historicoFalas.length > 15) this.historicoFalas.shift();
+    if (this.historicoFalas.length > 25) this.historicoFalas.shift();
 
     const textoFinal = escolhida.replace(/\{(\w+)\}/g, (_, chave) => {
       return variaveis[chave] !== undefined ? String(variaveis[chave]) : "";
