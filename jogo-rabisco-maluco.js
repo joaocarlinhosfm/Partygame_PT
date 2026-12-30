@@ -54,15 +54,23 @@ function desserializarTracos(bruto) {
     .filter((t) => t.length >= 3 && t.every((n) => Number.isFinite(n)));
 }
 
-function desenharTracosAte(ctx, listaTracos, cores, limitePontos) {
+function calcularDuracaoReplayMs(totalPts) {
+  return Math.round(Math.max(2600, Math.min(4600, 1800 + totalPts * 18)));
+}
+
+function desenharTracosAte(ctx, listaTracos, cores, limitePontos, mostrarPonta = false) {
   ctx.save();
   ctx.fillStyle = "#faf8f5";
   ctx.fillRect(0, 0, LOGICO, LOGICO);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.lineWidth = 6;
+  ctx.lineWidth = 6.2;
 
   let desenhados = 0;
+  let pontaX = null;
+  let pontaY = null;
+  let pontaCor = null;
+
   for (const traco of listaTracos) {
     const cor = cores[traco[0]] || cores[0] || "#1e293b";
     ctx.strokeStyle = cor;
@@ -73,24 +81,85 @@ function desenharTracosAte(ctx, listaTracos, cores, limitePontos) {
 
     if (totalPts === 1) {
       if (desenhados >= limitePontos) break;
+      const x = traco[1];
+      const y = traco[2];
       ctx.beginPath();
-      ctx.arc(traco[1], traco[2], 3, 0, Math.PI * 2);
+      ctx.arc(x, y, 3.1, 0, Math.PI * 2);
       ctx.fill();
       desenhados += 1;
+      pontaX = x;
+      pontaY = y;
+      pontaCor = cor;
       continue;
     }
 
+    const rest = limitePontos - desenhados;
+    if (rest <= 0) break;
+
+    const ptsCheios = Math.min(totalPts, Math.floor(rest));
+    const fracao = rest - Math.floor(rest);
+
+    const x0 = traco[1];
+    const y0 = traco[2];
+
     ctx.beginPath();
-    ctx.moveTo(traco[1], traco[2]);
-    desenhados += 1;
-    for (let i = 1; i < totalPts; i++) {
-      if (desenhados >= limitePontos) break;
-      ctx.lineTo(traco[1 + i * 2], traco[2 + i * 2]);
-      desenhados += 1;
+    ctx.moveTo(x0, y0);
+
+    if (ptsCheios <= 1) {
+      // Interpola suavemente logo no primeiro segmento
+      const x1 = traco[3];
+      const y1 = traco[4];
+      const tx = x0 + (x1 - x0) * Math.max(0, Math.min(1, rest - 0));
+      const ty = y0 + (y1 - y0) * Math.max(0, Math.min(1, rest - 0));
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      pontaX = tx;
+      pontaY = ty;
+      pontaCor = cor;
+      desenhados = limitePontos;
+      break;
     }
+
+    // Curvas quadráticas pelos pontos médios para traços limpos e orgânicos
+    for (let i = 1; i < ptsCheios - 1; i++) {
+      const xi = traco[1 + i * 2];
+      const yi = traco[2 + i * 2];
+      const xNext = traco[1 + (i + 1) * 2];
+      const yNext = traco[2 + (i + 1) * 2];
+      const midX = (xi + xNext) * 0.5;
+      const midY = (yi + yNext) * 0.5;
+      ctx.quadraticCurveTo(xi, yi, midX, midY);
+    }
+
+    const lastIdx = ptsCheios - 1;
+    let endX = traco[1 + lastIdx * 2];
+    let endY = traco[2 + lastIdx * 2];
+
+    if (ptsCheios < totalPts && fracao > 0) {
+      const nextX = traco[1 + ptsCheios * 2];
+      const nextY = traco[2 + ptsCheios * 2];
+      endX = endX + (nextX - endX) * fracao;
+      endY = endY + (nextY - endY) * fracao;
+    }
+
+    ctx.lineTo(endX, endY);
     ctx.stroke();
-    if (desenhados >= limitePontos) break;
+
+    pontaX = endX;
+    pontaY = endY;
+    pontaCor = cor;
+    desenhados += ptsCheios;
+    if (ptsCheios < totalPts) break;
   }
+
+  if (mostrarPonta && pontaX !== null && pontaY !== null) {
+    ctx.beginPath();
+    ctx.arc(pontaX, pontaY, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = pontaCor || "#1e293b";
+    ctx.globalAlpha = 0.28;
+    ctx.fill();
+  }
+
   ctx.restore();
 }
 
@@ -117,7 +186,7 @@ function renderizarCanvasTV(canvas, tracos, cores, animarReplay, chaveUnica) {
   const listaTracos = desserializarTracos(tracos);
   const totalPts = Math.max(1, contarPontosTracos(listaTracos));
   if (!animarReplay || prefereMovimentoReduzido()) {
-    desenharTracosAte(ctx, listaTracos, cores, totalPts);
+    desenharTracosAte(ctx, listaTracos, cores, totalPts, false);
     return;
   }
 
@@ -125,15 +194,17 @@ function renderizarCanvasTV(canvas, tracos, cores, animarReplay, chaveUnica) {
   resetarReplayDesenho();
   replayAtivo.chave = chaveUnica;
 
-  const duracaoMs = 1800;
+  const duracaoMs = calcularDuracaoReplayMs(totalPts);
   const inicio = performance.now();
 
   const step = (agora) => {
     if (replayAtivo.chave !== chaveUnica) return;
     const t = Math.min(1, (agora - inicio) / duracaoMs);
-    const ptsAgora = Math.max(1, Math.ceil(totalPts * t));
+    // Ease-in-out suave para começar e terminar o traço sem solavancos
+    const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+    const ptsAgora = Math.max(0.05, totalPts * ease);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    desenharTracosAte(ctx, listaTracos, cores, ptsAgora);
+    desenharTracosAte(ctx, listaTracos, cores, t >= 1 ? totalPts : ptsAgora, t < 1);
     if (t < 1) {
       replayAtivo.rafId = requestAnimationFrame(step);
     }
@@ -312,7 +383,9 @@ export const JOGO_RABISCO_MALUCO = {
     }
 
     if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
-    ctx.timers.agendar(() => this.avancarInventarTitulo(ctx), 4500);
+    const totalPtsObra = contarPontosTracos(desserializarTracos(obraPub.tracos));
+    const esperaApresentarMs = calcularDuracaoReplayMs(totalPtsObra) + 2000;
+    ctx.timers.agendar(() => this.avancarInventarTitulo(ctx), esperaApresentarMs);
   },
 
   async avancarInventarTitulo(ctx) {
