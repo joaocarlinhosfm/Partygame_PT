@@ -322,6 +322,12 @@ async function inicializarTV() {
   ligarEventosUI();
   aplicarConfigLocal({});
 
+  if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.register("./sw.js").catch((err) => {
+      console.warn("Service worker TV não registado:", err);
+    });
+  }
+
   const ultima = obterUltimaSalaTV();
   if (ultima) {
     try {
