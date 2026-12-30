@@ -443,6 +443,11 @@ a:focus-visible {
   transition: transform 0.24s var(--ease-settle);
 }
 
+.modal-cartao-largo {
+  max-width: 720px;
+  gap: var(--sp-4);
+}
+
 .modal-overlay.is-aberto .modal-cartao {
   transform: translateY(0);
 }
@@ -460,10 +465,56 @@ a:focus-visible {
   gap: var(--sp-4);
 }
 
+.modal-def-grelha {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-3) var(--sp-4);
+}
+
+.def-voz-linha {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.def-voz-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.def-voz-testar {
+  flex-shrink: 0;
+}
+
+.def-voz-dica {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
 .interruptores-bloco {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
+}
+
+.interruptores-grelha {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+
+.modal-rodape-acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--sp-3);
+}
+
+@media (max-width: 680px) {
+  .modal-def-grelha,
+  .interruptores-grelha,
+  .modal-rodape-acoes {
+    grid-template-columns: 1fr;
+  }
 }
 
 .linha-toggle {

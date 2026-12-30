@@ -215,7 +215,7 @@
 
   <!-- MODAL DE DEFINIÇÕES -->
   <div class="modal-overlay" id="modal-definicoes" role="dialog" aria-modal="true" aria-labelledby="titulo-modal-def">
-    <div class="modal-cartao">
+    <div class="modal-cartao modal-cartao-largo">
       <header class="modal-cabecalho">
         <h3 class="titulo-cartao" id="titulo-modal-def">Definições</h3>
         <button type="button" class="btn btn-ghost btn-icone" id="btn-fechar-def" aria-label="Fechar definições">
@@ -227,52 +227,64 @@
       </header>
 
       <div class="modal-corpo">
-        <div class="campo-grupo">
-          <label class="campo-rotulo" for="def-tema">Tema</label>
-          <select class="campo-input" id="def-tema">
-            <option value="festa_neon">Escuro (Festa Néon)</option>
-            <option value="tabuleiro_quente">Claro (Tabuleiro Quente)</option>
-          </select>
-        </div>
-
-        <div class="campo-grupo">
-          <label class="campo-rotulo" for="def-rondas">Número de rondas</label>
-          <select class="campo-input" id="def-rondas">
-            <option value="4">4 rondas</option>
-            <option value="6" selected>6 rondas</option>
-            <option value="8">8 rondas</option>
-          </select>
-        </div>
-
-        <div class="campo-grupo">
-          <label class="campo-rotulo" for="def-filtro">Tipo de perguntas</label>
-          <select class="campo-input" id="def-filtro">
-            <option value="familia" selected>Família (todas as idades)</option>
-            <option value="amigos">Amigos (mais atrevido)</option>
-          </select>
-        </div>
-
-        <div class="campo-grupo">
-          <label class="campo-rotulo" for="def-voz">Voz do apresentador</label>
-          <select class="campo-input" id="def-voz">
-            <option value="pt" selected>Voz Portuguesa (Natural)</option>
-            <option value="cartoon">Voz Cartoon</option>
-            <option value="mudo">Só legendas</option>
-          </select>
-        </div>
-
-        <div class="campo-grupo" id="def-voz-pt-grupo">
-          <label class="campo-rotulo" for="def-voz-pt">Escolher voz instalada</label>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <select class="campo-input" id="def-voz-pt" style="flex:1; min-width:0;">
-              <option value="">Automática (melhor PT-PT)</option>
+        <div class="modal-def-grelha">
+          <div class="campo-grupo">
+            <label class="campo-rotulo" for="def-tema">Tema</label>
+            <select class="campo-input" id="def-tema">
+              <option value="festa_neon">Escuro (Festa Néon)</option>
+              <option value="tabuleiro_quente">Claro (Tabuleiro Quente)</option>
             </select>
-            <button type="button" class="btn btn-secundario" id="btn-def-testar-voz" style="flex-shrink:0;">Testar</button>
           </div>
-          <p class="texto-apoio" style="font-size:12px; margin-top:4px;">Dica: no Edge ou macOS/Safari tens vozes neurais PT-PT muito mais naturais.</p>
+
+          <div class="campo-grupo">
+            <label class="campo-rotulo" for="def-modo-jogo">Modo de jogo</label>
+            <select class="campo-input" id="def-modo-jogo">
+              <option value="classico">Serão Clássico</option>
+              <option value="turbo">Modo Turbo</option>
+              <option value="zen">Café / Zen</option>
+            </select>
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-rotulo" for="def-rondas">Número de rondas</label>
+            <select class="campo-input" id="def-rondas">
+              <option value="4">4 rondas</option>
+              <option value="5">5 rondas</option>
+              <option value="6" selected>6 rondas</option>
+              <option value="8">8 rondas</option>
+            </select>
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-rotulo" for="def-filtro">Tipo de perguntas</label>
+            <select class="campo-input" id="def-filtro">
+              <option value="familia" selected>Família (todas as idades)</option>
+              <option value="amigos">Amigos (mais atrevido)</option>
+            </select>
+          </div>
+
+          <div class="campo-grupo">
+            <label class="campo-rotulo" for="def-voz">Voz do apresentador</label>
+            <select class="campo-input" id="def-voz">
+              <option value="pt" selected>Voz Portuguesa (Natural)</option>
+              <option value="cartoon">Voz Cartoon</option>
+              <option value="mudo">Só legendas</option>
+            </select>
+          </div>
+
+          <div class="campo-grupo" id="def-voz-pt-grupo">
+            <label class="campo-rotulo" for="def-voz-pt">Escolher voz instalada</label>
+            <div class="def-voz-linha">
+              <select class="campo-input def-voz-select" id="def-voz-pt">
+                <option value="">Automática (melhor PT-PT)</option>
+              </select>
+              <button type="button" class="btn btn-secundario def-voz-testar" id="btn-def-testar-voz">Testar</button>
+            </div>
+            <p class="texto-apoio def-voz-dica">Dica: no Edge ou macOS/Safari tens vozes neurais PT-PT mais naturais.</p>
+          </div>
         </div>
 
-        <div class="interruptores-bloco">
+        <div class="interruptores-bloco interruptores-grelha">
           <label class="linha-toggle">
             <div>
               <span class="toggle-titulo">Tempo extra (+50%)</span>
@@ -284,6 +296,7 @@
           <label class="linha-toggle">
             <div>
               <span class="toggle-titulo">Efeitos sonoros</span>
+              <span class="toggle-desc">Sons de roda, acertos e voz.</span>
             </div>
             <input type="checkbox" id="def-som" checked>
           </label>
@@ -291,7 +304,7 @@
           <label class="linha-toggle">
             <div>
               <span class="toggle-titulo">Permitir 2 jogadores</span>
-              <span class="toggle-desc">Começar jogo com apenas dois telemóveis.</span>
+              <span class="toggle-desc">Começar jogo com dois telemóveis.</span>
             </div>
             <input type="checkbox" id="def-teste-2">
           </label>
@@ -299,16 +312,16 @@
           <label class="linha-toggle">
             <div>
               <span class="toggle-titulo">Modo Teste (1 jogador)</span>
-              <span class="toggle-desc">Testar qualquer um dos 6 jogos sozinho com apenas 1 telemóvel.</span>
+              <span class="toggle-desc">Testar os 6 jogos com 1 telemóvel.</span>
             </div>
             <input type="checkbox" id="def-teste-1">
           </label>
         </div>
       </div>
 
-      <footer class="modal-rodape" style="display:flex; flex-direction:column; gap:8px;">
-        <button type="button" class="btn btn-secundario btn-full" id="btn-def-teste-solo">🧪 Testar jogos sozinho (1 jogador)</button>
-        <button type="button" class="btn btn-primario btn-full" id="btn-guardar-def">Guardar</button>
+      <footer class="modal-rodape modal-rodape-acoes">
+        <button type="button" class="btn btn-secundario" id="btn-def-teste-solo">🧪 Testar sozinho (1 jogador)</button>
+        <button type="button" class="btn btn-primario" id="btn-guardar-def">Guardar</button>
       </footer>
     </div>
   </div>
