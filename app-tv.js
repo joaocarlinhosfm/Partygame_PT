@@ -426,6 +426,12 @@ function moverFocoEspacialDpad(tecla) {
   return true;
 }
 
+function atualizarFundoJogo(jogoId = "", eFinal = false) {
+  if (jogoId) document.body.dataset.jogo = jogoId;
+  else delete document.body.dataset.jogo;
+  document.body.dataset.rondaFinal = eFinal ? "1" : "0";
+}
+
 function mostrarTelaTV(nomeEstado) {
   if (nomeEstado !== "PODIO") limparPalcosPodio3d();
   if (nomeEstado !== "LOBBY") limparPracaLobby();
@@ -435,6 +441,11 @@ function mostrarTelaTV(nomeEstado) {
   });
 
   const emJogo = ["REGRAS", "RONDA", "TABELA"].includes(nomeEstado);
+  const mostrarFundoJogo = ["LOBBY", "REGRAS", "RONDA", "TABELA"].includes(nomeEstado);
+  atualizarFundoJogo(
+    mostrarFundoJogo ? (app.sala?.meta?.jogoAtivo || "") : "",
+    nomeEstado === "RONDA" && Boolean(app.sala?.ronda?.eFinal)
+  );
   dom.btnPausa.classList.toggle("is-oculto", !emJogo);
   dom.estudioSala.classList.toggle("is-oculto", !app.codigoSala);
   dom.rondaEstudio.classList.toggle("is-oculto", nomeEstado !== "RONDA" && nomeEstado !== "TABELA");
@@ -1001,6 +1012,12 @@ async function aoAtualizarSala(sala) {
     app.ultimoComandoVipId = cmd.id;
     executarComandoVip(cmd);
   }
+
+  const mostrarFundoJogo = ["LOBBY", "REGRAS", "RONDA", "TABELA"].includes(meta.estado);
+  atualizarFundoJogo(
+    mostrarFundoJogo ? (meta.jogoAtivo || "") : "",
+    meta.estado === "RONDA" && Boolean(sala.ronda?.eFinal)
+  );
 
   if (meta.estado === "LOBBY") {
     renderizarLobbyTV(sala, listaJogadores);

@@ -433,6 +433,8 @@ function ligarEventosMobile() {
     estadoM.sala = null;
     estadoM.entrouConfirmado = false;
     estadoM.ultimoRenderJogoChave = "";
+    delete document.body.dataset.jogo;
+    document.body.dataset.rondaFinal = "0";
     dom.headerSala.textContent = "";
     dom.headerSala.classList.add("is-oculto");
     delete dom.headerAvatar.dataset.avatar3dChave;
@@ -524,6 +526,8 @@ function encerrarSessaoMobile(msgErro) {
   dom.headerSala.classList.add("is-oculto");
   dom.badgeVip.classList.add("is-oculto");
   dom.headerPontos.textContent = "";
+  delete document.body.dataset.jogo;
+  document.body.dataset.rondaFinal = "0";
   mostrarTelaMobile("ENTRAR");
   dom.erroEntrar.textContent = msgErro;
 }
@@ -542,6 +546,13 @@ function aoAtualizarSalaMobile(sala) {
 
   if (meta.config?.tema) {
     document.documentElement.dataset.tema = meta.config.tema;
+  }
+  if (meta.jogoAtivo && ["LOBBY", "REGRAS", "RONDA", "TABELA"].includes(meta.estado)) {
+    document.body.dataset.jogo = meta.jogoAtivo;
+    document.body.dataset.rondaFinal = meta.estado === "RONDA" && sala.ronda?.eFinal ? "1" : "0";
+  } else {
+    delete document.body.dataset.jogo;
+    document.body.dataset.rondaFinal = "0";
   }
 
   if (!eu) {
