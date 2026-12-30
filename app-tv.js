@@ -10,6 +10,7 @@ import {
   atualizarMeta,
   atualizarConfig,
   definirRonda,
+  definirPrivadoJogador,
   atualizarRonda,
   atualizarJogadoresTV,
   removerJogador,
@@ -1089,6 +1090,7 @@ function criarContextoRonda(prep) {
         await atualizarRonda(app.codigoSala, patch);
       }
     },
+    definirPrivadoJogador: (uid, dados) => definirPrivadoJogador(app.codigoSala, uid, dados),
     aplicarPontosRonda,
     mostrarTabelaIntermedia,
     mostrarPodioFinal,
@@ -1217,6 +1219,11 @@ function atualizarRondaTV(sala, listaJogadores) {
     const faseSemTimer = ["REVELAR", "APRESENTAR", "REVELAR_DUELO", "REVELAR_FINAL", "LER", "LER_FINAL", "REVELAR_TRIVIA"].includes(ronda.fase);
     dom.timerBloco.classList.toggle("is-oculto", faseSemTimer);
     modulo.renderTV(dom.palcoJogo, sala);
+  }
+
+  // Entrega dados secretos a jogadores que entrem/regressem a meio da ronda (ex.: DESENHAR)
+  if (app.ctxRondaAtiva && typeof modulo.garantirPrivadoJogadores === "function") {
+    modulo.garantirPrivadoJogadores(app.ctxRondaAtiva, sala);
   }
 
   // Registar uso permanente de 50/50 na Trívia

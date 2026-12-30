@@ -415,6 +415,20 @@ export async function definirRonda(codigo, objetoRonda, mapaPrivado = null) {
   await fbMod.update(fbMod.ref(fbDb), updates);
 }
 
+export async function definirPrivadoJogador(codigo, uid, dados) {
+  const cod = codigo.toUpperCase();
+  if (!uid) return;
+  if (MODO_LOCAL) {
+    const sala = lerSalaLocal(cod);
+    if (!sala) return;
+    sala.privado = sala.privado || {};
+    sala.privado[uid] = dados;
+    gravarSalaLocal(cod, sala);
+    return;
+  }
+  await fbMod.set(fbMod.ref(fbDb, `salas/${cod}/privado/${uid}`), dados);
+}
+
 export async function atualizarRonda(codigo, patch) {
   const cod = codigo.toUpperCase();
   if (MODO_LOCAL) {

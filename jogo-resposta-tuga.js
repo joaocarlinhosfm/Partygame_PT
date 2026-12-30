@@ -116,6 +116,8 @@ export const JOGO_RESPOSTA_TUGA = {
       estadoLocalTV: {
         eFinal: false,
         duelos,
+        mapaPrivado,
+        privSet: new Set(Object.keys(mapaPrivado)),
         indiceDuelo: 0,
         respostasColetadas: {},
         tempoEscrever,
@@ -140,6 +142,25 @@ export const JOGO_RESPOSTA_TUGA = {
         votos: {}
       }
     };
+  },
+
+  garantirPrivadoJogadores(ctx, sala) {
+    const st = ctx.estadoLocal;
+    const ronda = sala?.ronda;
+    if (!st || !ronda || ronda.fase !== "ESCREVER" || typeof ctx.definirPrivadoJogador !== "function") return;
+    if (!st.privSet) st.privSet = new Set(Object.keys(st.mapaPrivado || {}));
+
+    const jogadores = sala.jogadores || {};
+    for (const [uid, j] of Object.entries(jogadores)) {
+      if (!j || j.conectado === false || st.privSet.has(uid)) continue;
+      st.privSet.add(uid);
+
+      const dadosPriv = st.mapaPrivado?.[uid] || { rondaNum: ronda.numero, perguntasDuelo: [] };
+      ctx.definirPrivadoJogador(uid, dadosPriv).catch((e) => {
+        console.warn("Erro ao reenviar privado (Resposta à Tuga):", e);
+        st.privSet.delete(uid);
+      });
+    }
   },
 
   iniciarRondaTV(ctx) {
@@ -756,7 +777,17 @@ export const JOGO_RESPOSTA_TUGA = {
       const jaEnviadas = ronda.respostas?.[meuUid]?.mapa || {};
       const pendenteIdx = minhasPerguntas.findIndex((p) => !jaEnviadas[p.dueloId]);
 
-      if (!minhasPerguntas.length || pendenteIdx === -1) {
+      if (!minhasPerguntas.length) {
+        container.innerHTML = `
+          <div class="cartao m-cartao-espera">
+            <h3 class="m-titulo-centro">Ronda em curso</h3>
+            <p class="m-subtitulo-centro">Entraste depois do sorteio dos duelos — vais poder votar já a seguir!</p>
+          </div>
+        `;
+        return;
+      }
+
+      if (pendenteIdx === -1) {
         container.innerHTML = `
           <div class="cartao m-cartao-espera">
             <h3 class="m-titulo-centro">Respostas enviadas!</h3>

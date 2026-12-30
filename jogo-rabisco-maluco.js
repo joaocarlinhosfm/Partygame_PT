@@ -264,6 +264,8 @@ export const JOGO_RABISCO_MALUCO = {
       estadoLocalTV: {
         promptsPorUid,
         coresPorUid,
+        usadasSet,
+        privSet: new Set(ativos.map((j) => j.uid)),
         desenhos: [],
         indiceObra: 0,
         opcoesCompletas: [],
@@ -291,6 +293,40 @@ export const JOGO_RABISCO_MALUCO = {
         votos: {}
       }
     };
+  },
+
+  garantirPrivadoJogadores(ctx, sala) {
+    const st = ctx.estadoLocal;
+    const ronda = sala?.ronda;
+    if (!st || !ronda || ronda.fase !== "DESENHAR" || typeof ctx.definirPrivadoJogador !== "function") return;
+    if (!st.privSet) st.privSet = new Set(Object.keys(st.promptsPorUid || {}));
+
+    const jogadores = sala.jogadores || {};
+    for (const [uid, j] of Object.entries(jogadores)) {
+      if (!j || j.conectado === false || st.privSet.has(uid)) continue;
+      st.privSet.add(uid);
+
+      let exp = st.promptsPorUid[uid];
+      let cores = st.coresPorUid[uid];
+      if (!exp) {
+        const novas = this.escolherExpressoes(1, st.usadasSet || new Set(), ctx.config?.filtro);
+        exp = novas[0];
+        if (!exp) continue;
+        const idxCor = (st.privSet.size + ronda.numero * 2) % PARES_CORES.length;
+        cores = PARES_CORES[idxCor];
+        st.promptsPorUid[uid] = exp;
+        st.coresPorUid[uid] = cores;
+      }
+
+      ctx.definirPrivadoJogador(uid, {
+        rondaNum: ronda.numero,
+        promptDesenho: exp.texto,
+        cores
+      }).catch((e) => {
+        console.warn("Erro ao reenviar prompt privado (Rabisco):", e);
+        st.privSet.delete(uid);
+      });
+    }
   },
 
   iniciarRondaTV(ctx) {
