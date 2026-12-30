@@ -12,6 +12,7 @@ import {
 } from "./motor-core.js";
 import { agoraServidor } from "./motor-firebase.js";
 import { aplicarRetratoAvatar3D } from "./motor-avatares-3d.js";
+import { prepararRoda3D, renderizarRoda3DFrame, limparCacheTexturaRoda3D } from "./motor-roda-3d.js";
 
 const VOGAIS = ["A", "E", "I", "O", "U"];
 const CONSOANTES = [
@@ -225,7 +226,7 @@ function desenharRodaCanvas(canvas, fatias, anguloRad, indiceDestaque = -1) {
   ctx.restore();
 }
 
-function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, resultadoEl = null } = {}) {
+async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, resultadoEl = null } = {}) {
   if (!canvas || !fatias.length || !giro) return;
   const n = fatias.length;
   const passo = (Math.PI * 2) / n;
@@ -244,9 +245,26 @@ function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, resultado
   const voltas = Math.round(6 + forca * 4);
   const angFinal = angInicial + voltas * Math.PI * 2 + deltaPositivo;
 
+  const wrapEl = canvas.closest(".rs-roda-wrap");
+  limparCacheTexturaRoda3D();
+  const modo3D = await prepararRoda3D(canvas, fatias, -1);
+  if (animacaoRodaAtiva.giroId !== giro.id) return;
+  wrapEl?.classList.toggle("is-roda-3d", modo3D);
+
+  const desenharFrame = async (ang, destaqueIdx, deflexao = 0) => {
+    if (modo3D) {
+      if (destaqueIdx >= 0) {
+        await prepararRoda3D(canvas, fatias, destaqueIdx);
+      }
+      renderizarRoda3DFrame(ang, deflexao);
+    } else {
+      desenharRodaCanvas(canvas, fatias, ang, destaqueIdx);
+    }
+  };
+
   if (prefereMovimentoReduzido()) {
     ultimoAnguloPorTipo[tipo] = normalizarAngulo(angFinal);
-    desenharRodaCanvas(canvas, fatias, angFinal, giro.indiceAlvo);
+    await desenharFrame(angFinal, giro.indiceAlvo, 0);
     if (resultadoEl) {
       resultadoEl.textContent = fatias[giro.indiceAlvo]?.rotulo || "";
       resultadoEl.classList.add("is-visivel");
@@ -259,36 +277,55 @@ function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, resultado
     resultadoEl.classList.remove("is-visivel");
   }
 
-  desenharRodaCanvas(canvas, fatias, angInicial, -1);
+  await desenharFrame(angInicial, -1, 0);
 
   const duracaoMs = giro.duracaoMs || 6000;
   const inicio = performance.now();
   let ultimoPino = Math.floor(((angInicial + Math.PI / 2) / passo) + 10000);
+  let deflexaoPonteiro = 0;
+  let ultimoFrame = inicio;
 
   const step = (agora) => {
     if (animacaoRodaAtiva.giroId !== giro.id) return;
+    const dt = Math.min(0.05, Math.max(0.001, (agora - ultimoFrame) / 1000));
+    ultimoFrame = agora;
+
     const t = Math.min(1, (agora - inicio) / duracaoMs);
     const ease = 1 - Math.pow(1 - t, 2.6);
     const angAtual = angInicial + (angFinal - angInicial) * ease;
 
-    const terminou = t >= 1;
-    desenharRodaCanvas(canvas, fatias, angAtual, terminou ? giro.indiceAlvo : -1);
-
     const pinoAtual = Math.floor(((angAtual + Math.PI / 2) / passo) + 10000);
     if (pinoAtual !== ultimoPino) {
       ultimoPino = pinoAtual;
+      deflexaoPonteiro = -0.46; // coice físico da paleta 3D ao bater no pino
       audio.tocar("pino", pinoAtual);
-      if (ponteiroEl) {
+      if (!modo3D && ponteiroEl) {
         ponteiroEl.classList.remove("is-pino-hit");
         void ponteiroEl.offsetWidth;
         ponteiroEl.classList.add("is-pino-hit");
       }
+    } else {
+      deflexaoPonteiro *= Math.exp(-18 * dt);
+    }
+
+    const terminou = t >= 1;
+    if (modo3D) {
+      renderizarRoda3DFrame(angAtual, terminou ? 0 : deflexaoPonteiro);
+    } else {
+      desenharRodaCanvas(canvas, fatias, angAtual, terminou ? giro.indiceAlvo : -1);
     }
 
     if (!terminou) {
       animacaoRodaAtiva.id = requestAnimationFrame(step);
     } else {
       ultimoAnguloPorTipo[tipo] = normalizarAngulo(angFinal);
+      if (modo3D) {
+        prepararRoda3D(canvas, fatias, giro.indiceAlvo).then(() => {
+          if (animacaoRodaAtiva.giroId === giro.id) {
+            renderizarRoda3DFrame(angFinal, 0);
+          }
+        });
+      }
       if (resultadoEl) {
         resultadoEl.textContent = fatias[giro.indiceAlvo]?.rotulo || "";
         resultadoEl.classList.add("is-visivel");

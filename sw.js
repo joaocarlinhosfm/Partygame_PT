@@ -1,7 +1,7 @@
 // ==========================================================================
-// SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root — v14)
+// SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root — v15)
 // ==========================================================================
-const CACHE_NAME = "serao-familia-pwa-v14";
+const CACHE_NAME = "serao-familia-pwa-v15";
 
 const ASSETS_PRECACHE = [
   "./jogar.html",
@@ -11,6 +11,7 @@ const ASSETS_PRECACHE = [
   "./motor-firebase.js",
   "./motor-core.js",
   "./motor-avatares-3d.js",
+  "./motor-roda-3d.js",
   "./jogo-quem-familia.js",
   "./jogo-mentira-pegada.js",
   "./jogo-roda-sorte.js",

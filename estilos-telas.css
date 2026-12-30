@@ -1585,8 +1585,8 @@ body.app-mobile {
 
 .rs-roda-wrap {
   position: relative;
-  width: clamp(280px, 42vh, 380px);
-  height: clamp(280px, 42vh, 380px);
+  width: clamp(300px, 50vh, 460px);
+  height: clamp(300px, 50vh, 460px);
   display: grid;
   place-items: center;
 }
@@ -1595,6 +1595,10 @@ body.app-mobile {
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.rs-roda-wrap.is-roda-3d .rs-ponteiro {
+  display: none;
 }
 
 .rs-ponteiro {
