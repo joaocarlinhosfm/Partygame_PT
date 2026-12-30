@@ -89,6 +89,112 @@ function criarEnvMapEstudio(renderer) {
   return rt;
 }
 
+function desenharPadraoDiagonalFatia(ctx, cx, cy, raio, ini, fim, cor, passoPx = 18, espessura = 6) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, raio, ini, fim);
+  ctx.closePath();
+  ctx.clip();
+
+  const mid = ini + (fim - ini) / 2;
+  ctx.translate(cx, cy);
+  ctx.rotate(mid + Math.PI / 2);
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = espessura;
+  for (let d = -raio - 260; d < raio + 260; d += passoPx) {
+    ctx.beginPath();
+    ctx.moveTo(-260, d);
+    ctx.lineTo(260, d - 160);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function desenharBrilhoDouradoFatia(ctx, cx, cy, raio, ini, fim) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(cx, cy);
+  ctx.arc(cx, cy, raio, ini, fim);
+  ctx.closePath();
+  ctx.clip();
+
+  // Glitter metálico determinístico para não cintilar ao redesenhar
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let s = 0; s < 140; s++) {
+    const r = 135 + rand() * (raio - 145);
+    const a = ini + rand() * (fim - ini);
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    const sz = 1.6 + rand() * 3.2;
+    ctx.fillStyle = rand() > 0.45 ? "rgba(255, 251, 235, 0.55)" : "rgba(180, 83, 9, 0.35)";
+    ctx.fillRect(x, y, sz, sz);
+  }
+  ctx.restore();
+}
+
+function desenharCartaoEspecialFatia(ctx, raioExt, raioInt, larguraTop, larguraBot, corFundo, corBorda) {
+  const yTop = -raioExt;
+  const yBot = -raioInt;
+  const ht = larguraTop / 2;
+  const hb = larguraBot / 2;
+  const r = 14;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-ht + r, yTop);
+  ctx.lineTo(ht - r, yTop);
+  ctx.quadraticCurveTo(ht, yTop, ht - 1, yTop + r);
+  ctx.lineTo(hb + 1, yBot - r);
+  ctx.quadraticCurveTo(hb, yBot, hb - r, yBot);
+  ctx.lineTo(-hb + r, yBot);
+  ctx.quadraticCurveTo(-hb, yBot, -hb - 1, yBot - r);
+  ctx.lineTo(-ht + 1, yTop + r);
+  ctx.quadraticCurveTo(-ht, yTop, -ht + r, yTop);
+  ctx.closePath();
+  ctx.fillStyle = corFundo;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.48)";
+  ctx.shadowBlur = 12;
+  ctx.shadowOffsetY = 5;
+  ctx.fill();
+  ctx.shadowColor = "transparent";
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = corBorda;
+  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.45)";
+  ctx.stroke();
+  ctx.restore();
+}
+
+function desenharCaractereTV(ctx, char, x, y, fontStr, fill, stroke, strokeW = 7) {
+  ctx.save();
+  ctx.font = fontStr;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+
+  // Sombra projetada nítida para destacar o número/letra da fatia
+  ctx.shadowColor = "rgba(0, 0, 0, 0.58)";
+  ctx.shadowBlur = 8;
+  ctx.shadowOffsetX = 3;
+  ctx.shadowOffsetY = 5;
+  ctx.fillStyle = fill;
+  ctx.fillText(char, x, y);
+
+  // Contorno brilhante tipo estúdio de TV (sem sombra dupla)
+  ctx.shadowColor = "transparent";
+  ctx.lineWidth = strokeW;
+  ctx.strokeStyle = stroke;
+  ctx.strokeText(char, x, y);
+  ctx.fillStyle = fill;
+  ctx.fillText(char, x, y);
+  ctx.restore();
+}
+
 function desenharTexturaFace(fatias, indiceDestaque = -1) {
   if (!canvasFace) {
     canvasFace = document.createElement("canvas");
@@ -115,66 +221,172 @@ function desenharTexturaFace(fatias, indiceDestaque = -1) {
     const f = fatias[i];
     const ini = i * passo;
     const fim = ini + passo;
+    const mid = ini + passo / 2;
     const isDestaque = i === indiceDestaque;
 
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, raio, ini, fim);
     ctx.closePath();
-    ctx.fillStyle = f.cor;
-    ctx.fill();
 
-    // Acabamento esmaltado moderno (brilho central + profundidade na borda)
-    const grad = ctx.createRadialGradient(cx, cy, 85, cx, cy, raio);
-    grad.addColorStop(0, "rgba(255, 255, 255, 0.22)");
-    grad.addColorStop(0.55, "rgba(255, 255, 255, 0.04)");
-    grad.addColorStop(0.88, "rgba(0, 0, 0, 0.14)");
-    grad.addColorStop(1, "rgba(0, 0, 0, 0.34)");
+    // Fundo especial por tipo (estilo TVI Roda da Sorte)
+    if (f.tipo === "bancarrota") {
+      ctx.fillStyle = "#181d2b";
+      ctx.fill();
+      desenharPadraoDiagonalFatia(ctx, cx, cy, raio, ini, fim, "rgba(255, 255, 255, 0.06)", 22, 7);
+    } else if (f.tipo === "perde") {
+      ctx.fillStyle = "#334155";
+      ctx.fill();
+      desenharPadraoDiagonalFatia(ctx, cx, cy, raio, ini, fim, "rgba(248, 250, 252, 0.14)", 26, 9);
+    } else if (f.tipo === "dobro") {
+      const gradOuro = ctx.createRadialGradient(cx, cy, 110, cx, cy, raio);
+      gradOuro.addColorStop(0, "#ca8a04");
+      gradOuro.addColorStop(0.5, "#facc15");
+      gradOuro.addColorStop(1, "#eab308");
+      ctx.fillStyle = gradOuro;
+      ctx.fill();
+      desenharBrilhoDouradoFatia(ctx, cx, cy, raio, ini, fim);
+    } else if (f.tipo === "escudo") {
+      ctx.fillStyle = "#059669";
+      ctx.fill();
+      desenharPadraoDiagonalFatia(ctx, cx, cy, raio, ini, fim, "rgba(209, 250, 229, 0.12)", 22, 6);
+    } else {
+      ctx.fillStyle = f.cor;
+      ctx.fill();
+    }
+
+    // Acabamento esmaltado brilhante nas fatias
+    const grad = ctx.createRadialGradient(cx, cy, 95, cx, cy, raio);
+    grad.addColorStop(0, "rgba(255, 255, 255, 0.20)");
+    grad.addColorStop(0.52, "rgba(255, 255, 255, 0.06)");
+    grad.addColorStop(0.88, "rgba(0, 0, 0, 0.08)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0.26)");
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, raio, ini, fim);
+    ctx.closePath();
     ctx.fillStyle = grad;
     ctx.fill();
 
-    // Realce de vitória refinado na fatia sorteada
+    // Realce de vitória na fatia sorteada
     if (isDestaque) {
       ctx.save();
-      ctx.fillStyle = "rgba(254, 240, 138, 0.34)";
+      ctx.fillStyle = "rgba(254, 240, 138, 0.32)";
       ctx.fill();
       ctx.strokeStyle = "#fde047";
-      ctx.lineWidth = 11;
-      ctx.stroke();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 12;
       ctx.stroke();
       ctx.restore();
     } else {
-      // Separador metálico fino e nítido
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.42)";
-      ctx.lineWidth = 4;
+      // Separador branco/prateado espesso estilo concurso de TV
+      ctx.strokeStyle = "#f1f5f9";
+      ctx.lineWidth = 8;
       ctx.stroke();
-      ctx.strokeStyle = "rgba(15, 23, 42, 0.35)";
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.55)";
+      ctx.lineWidth = 2;
       ctx.stroke();
     }
 
-    // Texto radial de alto contraste com contorno suave
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(ini + passo / 2);
-    ctx.textAlign = "right";
-    ctx.textBaseline = "middle";
-    const fonteSize = n > 14 ? 29 : n > 10 ? 35 : n > 8 ? 39 : 45;
-    ctx.font = `800 ${fonteSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 6;
-    const textoEscuro = /^#[0-3]/i.test(f.texto || "");
-    ctx.strokeStyle = textoEscuro
-      ? "rgba(255, 255, 255, 0.45)"
-      : "rgba(2, 6, 23, 0.55)";
-    ctx.strokeText(f.rotulo, raio - 46, 0);
-    ctx.shadowColor = "rgba(0, 0, 0, 0.45)";
-    ctx.shadowBlur = 10;
-    ctx.fillStyle = f.texto || "#ffffff";
-    ctx.fillText(f.rotulo, raio - 46, 0);
-    ctx.restore();
+    // Desenho dos textos/números
+    if (f.tipo) {
+      // Modo Roda de Prémios: caracteres grandes empilhados na VERTICAL (lidos direitos no ponteiro!)
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(mid + Math.PI / 2);
+
+      const rExt = raio - 52;
+      const rInt = 160;
+      const alturaDisp = rExt - rInt;
+
+      if (f.tipo === "pontos") {
+        const chars = String(f.rotulo).trim().split("");
+        const k = chars.length;
+        const passoY = alturaDisp / Math.max(1, k);
+        // Escala proporcional à largura real da fatia (mais largo no exterior, mais estreito perto do cubo)
+        chars.forEach((ch, idx) => {
+          const y = -rExt + passoY * (idx + 0.5);
+          const raioAtual = Math.abs(y);
+          const larguraFatia = 2 * raioAtual * Math.sin(passo / 2);
+          const maxFonteAltura = k >= 4 ? 76 : k === 3 ? 96 : 108;
+          const fontSize = Math.round(Math.min(maxFonteAltura, Math.max(46, larguraFatia * 0.88)));
+          const fontStr = `900 ${fontSize}px "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif`;
+          desenharCaractereTV(ctx, ch, 0, y, fontStr, "#0f172a", "rgba(255, 255, 255, 0.92)", Math.max(5, fontSize * 0.075));
+        });
+      } else if (f.tipo === "bancarrota") {
+        const chars = "BANCARROTA".split("");
+        const passoY = (alturaDisp + 14) / chars.length;
+        const fontStr = `900 30px "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif`;
+        chars.forEach((ch, idx) => {
+          const y = -(rExt + 8) + passoY * (idx + 0.5);
+          desenharCaractereTV(ctx, ch, 0, y, fontStr, "#f8fafc", "rgba(2, 6, 23, 0.85)", 4);
+        });
+      } else if (f.tipo === "perde") {
+        const chars = "PERDEAVEZ".split("");
+        const passoY = (alturaDisp + 10) / chars.length;
+        const fontStr = `900 29px "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif`;
+        chars.forEach((ch, idx) => {
+          const y = -(rExt + 4) + passoY * (idx + 0.5);
+          desenharCaractereTV(ctx, ch, 0, y, fontStr, "#fef3c7", "rgba(15, 23, 42, 0.9)", 4.5);
+        });
+      } else if (f.tipo === "dobro") {
+        // Cartão especial "2× DOBRO" ajustado à forma trapezoidal da fatia
+        const rCardExt = raio - 36;
+        const rCardInt = 158;
+        const wTop = Math.round(2 * rCardExt * Math.sin(passo / 2) * 0.78);
+        const wBot = Math.round(2 * rCardInt * Math.sin(passo / 2) * 0.78);
+        desenharCartaoEspecialFatia(ctx, rCardExt, rCardInt, wTop, wBot, "#0f172a", "#fef08a");
+        desenharCaractereTV(
+          ctx,
+          "2×",
+          0,
+          -(raio - 86),
+          `900 50px "Space Grotesk", system-ui, sans-serif`,
+          "#facc15",
+          "rgba(0, 0, 0, 0.65)",
+          4
+        );
+        const chars = "DOBRO".split("");
+        const passoY = 196 / chars.length;
+        const fontStr = `900 32px "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif`;
+        chars.forEach((ch, idx) => {
+          const y = -(raio - 144) + passoY * (idx + 0.5);
+          desenharCaractereTV(ctx, ch, 0, y, fontStr, "#ffffff", "rgba(2, 6, 23, 0.7)", 3.5);
+        });
+      } else if (f.tipo === "escudo") {
+        // Cartão especial "ESCUDO" (inspirado no cartão Joker da referência)
+        const rCardExt = raio - 36;
+        const rCardInt = 158;
+        const wTop = Math.round(2 * rCardExt * Math.sin(passo / 2) * 0.78);
+        const wBot = Math.round(2 * rCardInt * Math.sin(passo / 2) * 0.78);
+        desenharCartaoEspecialFatia(ctx, rCardExt, rCardInt, wTop, wBot, "#2563eb", "#ffffff");
+        const chars = "ESCUDO".split("");
+        const passoY = (alturaDisp - 30) / chars.length;
+        const fontStr = `900 33px "Space Grotesk", "Plus Jakarta Sans", system-ui, sans-serif`;
+        chars.forEach((ch, idx) => {
+          const y = -(raio - 70) + passoY * (idx + 0.5);
+          desenharCaractereTV(ctx, ch, 0, y, fontStr, "#ffffff", "rgba(15, 23, 42, 0.75)", 4);
+        });
+      }
+      ctx.restore();
+    } else {
+      // Modo Sorteio de Jogadores: texto radial nítido com nomes/avatares
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(mid);
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+      const fonteSize = n > 10 ? 34 : n > 7 ? 38 : 44;
+      ctx.font = `800 ${fonteSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "rgba(2, 6, 23, 0.65)";
+      ctx.strokeText(f.rotulo, raio - 46, 0);
+      ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = f.texto || "#ffffff";
+      ctx.fillText(f.rotulo, raio - 46, 0);
+      ctx.restore();
+    }
   }
 
   // Sombra interior suave junto ao aro exterior
@@ -196,8 +408,8 @@ function desenharTexturaFace(fatias, indiceDestaque = -1) {
   // Colar metálico interior em torno do cubo central
   ctx.beginPath();
   ctx.arc(cx, cy, 134, 0, Math.PI * 2);
-  ctx.strokeStyle = "rgba(250, 204, 21, 0.72)";
-  ctx.lineWidth = 5;
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.8)";
+  ctx.lineWidth = 6;
   ctx.stroke();
 
   if (texturaFace) {
@@ -528,7 +740,7 @@ function montarCenaRoda(canvas) {
     }
     texturaFace = new THREE.CanvasTexture(canvasFace);
     texturaFace.colorSpace = THREE.SRGBColorSpace;
-    texturaFace.anisotropy = 4;
+    texturaFace.anisotropy = Math.min(8, rendererRoda.capabilities.getMaxAnisotropy?.() || 4);
 
     const matFace = new THREE.MeshStandardMaterial({
       map: texturaFace,
@@ -607,7 +819,7 @@ export async function prepararRoda3D(canvas, fatias, indiceDestaque = -1) {
     ultimaAssinaturaPinos = "";
   }
 
-  const tamanhoCss = Math.max(320, Math.min(680, canvas.clientWidth || 520));
+  const tamanhoCss = Math.max(360, Math.min(920, canvas.clientWidth || 640));
   if (tamanhoCss !== ultimoTamanhoCss) {
     ultimoTamanhoCss = tamanhoCss;
     rendererRoda.setSize(tamanhoCss, tamanhoCss, false);
