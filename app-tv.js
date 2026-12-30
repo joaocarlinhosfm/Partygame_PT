@@ -68,7 +68,6 @@ const dom = {
   grelhaJogos: document.getElementById("tv-grelha-jogos"),
   lobbyJogoNome: document.getElementById("lobby-jogo-nome"),
   qrContainer: document.getElementById("tv-qr-container"),
-  linkSala: document.getElementById("tv-link-sala"),
   contadorJogadores: document.getElementById("tv-contador-jogadores"),
   avisoMinimo: document.getElementById("tv-aviso-minimo"),
   btnLobbyTrocar: document.getElementById("btn-lobby-trocar-jogo"),
@@ -561,10 +560,6 @@ async function retomarSalaExistente(codigo) {
 function prepararQrELinks(codigo) {
   dom.codigoEstudio.textContent = codigo;
   const urlComando = new URL(`jogar.html?sala=${codigo}`, window.location.href).href;
-  dom.linkSala.href = urlComando;
-  dom.linkSala.textContent = MODO_LOCAL
-    ? "Abrir comando noutro separador"
-    : urlComando.replace(/^https?:\/\//, "");
   renderizarQrCode(dom.qrContainer, urlComando);
 }
 

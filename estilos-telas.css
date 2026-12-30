@@ -369,14 +369,6 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
   display: block;
 }
 
-.link-sala-direto {
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  color: var(--texto-2);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .lobby-coluna-jogadores {
   display: flex;
   flex-direction: column;

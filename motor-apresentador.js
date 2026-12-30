@@ -340,38 +340,94 @@ export class ApresentadorToZe {
     boneco.position.y = -0.35;
     scene.add(boneco);
 
-    // Materiais estilo vinyl toy
-    const matPele = new THREE.MeshStandardMaterial({ color: 0xffd2b3, roughness: 0.42, metalness: 0.05 });
-    const matCabelo = new THREE.MeshStandardMaterial({ color: 0x261c15, roughness: 0.5 });
-    const matFato = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.1 });
-    const matCamisa = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 });
-    const matLaco = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.35, metalness: 0.15 });
-    const matBranco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.2 });
-    const matPupila = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15 });
-    const matBoca = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.4 });
-    const matMetal = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.8 });
+    // Materiais estilo vinyl toy premium
+    const matPele = new THREE.MeshStandardMaterial({ color: 0xffd2b3, roughness: 0.38, metalness: 0.04 });
+    const matPeleInt = new THREE.MeshStandardMaterial({ color: 0xf4a889, roughness: 0.45, metalness: 0.02 });
+    const matCabelo = new THREE.MeshStandardMaterial({ color: 0x261c15, roughness: 0.46, metalness: 0.05 });
+    const matFato = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.14 });
+    const matLapela = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.22 });
+    const matCamisa = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
+    const matLaco = new THREE.MeshStandardMaterial({ color: 0xff3b5c, roughness: 0.28, metalness: 0.18 });
+    const matOuro = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.72 });
+    const matBranco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.16 });
+    const matPupila = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.2 });
+    const matBoca = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.38 });
+    const matMetal = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.85 });
     const matLed = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.4 });
+    const matBochecha = new THREE.MeshStandardMaterial({ color: 0xff8fab, roughness: 0.55, transparent: true, opacity: 0.5 });
 
-    // Corpo / Fato
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.58, 1.05, 28), matFato);
+    // Corpo / Fato de apresentador com peitilho, lapelas, lenço e botões dourados
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.58, 1.05, 32), matFato);
     torso.position.y = 0.05;
     boneco.add(torso);
 
-    const colarinho = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.24, 20), matCamisa);
-    colarinho.position.y = 0.54;
-    boneco.add(colarinho);
+    // Pedestal discreto de estúdio com anel LED reativo
+    const baseDisco = new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.78, 0.1, 32), matLapela);
+    baseDisco.position.y = -0.5;
+    const baseAnel = new THREE.Mesh(new THREE.TorusGeometry(0.73, 0.028, 10, 36), matLed);
+    baseAnel.rotation.x = Math.PI / 2;
+    baseAnel.position.y = -0.45;
+    boneco.add(baseDisco, baseAnel);
 
-    // Laço vermelho de apresentador
+    // Camisa branca em V + colarinho
+    const camisaPeito = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.62, 16), matCamisa);
+    camisaPeito.rotation.z = Math.PI;
+    camisaPeito.scale.set(1.05, 1, 0.4);
+    camisaPeito.position.set(0, 0.28, 0.42);
+    const colarinho = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.24, 24), matCamisa);
+    colarinho.position.y = 0.54;
+    boneco.add(camisaPeito, colarinho);
+
+    // Lapelas escuras do casaco
+    const lapGeo = new THREE.BoxGeometry(0.14, 0.52, 0.08);
+    const lapE = new THREE.Mesh(lapGeo, matLapela);
+    lapE.position.set(-0.2, 0.3, 0.44);
+    lapE.rotation.z = 0.28;
+    const lapD = new THREE.Mesh(lapGeo, matLapela);
+    lapD.position.set(0.2, 0.3, 0.44);
+    lapD.rotation.z = -0.28;
+    boneco.add(lapE, lapD);
+
+    // Lenço vermelho no bolso (pocket square)
+    const bolso = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.04), matLapela);
+    bolso.position.set(0.26, 0.2, 0.46);
+    const lenco = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.13, 4), matLaco);
+    lenco.position.set(0.26, 0.27, 0.455);
+    lenco.rotation.z = -0.18;
+    boneco.add(bolso, lenco);
+
+    // Botões dourados do casaco
+    const btGeo = new THREE.SphereGeometry(0.042, 12, 12);
+    for (const by of [-0.04, -0.22]) {
+      const bt = new THREE.Mesh(btGeo, matOuro);
+      bt.position.set(0, by, 0.52);
+      boneco.add(bt);
+    }
+
+    // Braços / mangas curtas articuladas
+    const mangaGeo = new THREE.CapsuleGeometry(0.135, 0.32, 8, 14);
+    const mangaE = new THREE.Mesh(mangaGeo, matFato);
+    mangaE.position.set(-0.6, 0.18, 0.16);
+    mangaE.rotation.z = 0.62;
+    const mangaD = new THREE.Mesh(mangaGeo, matFato);
+    mangaD.position.set(0.6, 0.22, 0.24);
+    mangaD.rotation.z = -0.58;
+    boneco.add(mangaE, mangaD);
+
+    // Laço vermelho de apresentador (estilo cetim arredondado)
     const lacoGrupo = new THREE.Group();
-    lacoGrupo.position.set(0, 0.48, 0.45);
-    const asaEsq = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 12), matLaco);
-    asaEsq.rotation.z = -Math.PI / 2;
-    asaEsq.position.x = -0.14;
-    const asaDir = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 12), matLaco);
-    asaDir.rotation.z = Math.PI / 2;
-    asaDir.position.x = 0.14;
-    const noLaco = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), matLaco);
-    lacoGrupo.add(asaEsq, asaDir, noLaco);
+    lacoGrupo.position.set(0, 0.48, 0.48);
+    const asaGeo = new THREE.SphereGeometry(0.14, 16, 16);
+    for (const lado of [-1, 1]) {
+      const asa = new THREE.Mesh(asaGeo, matLaco);
+      asa.scale.set(1.22, 0.76, 0.55);
+      asa.position.x = lado * 0.145;
+      asa.rotation.z = -lado * 0.14;
+      lacoGrupo.add(asa);
+    }
+    const noLaco = new THREE.Mesh(new THREE.SphereGeometry(0.082, 14, 14), matLaco);
+    noLaco.position.z = 0.03;
+    lacoGrupo.add(noLaco);
     boneco.add(lacoGrupo);
 
     // Cabeça articulada
@@ -379,59 +435,93 @@ export class ApresentadorToZe {
     cabecaGrupo.position.y = 1.24;
     boneco.add(cabecaGrupo);
 
-    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.68, 32, 32), matPele);
+    const cabeca = new THREE.Mesh(new THREE.SphereGeometry(0.68, 36, 36), matPele);
     cabeca.scale.set(1.02, 0.98, 0.96);
     cabecaGrupo.add(cabeca);
 
-    // Orelhas
-    const orelhaGeo = new THREE.SphereGeometry(0.15, 16, 16);
-    const orelhaE = new THREE.Mesh(orelhaGeo, matPele);
-    orelhaE.position.set(-0.68, -0.02, 0);
-    const orelhaD = new THREE.Mesh(orelhaGeo, matPele);
-    orelhaD.position.set(0.68, -0.02, 0);
-    cabecaGrupo.add(orelhaE, orelhaD);
+    // Orelhas com interior suave
+    const orelhaGeo = new THREE.SphereGeometry(0.155, 16, 16);
+    const orelhaIntGeo = new THREE.SphereGeometry(0.085, 12, 12);
+    for (const lado of [-1, 1]) {
+      const o = new THREE.Mesh(orelhaGeo, matPele);
+      o.position.set(lado * 0.68, -0.02, 0);
+      const oInt = new THREE.Mesh(orelhaIntGeo, matPeleInt);
+      oInt.position.set(lado * 0.67, -0.02, 0.085);
+      cabecaGrupo.add(o, oInt);
+    }
 
-    // Topete estilizado
-    const cabeloBase = new THREE.Mesh(new THREE.SphereGeometry(0.69, 28, 28, 0, Math.PI * 2, 0, Math.PI * 0.52), matCabelo);
+    // Cabelo + Topete volumoso em camadas + patilhas
+    const cabeloBase = new THREE.Mesh(new THREE.SphereGeometry(0.695, 32, 32, 0, Math.PI * 2, 0, Math.PI * 0.52), matCabelo);
     cabeloBase.position.y = 0.08;
     cabeloBase.rotation.x = -0.18;
-    const topete = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 20), matCabelo);
-    topete.scale.set(1.25, 0.72, 1.15);
+    const topete = new THREE.Mesh(new THREE.SphereGeometry(0.32, 22, 22), matCabelo);
+    topete.scale.set(1.28, 0.72, 1.15);
     topete.position.set(0.08, 0.68, 0.34);
-    topete.rotation.z = -0.25;
-    cabecaGrupo.add(cabeloBase, topete);
+    topete.rotation.z = -0.22;
+    const topete2 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 18), matCabelo);
+    topete2.scale.set(1.3, 0.68, 1.05);
+    topete2.position.set(-0.22, 0.63, 0.28);
+    topete2.rotation.z = 0.25;
+    const patilhaGeo = new THREE.BoxGeometry(0.11, 0.24, 0.14);
+    const patE = new THREE.Mesh(patilhaGeo, matCabelo);
+    patE.position.set(-0.62, 0.1, 0.14);
+    const patD = new THREE.Mesh(patilhaGeo, matCabelo);
+    patD.position.set(0.62, 0.1, 0.14);
+    cabecaGrupo.add(cabeloBase, topete, topete2, patE, patD);
 
-    // Olhos + Pupilas
-    const olhoGeo = new THREE.SphereGeometry(0.155, 20, 20);
-    const pupilaGeo = new THREE.SphereGeometry(0.075, 16, 16);
+    // Olhos + Pupilas + Duplo brilho expressivo
+    const olhoGeo = new THREE.SphereGeometry(0.155, 22, 22);
+    const pupilaGeo = new THREE.SphereGeometry(0.078, 16, 16);
+    const brilhoGeo = new THREE.SphereGeometry(0.032, 10, 10);
+    const brilhoMiniGeo = new THREE.SphereGeometry(0.016, 8, 8);
 
     const olhoE = new THREE.Mesh(olhoGeo, matBranco);
     olhoE.position.set(-0.24, 0.08, 0.56);
     const pupilaE = new THREE.Mesh(pupilaGeo, matPupila);
     pupilaE.position.set(-0.24, 0.08, 0.68);
+    const brE = new THREE.Mesh(brilhoGeo, matBranco);
+    brE.position.set(-0.205, 0.12, 0.742);
+    const brE2 = new THREE.Mesh(brilhoMiniGeo, matBranco);
+    brE2.position.set(-0.27, 0.05, 0.74);
 
     const olhoD = new THREE.Mesh(olhoGeo, matBranco);
     olhoD.position.set(0.24, 0.08, 0.56);
     const pupilaD = new THREE.Mesh(pupilaGeo, matPupila);
     pupilaD.position.set(0.24, 0.08, 0.68);
+    const brD = new THREE.Mesh(brilhoGeo, matBranco);
+    brD.position.set(0.275, 0.12, 0.742);
+    const brD2 = new THREE.Mesh(brilhoMiniGeo, matBranco);
+    brD2.position.set(0.21, 0.05, 0.74);
 
-    cabecaGrupo.add(olhoE, pupilaE, olhoD, pupilaD);
+    cabecaGrupo.add(olhoE, pupilaE, brE, brE2, olhoD, pupilaD, brD, brD2);
 
-    // Sobrancelhas articuladas
-    const sobGeo = new THREE.BoxGeometry(0.26, 0.065, 0.07);
+    // Bochechas coradas suaves
+    const bchGeo = new THREE.SphereGeometry(0.115, 14, 14);
+    const bchE = new THREE.Mesh(bchGeo, matBochecha);
+    bchE.scale.set(1.25, 0.62, 0.32);
+    bchE.position.set(-0.42, -0.1, 0.5);
+    const bchD = new THREE.Mesh(bchGeo, matBochecha);
+    bchD.scale.set(1.25, 0.62, 0.32);
+    bchD.position.set(0.42, -0.1, 0.5);
+    cabecaGrupo.add(bchE, bchD);
+
+    // Sobrancelhas articuladas (cápsulas suaves)
+    const sobGeo = new THREE.CapsuleGeometry(0.036, 0.19, 6, 12);
     const sobE = new THREE.Mesh(sobGeo, matCabelo);
     sobE.position.set(-0.24, 0.29, 0.62);
+    sobE.rotation.z = Math.PI / 2;
     const sobD = new THREE.Mesh(sobGeo, matCabelo);
     sobD.position.set(0.24, 0.29, 0.62);
+    sobD.rotation.z = Math.PI / 2;
     cabecaGrupo.add(sobE, sobD);
 
     // Nariz simpático
-    const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), matPele);
-    nariz.position.set(0, -0.04, 0.67);
+    const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 16), matPele);
+    nariz.position.set(0, -0.04, 0.675);
     cabecaGrupo.add(nariz);
 
     // Boca (escala vertical no lip-sync)
-    const boca = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.14, 8, 14), matBoca);
+    const boca = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.15, 8, 16), matBoca);
     boca.rotation.z = Math.PI / 2;
     boca.position.set(0, -0.26, 0.6);
     cabecaGrupo.add(boca);
@@ -441,19 +531,25 @@ export class ApresentadorToZe {
     maoE.position.set(-0.82, 0.12, 0.35);
     boneco.add(maoE);
 
-    // Mão direita + Microfone com LED reativo
+    // Mão direita + Microfone profissional com grade, anel dourado e LED reativo
     const maoDirGrupo = new THREE.Group();
     maoDirGrupo.position.set(0.76, 0.22, 0.52);
     const maoD = new THREE.Mesh(new THREE.SphereGeometry(0.16, 18, 18), matPele);
-    const caboMic = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.035, 0.42, 14), matFato);
+    const caboMic = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.034, 0.44, 16), matLapela);
     caboMic.position.set(0, 0.12, 0.06);
     caboMic.rotation.z = 0.28;
-    const cabecaMic = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 18), matMetal);
+    const anelBaseMic = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 8, 16), matOuro);
+    anelBaseMic.position.set(0.05, -0.06, 0.06);
+    anelBaseMic.rotation.x = Math.PI / 2;
+    const cabecaMic = new THREE.Mesh(new THREE.SphereGeometry(0.128, 22, 22), matMetal);
     cabecaMic.position.set(-0.08, 0.36, 0.08);
-    const anelLed = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.022, 10, 20), matLed);
-    anelLed.position.set(-0.08, 0.28, 0.08);
+    const faixaMic = new THREE.Mesh(new THREE.TorusGeometry(0.129, 0.018, 10, 24), matOuro);
+    faixaMic.position.set(-0.08, 0.36, 0.08);
+    faixaMic.rotation.x = Math.PI / 2;
+    const anelLed = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.024, 10, 24), matLed);
+    anelLed.position.set(-0.08, 0.275, 0.08);
     anelLed.rotation.x = Math.PI / 2;
-    maoDirGrupo.add(maoD, caboMic, cabecaMic, anelLed);
+    maoDirGrupo.add(maoD, caboMic, anelBaseMic, cabecaMic, faixaMic, anelLed);
     boneco.add(maoDirGrupo);
 
     // Estado interpolado contínuo (independente dos Hz do ecrã: 30/60/120Hz)
@@ -556,10 +652,23 @@ export class ApresentadorToZe {
       pupilaD.position.y = 0.08 + this.olharAtual.y * 0.045;
 
       const piscar = (t % 4.1) > 3.96 ? 0.12 : 1;
+      const olhoAberto = piscar > 0.5;
       olhoE.scale.y = piscar;
       olhoD.scale.y = piscar;
       pupilaE.scale.y = piscar;
       pupilaD.scale.y = piscar;
+      brE.visible = olhoAberto;
+      brE2.visible = olhoAberto;
+      brD.visible = olhoAberto;
+      brD2.visible = olhoAberto;
+      brE.position.x = pupilaE.position.x + 0.035;
+      brE.position.y = pupilaE.position.y + 0.04;
+      brE2.position.x = pupilaE.position.x - 0.03;
+      brE2.position.y = pupilaE.position.y - 0.03;
+      brD.position.x = pupilaD.position.x + 0.035;
+      brD.position.y = pupilaD.position.y + 0.04;
+      brD2.position.x = pupilaD.position.x - 0.03;
+      brD2.position.y = pupilaD.position.y - 0.03;
 
       sobE.position.y = pose.sobEY;
       sobD.position.y = pose.sobDY;
