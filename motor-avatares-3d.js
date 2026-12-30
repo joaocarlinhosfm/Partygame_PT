@@ -35,7 +35,7 @@ const palcosAtivos = new Set();
 let rafLoopId = 0;
 let ultimoFrameMs = 0;
 
-export function normalizarSpecAvatar(spec = {}) {
+function normalizarSpecAvatar(spec = {}) {
   const avatar = AVATARES.includes(spec.avatar) ? spec.avatar : AVATARES[0];
   const corRaw = String(spec.cor || "");
   const cor = /^#[0-9a-fA-F]{6}$/.test(corRaw) ? corRaw : CORES_JOGADOR[0];
@@ -643,7 +643,7 @@ function descartarGrupo(grupo) {
 // ==========================================================================
 // 1. RETRATOS 3D EM CACHE (PNG DATA URL — ZERO CONTEXTOS WEBGL EXTRAS)
 // ==========================================================================
-export async function obterRetratoAvatar3D(spec) {
+async function obterRetratoAvatar3D(spec) {
   const norm = normalizarSpecAvatar(spec);
   const chave = chaveSpec(norm);
   if (cacheRetratos.has(chave)) return cacheRetratos.get(chave);
@@ -711,7 +711,7 @@ export function hidratarAvatares3D(container) {
 }
 
 // ==========================================================================
-// 2. PALCOS 3D ANIMADOS (SELETOR MOBILE + PÓDIO TV — 1 LOOP PARTILHADO)
+// 2. PALCOS 3D ANIMADOS (SELETOR MOBILE + PRAÇA WII + PÓDIO TV — 1 LOOP PARTILHADO)
 // ==========================================================================
 function iniciarLoopPalcos() {
   if (rafLoopId || !palcosAtivos.size) return;

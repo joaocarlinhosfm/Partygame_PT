@@ -551,21 +551,6 @@ a:focus-visible {
   }
 }
 
-.is-novo-slot {
-  animation: entrarSlot 0.28s var(--ease-settle) both;
-}
-
-@keyframes entrarSlot {
-  from {
-    opacity: 0;
-    transform: translateX(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
 /* Pulso discreto no temporizador nos últimos 5s */
 .temporizador-numero.is-pulso-urgente {
   color: var(--perigo);

@@ -154,7 +154,6 @@ const app = {
     trivia_tuga: new Set()
   },
   sessaoJogo: {},
-  estadoLocalRonda: null,
   ctxRondaAtiva: null,
   tempoInicioFase: 0,
   jogadoresConhecidos: new Set(),
@@ -935,9 +934,7 @@ function renderizarLobbyTV(sala, listaJogadores) {
       el.addEventListener("click", () => ator?.palco?.pular());
 
       ator = {
-        uid: j.uid,
         el,
-        canvas,
         fallbackEl: el.querySelector(".praca-fallback"),
         nomeEl: el.querySelector(".praca-nome-texto"),
         vipEl: el.querySelector(".praca-vip"),
@@ -952,8 +949,7 @@ function renderizarLobbyTV(sala, listaJogadores) {
         olharTimer: 0.8,
         rotAlvo: 0,
         andando: false,
-        offline,
-        fase
+        offline
       };
 
       praca.atores.set(j.uid, ator);
@@ -1129,7 +1125,6 @@ async function comecarRonda(numero) {
       sessaoJogo: app.sessaoJogo
     });
 
-    app.estadoLocalRonda = prep.estadoLocalTV;
     app.ctxRondaAtiva = criarContextoRonda(prep);
 
     await definirRonda(app.codigoSala, prep.rondaFirebase, prep.mapaPrivado || null);

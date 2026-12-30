@@ -1,12 +1,11 @@
 // ==========================================================================
 // MOTOR FIREBASE + MODO TESTE LOCAL AUTOMÁTICO (BroadcastChannel + Storage)
 // ==========================================================================
-// Para jogar online com a família em vários telemóveis:
-// 1) Cria o projeto no Firebase Console (guia no README.md)
-// 2) Cola as tuas credenciais no objeto FIREBASE_CONFIG abaixo.
+// Configuração Firebase (partygame-pt). Se apiKey/databaseURL forem limpos,
+// ativa automaticamente o modo local (localStorage + BroadcastChannel).
 import { AVATARES, CORES_JOGADOR, ACESSORIOS_AVATAR } from "./motor-core.js";
 
-export const FIREBASE_CONFIG = {
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyBO-Ti--BzXRMQJ8GZ4FDZicyeBUnYUiZ0",
   authDomain: "partygame-pt.firebaseapp.com",
   databaseURL: "https://partygame-pt-default-rtdb.europe-west1.firebasedatabase.app",

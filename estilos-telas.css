@@ -405,12 +405,6 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
   gap: var(--sp-2);
 }
 
-.grelha-avatares {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--sp-3);
-}
-
 /* Praça estilo Wii (Mii Plaza) para os avatares andarem livres */
 .lobby-praca {
   position: relative;
@@ -639,21 +633,6 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
   z-index: 2;
 }
 
-.slot-jogador {
-  min-height: 68px;
-  padding: var(--sp-3) var(--sp-4);
-  border-radius: var(--r-inner);
-  background: var(--surface-1);
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  transition: opacity 0.2s var(--ease-local);
-}
-
-.slot-jogador.is-offline {
-  opacity: 0.45;
-}
-
 .slot-avatar {
   width: 44px;
   height: 44px;
@@ -664,24 +643,6 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
   place-items: center;
   font-size: 24px;
   flex-shrink: 0;
-}
-
-.slot-info {
-  min-width: 0;
-  flex: 1;
-}
-
-.slot-nome {
-  font-weight: 700;
-  font-size: var(--fs-base);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.slot-sub {
-  font-size: var(--fs-xs);
-  color: var(--texto-dim);
 }
 
 /* ---- 3. REGRAS ---- */
@@ -1144,7 +1105,7 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
 }
 
 /* ==========================================================================
-   COMANDO MOBILE (jogar.html) — 1 COLUNA, 16PX MARGENS, SEM SELETOR DE COR
+   COMANDO MOBILE (jogar.html) — 1 COLUNA, 16PX MARGENS, AVATAR 3D PERSONALIZÁVEL
    ========================================================================== */
 body.app-mobile {
   min-height: 100dvh;
@@ -1557,7 +1518,6 @@ body.app-mobile {
 
 @media (max-width: 768px) {
   .grelha-jogos,
-  .grelha-avatares,
   .tv-grelha-opcoes,
   .podio-colunas,
   .premios-grelha,

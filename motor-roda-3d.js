@@ -3,8 +3,8 @@
 // ==========================================================================
 // Constrói uma roda física em 3D com espessura, aro metálico dourado,
 // pinos 3D, cubo central "SF" e ponteiro com deflexão física nos pinos.
-// Reutiliza o mesmo canvas da textura 2D para máxima nitidez nos textos e
-// cai automaticamente no canvas 2D caso WebGL não esteja disponível.
+// Desenha as fatias num canvas offscreen privado (1024×1024) para máxima nitidez
+// e cai automaticamente no canvas 2D caso WebGL não esteja disponível.
 
 const THREE_CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
