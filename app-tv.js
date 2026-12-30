@@ -594,18 +594,16 @@ function aplicarModoJogo(modoId) {
   if (!modo) return;
   audio.tocar("clique");
 
-  if (modo.acaoDireta) {
-    const ativos = CATALOGO_JOGOS.filter((j) => j.ativo);
-    const sorteado = ativos[Math.floor(Math.random() * ativos.length)];
-    if (sorteado) abrirNovaSala(sorteado.id);
-    return;
+  if (!modo.acaoDireta) {
+    aplicarConfigLocal({
+      modoJogo: modo.id,
+      ...modo.config
+    });
   }
 
-  aplicarConfigLocal({
-    modoJogo: modo.id,
-    ...modo.config
-  });
-  mostrarVistaSplash("jogos");
+  const ativos = CATALOGO_JOGOS.filter((j) => j.ativo);
+  const sorteado = ativos[Math.floor(Math.random() * ativos.length)];
+  if (sorteado) abrirNovaSala(sorteado.id);
 }
 
 function renderizarHubInicial() {
