@@ -380,13 +380,64 @@ export async function prepararRoda3D(canvas, fatias, indiceDestaque = -1) {
   return true;
 }
 
-export function renderizarRoda3DFrame(anguloRad2D, deflexaoPonteiro = 0) {
+const CAMARA_BASE = { px: 0, py: -1.55, pz: 8.15, lx: 0, ly: 0.15, lz: 0 };
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+function atualizarCamaraDinamica(progresso, deflexaoPonteiro, ativa) {
+  if (!camera) return;
+  if (!ativa) {
+    camera.position.set(CAMARA_BASE.px, CAMARA_BASE.py, CAMARA_BASE.pz);
+    camera.lookAt(CAMARA_BASE.lx, CAMARA_BASE.ly, CAMARA_BASE.lz);
+    return;
+  }
+
+  const t = Math.max(0, Math.min(1, progresso));
+  let px = CAMARA_BASE.px;
+  let py = CAMARA_BASE.py;
+  let pz = CAMARA_BASE.pz;
+  let lx = CAMARA_BASE.lx;
+  let ly = CAMARA_BASE.ly;
+
+  if (t < 0.18) {
+    // Arranque: inclina ligeiramente para um plano baixo de estúdio de TV
+    const k = easeInOutCubic(t / 0.18);
+    py = -1.55 + (-2.25 - -1.55) * k;
+    pz = 8.15 + (7.95 - 8.15) * k;
+    ly = 0.15 + (0.12 - 0.15) * k;
+    px = Math.sin(t * Math.PI * 2.2) * 0.42 * k;
+  } else if (t < 0.58) {
+    // Cruzeiro rápido: ligeiro balanço lateral e profundidade estável
+    py = -2.25;
+    pz = 7.95;
+    ly = 0.12;
+    px = Math.sin(t * Math.PI * 2.2) * 0.42;
+  } else {
+    // Abrandamento: zoom dramático em direção ao ponteiro 3D e fatia vencedora
+    const k = easeInOutCubic((t - 0.58) / 0.42);
+    const swayBase = Math.sin(0.58 * Math.PI * 2.2) * 0.42;
+    px = swayBase * (1 - k);
+    py = -2.25 + (-0.35 - -2.25) * k;
+    pz = 7.95 + (5.65 - 7.95) * k;
+    ly = 0.12 + (1.25 - 0.12) * k;
+  }
+
+  // Micro-impacto subtil na câmara quando a paleta bate num pino
+  const kick = deflexaoPonteiro * 0.08 * (1 - Math.max(0, (t - 0.85) / 0.15));
+  camera.position.set(px + kick * 0.6, py, pz);
+  camera.lookAt(lx, ly, 0);
+}
+
+export function renderizarRoda3DFrame(anguloRad2D, deflexaoPonteiro = 0, progresso = 0, camaraDinamica = false) {
   if (!rendererRoda || !scene || !camera || !rodaGrupo) return false;
   // Converte convenção 2D canvas (sentido horário positivo) para Three.js Z (anti-horário positivo)
   rodaGrupo.rotation.z = -anguloRad2D;
   if (ponteiroGrupo) {
     ponteiroGrupo.rotation.z = deflexaoPonteiro;
   }
+  atualizarCamaraDinamica(progresso, deflexaoPonteiro, camaraDinamica);
   rendererRoda.render(scene, camera);
   return true;
 }

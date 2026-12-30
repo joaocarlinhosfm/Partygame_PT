@@ -324,7 +324,7 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
 
     const terminou = t >= 1;
     if (modo3D) {
-      renderizarRoda3DFrame(angAtual, terminou ? 0 : deflexaoPonteiro);
+      renderizarRoda3DFrame(angAtual, terminou ? 0 : deflexaoPonteiro, t, true);
     } else {
       desenharRodaCanvas(canvas, fatias, angAtual, terminou ? giro.indiceAlvo : -1);
     }
@@ -336,7 +336,7 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
       if (modo3D) {
         prepararRoda3D(canvas, fatias, giro.indiceAlvo).then(() => {
           if (animacaoRodaAtiva.giroId === giro.id) {
-            renderizarRoda3DFrame(angFinal, 0);
+            renderizarRoda3DFrame(angFinal, 0, 1, true);
           }
         });
       }
