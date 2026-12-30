@@ -895,6 +895,10 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
   color: #052e16;
 }
 
+:root[data-tema="tabuleiro_quente"] .pilula-status-jog.is-pronto {
+  color: #f0fdf4;
+}
+
 /* ---- 5. TABELA INTERMÉDIA ---- */
 .tela-tabela {
   display: flex;
@@ -918,7 +922,7 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
 
 .linha-ranking {
   display: grid;
-  grid-template-columns: 44px 44px 1fr auto auto;
+  grid-template-columns: 44px 52px 1fr auto auto;
   align-items: center;
   gap: var(--sp-4);
   padding: var(--sp-3) var(--sp-6);

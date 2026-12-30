@@ -385,9 +385,7 @@ function ligarEventosUI() {
     // Restaura preferências sem cancelar o áudio de teste em curso
     toze.modoVoz = modoAnt;
     toze.vozPreferidaUri = vozAnt;
-    if (dom.defVoz.value !== "cartoon") {
-      toze.somGlobalAtivo = somAnt;
-    }
+    toze.somGlobalAtivo = somAnt;
   });
 
   dom.btnGuardarDef.addEventListener("click", async () => {
@@ -485,11 +483,19 @@ function ligarEventosUI() {
     timers.limparTudo();
     pararTimerLobbyParado();
     toze.calar();
-    if (app.unsubSala) app.unsubSala();
+    if (app.unsubSala) {
+      app.unsubSala();
+      app.unsubSala = null;
+    }
     if (app.codigoSala) await encerrarSala(app.codigoSala);
     limparUltimaSalaTV();
     app.codigoSala = "";
     app.sala = null;
+    app.jogadoresConhecidos.clear();
+    app.reacoesVistas = [];
+    app.ultimoComandoVipId = "";
+    dom.codigoEstudio.textContent = "----";
+    dom.rondaEstudio.textContent = "";
     dom.btnSplashRetomar.classList.add("is-oculto");
     mostrarTelaTV("SPLASH");
   });
@@ -564,6 +570,12 @@ async function retomarSalaExistente(codigo) {
     toze.falarEvento("lobby_aberto");
   } catch (err) {
     console.error("Falha ao retomar sala:", err);
+    if (app.unsubSala) {
+      app.unsubSala();
+      app.unsubSala = null;
+    }
+    app.codigoSala = "";
+    app.retomandoSala = false;
     const ePermissao = /permission/i.test(String(err?.code || err?.message || ""));
     if (ePermissao) {
       limparUltimaSalaTV();

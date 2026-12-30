@@ -378,6 +378,8 @@ export class GestorTimers {
         item.aoProgresso(prog, rest);
       }
 
+      if (this.pausado || !this.contagens.has(item)) return;
+
       if (rest > 0) {
         item.rafId = requestAnimationFrame(rodar);
       } else {

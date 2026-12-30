@@ -493,7 +493,7 @@ export const JOGO_RODA_SORTE = {
       ctx.timers.agendar(async () => {
         const sala = ctx.obterSala();
         if (ctx.timers.geracao !== gen || sala?.meta?.estado !== "RONDA") return;
-        const inicioUid = ctx.rondaFirebase.dadosPublicos.jogadorAtualUid;
+        const inicioUid = sala?.ronda?.dadosPublicos?.jogadorAtualUid || ctx.rondaFirebase.dadosPublicos.jogadorAtualUid;
         const nomeIni = sala?.jogadores?.[inicioUid]?.nome || "Jogador";
         ctx.audio.tocar("verdade");
         ctx.toze.falarEvento("rs_sorteio", { nome: nomeIni });

@@ -317,7 +317,9 @@ export const JOGO_RABISCO_MALUCO = {
 
   async avancarInventarTitulo(ctx) {
     const st = ctx.estadoLocal;
-    if (!st || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    const chaveInvObra = `${st?.indiceObra}`;
+    if (!st || st.inventarObraChave === chaveInvObra || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    st.inventarObraChave = chaveInvObra;
     ctx.timers.limparTudo();
     const gen = ctx.timers.geracao;
     const seg = st.tempoInventar;

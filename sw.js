@@ -58,6 +58,12 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  const guardarNoCache = (chave, copia) => {
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.put(chave, copia))
+      .catch(() => {});
+  };
+
   // Navegação HTML (ex.: jogar.html?sala=K7M2): Network-First com fallback para a própria página em cache
   if (req.mode === "navigate" || url.pathname.endsWith(".html")) {
     const cacheKey = url.pathname.endsWith("index.html") || url.pathname.endsWith("/")
@@ -66,13 +72,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.ok) {
-            const copia = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, copia));
-          }
+          if (res && res.ok) guardarNoCache(cacheKey, res.clone());
           return res;
         })
-        .catch(() => caches.match(cacheKey, { ignoreSearch: true }))
+        .catch(async () => {
+          const cached = await caches.match(cacheKey, { ignoreSearch: true });
+          return cached || new Response("Sem ligação à internet.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+        })
     );
     return;
   }
@@ -82,13 +88,13 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.ok) {
-            const copia = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copia));
-          }
+          if (res && res.ok) guardarNoCache(req, res.clone());
           return res;
         })
-        .catch(() => caches.match(req, { ignoreSearch: true }))
+        .catch(async () => {
+          const cached = await caches.match(req, { ignoreSearch: true });
+          return cached || new Response("", { status: 503 });
+        })
     );
     return;
   }
@@ -98,13 +104,10 @@ self.addEventListener("fetch", (event) => {
     caches.match(req, { ignoreSearch: true }).then((cached) => {
       const fetchRede = fetch(req)
         .then((res) => {
-          if (res && res.ok) {
-            const copia = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copia));
-          }
+          if (res && res.ok) guardarNoCache(req, res.clone());
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response("", { status: 503 }));
 
       return cached || fetchRede;
     })
