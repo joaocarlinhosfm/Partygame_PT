@@ -315,11 +315,13 @@ export function escutarSala(codigo, callback, { comoAnfitriao = false } = {}) {
   // Telemóveis lêem apenas nós públicos + o seu próprio nó privado (respeitando RTDB Rules)
   const estado = { meta: null, jogadores: {}, ronda: null, meuPrivado: null };
   let metaCarregada = false;
+  let jogadoresCarregado = false;
   let agendado = false;
   let ativo = true;
 
   const emitir = () => {
     if (!ativo || !metaCarregada) return;
+    if (estado.meta && !jogadoresCarregado) return;
     if (agendado) return;
     agendado = true;
     queueMicrotask(() => {
@@ -335,6 +337,9 @@ export function escutarSala(codigo, callback, { comoAnfitriao = false } = {}) {
       metaCarregada = true;
       estado.meta = null;
       emitir();
+    } else if (no === "jogadores") {
+      jogadoresCarregado = true;
+      emitir();
     }
   };
 
@@ -345,6 +350,7 @@ export function escutarSala(codigo, callback, { comoAnfitriao = false } = {}) {
       emitir();
     }, aoErroNo("meta")),
     fbMod.onValue(fbMod.ref(fbDb, `salas/${cod}/jogadores`), (s) => {
+      jogadoresCarregado = true;
       estado.jogadores = s.exists() ? s.val() : {};
       emitir();
     }, aoErroNo("jogadores")),
