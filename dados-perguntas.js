@@ -459,7 +459,42 @@ export const PAINEIS_RODA_SORTE = [
   { id: "rs57", tema: "Aventuras de carro", frase: "FAZ UM BARULHO MAS SÓ ÀS VEZES" },
   { id: "rs58", tema: "Aventuras de carro", frase: "ESTACIONAR EM SEGUNDA FILA" },
   { id: "rs59", tema: "Aventuras de carro", frase: "ANDAR NA RESERVA HÁ DOIS DIAS" },
-  { id: "rs60", tema: "Aventuras de carro", frase: "ESQUECER ONDE ESTACIONEI O CARRO" }
+  { id: "rs60", tema: "Aventuras de carro", frase: "ESQUECER ONDE ESTACIONEI O CARRO" },
+
+  // 13. Agora já é tarde
+  { id: "rs61", tema: "Agora já é tarde", frase: "DEIXEI O LUME LIGADO EM CASA" },
+  { id: "rs62", tema: "Agora já é tarde", frase: "CARREGUEI EM ENVIAR SEM LER" },
+  { id: "rs63", tema: "Agora já é tarde", frase: "CORTEI A FRANJA EM CASA" },
+  { id: "rs64", tema: "Agora já é tarde", frase: "JÁ COMI A CAIXA TODA DE BOLOS" },
+  { id: "rs65", tema: "Agora já é tarde", frase: "MANDEI A MENSAGEM À PESSOA ERRADA" },
+
+  // 14. A minha mãe está lá fora
+  { id: "rs66", tema: "A minha mãe está lá fora", frase: "ESCONDE JÁ ESSA BAGUNÇA TODA" },
+  { id: "rs67", tema: "A minha mãe está lá fora", frase: "FINGE QUE ESTÁVAMOS A ESTUDAR" },
+  { id: "rs68", tema: "A minha mãe está lá fora", frase: "TIRA O FRANGO DO CONGELADOR" },
+  { id: "rs69", tema: "A minha mãe está lá fora", frase: "DIZ QUE FUI EU QUE ARRUMEI" },
+  { id: "rs70", tema: "A minha mãe está lá fora", frase: "ABRE A PORTA SEM FAZER BARULHO" },
+
+  // 15. O pior lugar para adormecer
+  { id: "rs71", tema: "O pior lugar para adormecer", frase: "NO MEIO DE UMA REUNIÃO SÉRIA" },
+  { id: "rs72", tema: "O pior lugar para adormecer", frase: "NA CADEIRA DO DENTISTA" },
+  { id: "rs73", tema: "O pior lugar para adormecer", frase: "NO AUTOCARRO E PASSAR A PARAGEM" },
+  { id: "rs74", tema: "O pior lugar para adormecer", frase: "NO EXAME FINAL DA ESCOLA" },
+  { id: "rs75", tema: "O pior lugar para adormecer", frase: "NA FILA DA SEGURANÇA SOCIAL" },
+
+  // 16. Eu é que não me meto
+  { id: "rs76", tema: "Eu é que não me meto", frase: "NA DISCUSSÃO DOS VIZINHOS" },
+  { id: "rs77", tema: "Eu é que não me meto", frase: "A ARRUMAR A GARAGEM DO PAI" },
+  { id: "rs78", tema: "Eu é que não me meto", frase: "A ESCOLHER O FILME DE SEXTA" },
+  { id: "rs79", tema: "Eu é que não me meto", frase: "NA CONVERSA DE POLÍTICA" },
+  { id: "rs80", tema: "Eu é que não me meto", frase: "NO TRÂNSITO DA HORA DE PONTA" },
+
+  // 17. Fui jantar ao mexicano
+  { id: "rs81", tema: "Fui jantar ao mexicano", frase: "PEDI PICANTE E ARREPENDI-ME LOGO" },
+  { id: "rs82", tema: "Fui jantar ao mexicano", frase: "O TACO DESFEZ-SE TODO NA MÃO" },
+  { id: "rs83", tema: "Fui jantar ao mexicano", frase: "BEBI TRÊS LITROS DE ÁGUA FRIA" },
+  { id: "rs84", tema: "Fui jantar ao mexicano", frase: "GUACAMOLE POR TODO O CASACO" },
+  { id: "rs85", tema: "Fui jantar ao mexicano", frase: "A NOITE VAI SER MUITO LONGA" }
 ];
 
 export const EXPRESSOES_RABISCO_MALUCO = [
