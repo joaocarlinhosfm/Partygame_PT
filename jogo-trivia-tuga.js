@@ -75,7 +75,7 @@ export const JOGO_TRIVIA_TUGA = {
     const erradas = [0, 1, 2, 3].filter((i) => i !== indiceCerto);
     const eliminadas5050 = embaralhar(erradas).slice(0, 2);
 
-    const tempoLer = config.modoFamilia ? 4.5 : 3.5;
+    const tempoLer = config.modoFamilia ? 8.5 : 6.5;
     const tempoResponder = eFinal
       ? (config.modoFamilia ? 28 : 18)
       : (config.modoFamilia ? 25 : 16);

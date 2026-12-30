@@ -312,7 +312,7 @@ export const JOGO_RABISCO_MALUCO = {
     }
 
     if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
-    ctx.timers.agendar(() => this.avancarInventarTitulo(ctx), 2600);
+    ctx.timers.agendar(() => this.avancarInventarTitulo(ctx), 4500);
   },
 
   async avancarInventarTitulo(ctx) {

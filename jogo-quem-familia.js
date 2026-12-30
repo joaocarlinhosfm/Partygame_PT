@@ -31,6 +31,7 @@ export const JOGO_QUEM_FAMILIA = {
     const pergunta = this.escolherPergunta(usadasSet, config.filtro);
     const eFinal = numero === totalRondas;
     const tempoVotar = config.modoFamilia ? 40 : 25;
+    const segIntro = config.modoFamilia ? 9 : 7;
 
     return {
       estadoLocalTV: {
@@ -43,8 +44,8 @@ export const JOGO_QUEM_FAMILIA = {
         totalRondas,
         eFinal,
         fase: "PERGUNTA",
-        terminaEm: agoraServidor() + 4000,
-        duracaoSeg: 4,
+        terminaEm: agoraServidor() + segIntro * 1000,
+        duracaoSeg: segIntro,
         perguntaId: pergunta.id,
         dadosPublicos: {
           textoPergunta: pergunta.texto,

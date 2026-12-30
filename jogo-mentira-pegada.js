@@ -40,6 +40,7 @@ export const JOGO_MENTIRA_PEGADA = {
     const eFinal = numero === totalRondas;
     const tempoMentir = config.modoFamilia ? 75 : 50;
     const tempoVotar = config.modoFamilia ? 45 : 30;
+    const segIntro = config.modoFamilia ? 10 : 8;
 
     const textosVerdade = [facto.verdade, ...(facto.sinonimos || [])];
     const hashesVerdade = textosVerdade.map((t) => hashCurto(normalizarTexto(t)));
@@ -56,8 +57,8 @@ export const JOGO_MENTIRA_PEGADA = {
         totalRondas,
         eFinal,
         fase: "PERGUNTA",
-        terminaEm: agoraServidor() + 5000,
-        duracaoSeg: 5,
+        terminaEm: agoraServidor() + segIntro * 1000,
+        duracaoSeg: segIntro,
         perguntaId: facto.id,
         dadosPublicos: {
           frase: facto.frase,

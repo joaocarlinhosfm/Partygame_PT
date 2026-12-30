@@ -1035,7 +1035,8 @@ async function iniciarPartida() {
     mostrarTelaTV("REGRAS");
     toze.falarEvento("regras");
 
-    timers.contar(8000, (prog) => {
+    const duracaoRegrasMs = app.config.modoFamilia ? 22000 : 18000;
+    timers.contar(duracaoRegrasMs, (prog) => {
       dom.regrasBarra.style.setProperty("--prog", String(prog));
     }, () => comecarRonda(1));
   } catch (e) {
@@ -1379,7 +1380,7 @@ async function mostrarTabelaIntermedia() {
     toze.falarEvento("tabela", { nome: ordenados[0].nome, pontos: ordenados[0].pontos || 0 });
   }
 
-  timers.agendar(() => comecarRonda(rondaNum + 1), 5400);
+  timers.agendar(() => comecarRonda(rondaNum + 1), 7500);
 }
 
 async function mostrarPodioFinal() {

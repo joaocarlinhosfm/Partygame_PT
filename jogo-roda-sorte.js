@@ -441,8 +441,8 @@ export const JOGO_RODA_SORTE = {
         totalRondas,
         eFinal,
         fase: precisaSorteio ? "SORTEIO" : (eRelampago ? "RELAMPAGO_INTRO" : "PAINEL_INTRO"),
-        terminaEm: agoraServidor() + (precisaSorteio ? 6400 : 3200),
-        duracaoSeg: precisaSorteio ? 6 : 3,
+        terminaEm: agoraServidor() + (precisaSorteio ? 6400 : (eRelampago ? 5500 : 4500)),
+        duracaoSeg: precisaSorteio ? 6 : (eRelampago ? 6 : 5),
         perguntaId: painel.id,
         dadosPublicos: {
           versao: 1,
@@ -505,9 +505,9 @@ export const JOGO_RODA_SORTE = {
       }, 5200 + pausaSorteioMs);
     } else if (ctx.rondaFirebase.fase === "RELAMPAGO_INTRO") {
       ctx.toze.falarEvento("rs_relampago");
-      ctx.timers.agendar(() => this.iniciarPainelRelampago(ctx), 3000);
+      ctx.timers.agendar(() => this.iniciarPainelRelampago(ctx), 5500);
     } else {
-      ctx.timers.agendar(() => this.iniciarTurno(ctx), 2600);
+      ctx.timers.agendar(() => this.iniciarTurno(ctx), 4500);
     }
   },
 

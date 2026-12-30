@@ -170,7 +170,7 @@ export class ApresentadorToZe {
     if (this.balaoEl) this.balaoEl.classList.remove("is-visivel");
   }
 
-  falarEvento(evento, variaveis = {}, duracaoBalaoMs = 5200) {
+  falarEvento(evento, variaveis = {}, duracaoBalaoMs = 6800) {
     const bloco = FALAS_TOZE[evento];
     if (!bloco) return;
     const pool = bloco[this.filtro] && bloco[this.filtro].length
@@ -194,7 +194,7 @@ export class ApresentadorToZe {
     this.falarTexto(textoFinal, bloco.emocao || "idle", duracaoBalaoMs);
   }
 
-  falarTexto(texto, emocao = "idle", duracaoBalaoMs = 5200) {
+  falarTexto(texto, emocao = "idle", duracaoBalaoMs = 6800) {
     this.calar();
     this.definirEmocao(emocao, Math.max(2600, duracaoBalaoMs));
 
