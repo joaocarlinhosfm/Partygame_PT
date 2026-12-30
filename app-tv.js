@@ -121,7 +121,6 @@ const dom = {
   defModoFamilia: document.getElementById("def-modo-familia"),
   defSom: document.getElementById("def-som"),
   defTeste2: document.getElementById("def-teste-2"),
-  defTeste1: document.getElementById("def-teste-1"),
   btnDefTesteSolo: document.getElementById("btn-def-teste-solo"),
 
   modalPausa: document.getElementById("modal-pausa"),
@@ -370,7 +369,7 @@ function focarPadraoTelaTV(nomeEstado) {
         alvo = dom.btnSplashIrModos || document.querySelector(".app-tv .splash-escolha-dupla button");
       }
     } else if (nomeEstado === "MENU") alvo = document.querySelector(".app-tv .tela.is-active .cartao-jogo:not(:disabled)");
-    else if (nomeEstado === "LOBBY") alvo = dom.btnComecar && !dom.btnComecar.disabled ? dom.btnComecar : dom.btnTrocarJogo;
+    else if (nomeEstado === "LOBBY") alvo = dom.btnLobbyComecar && !dom.btnLobbyComecar.disabled ? dom.btnLobbyComecar : dom.btnTrocarJogo;
     else if (nomeEstado === "PODIO") alvo = dom.btnPodioRepetir;
     if (!alvo || alvo.offsetParent === null || alvo.disabled) {
       const lista = obterAlvosDpadTV();
@@ -511,7 +510,22 @@ function sincronizarCamposDefinicoes() {
   dom.defModoFamilia.checked = Boolean(app.config.modoFamilia);
   dom.defSom.checked = Boolean(app.config.somAtivo);
   dom.defTeste2.checked = Boolean(app.config.modoTeste2);
-  if (dom.defTeste1) dom.defTeste1.checked = Boolean(app.config.modoTeste1);
+  if (dom.btnDefTesteSolo) {
+    const soloAtivo = Boolean(app.config.modoTeste1);
+    dom.btnDefTesteSolo.setAttribute("aria-pressed", soloAtivo ? "true" : "false");
+    dom.btnDefTesteSolo.textContent = app.codigoSala
+      ? (soloAtivo ? "✓ Desativar teste (1 jogador)" : "🧪 Ativar teste (1 jogador)")
+      : (soloAtivo ? "🧪 Abrir jogos (1 jogador ativo)" : "🧪 Testar sozinho (1 jogador)");
+  }
+}
+
+function atualizarBadgeTopoTV() {
+  if (!dom.badgeModo) return;
+  const partes = [];
+  if (MODO_LOCAL) partes.push("Modo local");
+  if (app.config.modoTeste1) partes.push("Teste 1 jog.");
+  dom.badgeModo.textContent = partes.join(" · ");
+  dom.badgeModo.classList.toggle("is-oculto", partes.length === 0);
 }
 
 function sincronizarBadgesModoHub() {
@@ -547,6 +561,7 @@ function aplicarConfigLocal(cfg) {
     localStorage.setItem("serao_toze_voz_pt", app.config.vozPtUri || "");
   } catch {}
 
+  atualizarBadgeTopoTV();
   sincronizarCamposDefinicoes();
   sincronizarBadgesModoHub();
 }
@@ -689,7 +704,7 @@ function ligarEventosUI() {
     toze.somGlobalAtivo = somAnt;
   });
 
-  const lerCamposDefinicoes = (forcarSolo = false) => {
+  const lerCamposDefinicoes = (modoTeste1 = app.config.modoTeste1) => {
     const rondasLidas = Number(dom.defRondas.value);
     return {
       tema: dom.defTema.value,
@@ -701,7 +716,7 @@ function ligarEventosUI() {
       modoFamilia: dom.defModoFamilia.checked,
       somAtivo: dom.defSom.checked,
       modoTeste2: dom.defTeste2.checked,
-      modoTeste1: forcarSolo ? true : Boolean(dom.defTeste1?.checked)
+      modoTeste1: Boolean(modoTeste1)
     };
   };
 
@@ -725,7 +740,8 @@ function ligarEventosUI() {
   dom.btnDefTesteSolo?.addEventListener("click", async () => {
     audio.desbloquear();
     audio.tocar("clique");
-    aplicarConfigLocal(lerCamposDefinicoes(true));
+    const novoSolo = app.codigoSala ? !app.config.modoTeste1 : true;
+    aplicarConfigLocal(lerCamposDefinicoes(novoSolo));
     fecharModalAcessivel(dom.modalDef);
     if (app.codigoSala) {
       await persistirConfigSala();
@@ -736,7 +752,7 @@ function ligarEventosUI() {
   });
 
   dom.btnGuardarDef.addEventListener("click", async () => {
-    aplicarConfigLocal(lerCamposDefinicoes(false));
+    aplicarConfigLocal(lerCamposDefinicoes(app.config.modoTeste1));
     fecharModalAcessivel(dom.modalDef);
     await persistirConfigSala();
     atualizarBotaoComecarLobby();
