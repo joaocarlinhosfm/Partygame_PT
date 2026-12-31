@@ -6,11 +6,14 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
+import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -18,10 +21,15 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONArray
+import org.json.JSONObject
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private var tts: TextToSpeech? = null
+    private var ttsReady = false
     private var lastBackPressMs = 0L
 
     companion object {
@@ -67,6 +75,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             setInitialScale(0)
+            addJavascriptInterface(TtsBridge(), "AndroidTTS")
             webChromeClient = WebChromeClient()
             webViewClient = object : WebViewClient() {
                 override fun onPageFinished(view: WebView, url: String?) {
@@ -122,8 +131,116 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(webView)
         ativarEcraInteiro()
+        iniciarTTS()
         webView.requestFocus()
         webView.loadUrl(GAME_URL)
+    }
+
+    private fun iniciarTTS() {
+        tts = TextToSpeech(this) { status ->
+            if (status != TextToSpeech.SUCCESS) {
+                ttsReady = false
+                return@TextToSpeech
+            }
+            val ptPt = Locale("pt", "PT")
+            val res = tts?.setLanguage(ptPt)
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts?.setLanguage(Locale("pt"))
+            }
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {
+                    emitirEventoTts(utteranceId, "start")
+                }
+
+                override fun onDone(utteranceId: String?) {
+                    emitirEventoTts(utteranceId, "end")
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    emitirEventoTts(utteranceId, "error")
+                }
+
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    emitirEventoTts(utteranceId, "error")
+                }
+            })
+            ttsReady = true
+            runOnUiThread {
+                webView.evaluateJavascript("window.__onAndroidTtsReady && window.__onAndroidTtsReady();", null)
+            }
+        }
+    }
+
+    private fun emitirEventoTts(utteranceId: String?, tipo: String) {
+        val seq = utteranceId?.toIntOrNull() ?: return
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.__onAndroidTtsEvent && window.__onAndroidTtsEvent($seq, '$tipo');",
+                null
+            )
+        }
+    }
+
+    inner class TtsBridge {
+        @JavascriptInterface
+        fun isAvailable(): Boolean = ttsReady && tts != null
+
+        @JavascriptInterface
+        fun getVoices(): String {
+            val engine = tts ?: return "[]"
+            if (!ttsReady) return "[]"
+            val arr = JSONArray()
+            try {
+                val vozes = engine.voices ?: emptySet()
+                for (v in vozes) {
+                    val lang = v.locale?.toLanguageTag() ?: ""
+                    if (lang.lowercase(Locale.ROOT).startsWith("pt")) {
+                        arr.put(
+                            JSONObject().apply {
+                                put("name", v.name)
+                                put("voiceURI", v.name)
+                                put("lang", lang)
+                            }
+                        )
+                    }
+                }
+            } catch (_: Exception) {
+            }
+            return arr.toString()
+        }
+
+        @JavascriptInterface
+        fun speak(texto: String, rate: Float, pitch: Float, voiceName: String, seq: Int) {
+            val engine = tts ?: return
+            if (!ttsReady) {
+                emitirEventoTts(seq.toString(), "error")
+                return
+            }
+            runOnUiThread {
+                try {
+                    engine.setSpeechRate(rate.coerceIn(0.6f, 1.5f))
+                    engine.setPitch(pitch.coerceIn(0.6f, 1.5f))
+                    if (voiceName.isNotBlank()) {
+                        val escolhida = engine.voices?.firstOrNull { it.name == voiceName }
+                        if (escolhida != null) engine.voice = escolhida
+                    }
+                    engine.speak(texto, TextToSpeech.QUEUE_FLUSH, null, seq.toString())
+                } catch (_: Exception) {
+                    emitirEventoTts(seq.toString(), "error")
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun stop() {
+            runOnUiThread {
+                try {
+                    tts?.stop()
+                } catch (_: Exception) {
+                }
+            }
+        }
     }
 
     private fun ativarEcraInteiro() {
@@ -176,11 +293,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        try { tts?.stop() } catch (_: Exception) {}
         webView.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
+        try {
+            tts?.stop()
+            tts?.shutdown()
+        } catch (_: Exception) {}
+        tts = null
         webView.destroy()
         super.onDestroy()
     }

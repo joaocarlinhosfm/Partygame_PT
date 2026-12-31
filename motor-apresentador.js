@@ -24,7 +24,7 @@ export class ApresentadorToZe {
     this.balaoEl = balaoEl;
     this.textoEl = textoEl;
 
-    this.modoVoz = "pt"; // 'pt' | 'cartoon' | 'mudo'
+    this.modoVoz = "audio"; // 'audio' | 'pt' | 'cartoon' | 'mudo'
     this.vozPreferidaUri = "";
     this.somGlobalAtivo = true;
     this.rafAtivo = false;
@@ -36,6 +36,10 @@ export class ApresentadorToZe {
     this.balaoTimer = null;
     this.cartoonTimer = null;
     this.historicoFalas = [];
+    this.historicoAudio = [];
+    this.manifestoAudio = null;
+    this.audioPlayer = null;
+    this.usandoAndroidTTS = false;
 
     this.aFalar = false;
     this.bocaAberta = 0;
@@ -46,20 +50,73 @@ export class ApresentadorToZe {
     this.vozesPt = [];
     this.onVozesAtualizadas = null;
 
-    if ("speechSynthesis" in window) {
-      const carregarVozes = () => {
+    this.carregarManifestoAudio();
+    this.iniciarMotoresVoz();
+
+    this.iniciarVisual();
+  }
+
+  carregarManifestoAudio() {
+    if (typeof fetch !== "function") return;
+    fetch("./audio/mila/manifest.json", { cache: "no-cache" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((dados) => {
+        if (dados && typeof dados === "object") this.manifestoAudio = dados;
+      })
+      .catch(() => {});
+  }
+
+  iniciarMotoresVoz() {
+    const carregarVozes = () => {
+      // Prioriza a ponte nativa AndroidTTS quando corre no APK da Android TV
+      if (window.AndroidTTS && typeof window.AndroidTTS.isAvailable === "function" && window.AndroidTTS.isAvailable()) {
+        this.usandoAndroidTTS = true;
+        try {
+          const lista = JSON.parse(window.AndroidTTS.getVoices() || "[]");
+          if (Array.isArray(lista)) {
+            this.vozesPt = lista.sort((a, b) => this.pontuarVoz(b) - this.pontuarVoz(a));
+          }
+        } catch {
+          this.vozesPt = [];
+        }
+        if (typeof this.onVozesAtualizadas === "function") {
+          this.onVozesAtualizadas(this.vozesPt);
+        }
+        return;
+      }
+
+      if ("speechSynthesis" in window) {
         const todas = window.speechSynthesis.getVoices() || [];
         const pt = todas.filter((v) => v.lang && v.lang.toLowerCase().startsWith("pt"));
         this.vozesPt = pt.sort((a, b) => this.pontuarVoz(b) - this.pontuarVoz(a));
         if (typeof this.onVozesAtualizadas === "function") {
           this.onVozesAtualizadas(this.vozesPt);
         }
-      };
-      carregarVozes();
+      }
+    };
+
+    window.__onAndroidTtsReady = () => carregarVozes();
+    window.__onAndroidTtsEvent = (seq, tipo) => {
+      if (seq !== (this.falaSeq || 0)) return;
+      if (tipo === "start") {
+        this.aFalar = true;
+        audio.definirDuckMusica(true);
+      } else if (tipo === "end") {
+        this.aFalar = false;
+        this.bocaAberta = 0;
+        audio.definirDuckMusica(false);
+      } else if (tipo === "error") {
+        this.aFalar = false;
+        this.bocaAberta = 0;
+        audio.definirDuckMusica(false);
+        this.falarCartoon(this._ultimoTextoFala || "");
+      }
+    };
+
+    carregarVozes();
+    if ("speechSynthesis" in window) {
       window.speechSynthesis.onvoiceschanged = carregarVozes;
     }
-
-    this.iniciarVisual();
   }
 
   pontuarVoz(v) {
@@ -162,6 +219,15 @@ export class ApresentadorToZe {
     clearTimeout(this.cartoonTimer);
     clearTimeout(this.balaoTimer);
     clearTimeout(this.falaTimer);
+    if (this.audioPlayer) {
+      try {
+        this.audioPlayer.pause();
+        this.audioPlayer.currentTime = 0;
+      } catch {}
+    }
+    if (window.AndroidTTS && typeof window.AndroidTTS.stop === "function") {
+      try { window.AndroidTTS.stop(); } catch {}
+    }
     if ("speechSynthesis" in window) {
       try { window.speechSynthesis.cancel(); } catch {}
     }
@@ -192,11 +258,15 @@ export class ApresentadorToZe {
       return variaveis[chave] !== undefined ? String(variaveis[chave]) : "";
     });
 
-    this.falarTexto(textoFinal, bloco.emocao || "idle", duracaoBalaoMs);
+    this.falarTexto(textoFinal, bloco.emocao || "idle", duracaoBalaoMs, {
+      evento,
+      textoOriginal: escolhida
+    });
   }
 
-  falarTexto(texto, emocao = "idle", duracaoBalaoMs = 6800) {
+  falarTexto(texto, emocao = "idle", duracaoBalaoMs = 6800, meta = {}) {
     this.calar();
+    this._ultimoTextoFala = texto;
     this.definirEmocao(emocao, Math.max(2600, duracaoBalaoMs));
 
     if (this.textoEl && this.balaoEl) {
@@ -212,9 +282,121 @@ export class ApresentadorToZe {
       return;
     }
 
-    if (this.modoVoz === "pt" && "speechSynthesis" in window && this.vozesPt.length) {
+    if (this.modoVoz === "audio") {
+      if (this.falarAudioEstudio(meta.evento, meta.textoOriginal || texto, texto)) return;
+      // Fallback caso o manifesto ainda não tenha carregado ou evento não exista
+      this.falarPorSistemaOuCartoon(texto);
+      return;
+    }
+
+    if (this.modoVoz === "pt") {
+      this.falarPorSistemaOuCartoon(texto);
+      return;
+    }
+
+    this.falarCartoon(texto);
+  }
+
+  falarPorSistemaOuCartoon(texto) {
+    if (window.AndroidTTS && typeof window.AndroidTTS.isAvailable === "function" && window.AndroidTTS.isAvailable()) {
+      this.falarAndroidTTS(texto);
+    } else if ("speechSynthesis" in window && this.vozesPt.length) {
       this.falarWebSpeech(texto);
     } else {
+      this.falarCartoon(texto);
+    }
+  }
+
+  obterProsodiaEmocao() {
+    return {
+      idle: { rate: 1.01, pitch: 0.98 },
+      boas_vindas: { rate: 1.03, pitch: 1.01 },
+      acenar: { rate: 1.04, pitch: 1.02 },
+      festa: { rate: 1.06, pitch: 1.04 },
+      gargalhada: { rate: 1.08, pitch: 1.06 },
+      surpreso: { rate: 1.0, pitch: 1.05 },
+      choque: { rate: 0.97, pitch: 1.04 },
+      provocar: { rate: 0.96, pitch: 0.94 },
+      olhar_desconfiado: { rate: 0.95, pitch: 0.93 },
+      impaciente: { rate: 1.06, pitch: 0.96 }
+    }[this.emocao] || { rate: 1.01, pitch: 0.98 };
+  }
+
+  falarAudioEstudio(evento, textoOriginal, textoFallback) {
+    if (!evento || !this.manifestoAudio || !Array.isArray(this.manifestoAudio[evento])) return false;
+    const entradas = this.manifestoAudio[evento];
+    if (!entradas.length) return false;
+
+    const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
+    const alvoNorm = norm(textoOriginal);
+    let escolhida = entradas.find((e) => norm(e.texto) === alvoNorm);
+
+    if (!escolhida) {
+      let candidatas = entradas.filter((e) => !this.historicoAudio.includes(e.file));
+      if (!candidatas.length) candidatas = entradas;
+      escolhida = candidatas[Math.floor(Math.random() * candidatas.length)];
+    }
+
+    this.historicoAudio.push(escolhida.file);
+    if (this.historicoAudio.length > 25) this.historicoAudio.shift();
+
+    const seq = this.falaSeq || 0;
+    const url = `./audio/mila/${escolhida.file}`;
+    try {
+      if (!this.audioPlayer) {
+        this.audioPlayer = new Audio();
+        this.audioPlayer.preload = "auto";
+      }
+      const player = this.audioPlayer;
+      player.pause();
+      player.onplay = () => {
+        if (seq !== this.falaSeq) return;
+        this.aFalar = true;
+        audio.definirDuckMusica(true);
+      };
+      player.onended = () => {
+        if (seq !== this.falaSeq) return;
+        this.aFalar = false;
+        this.bocaAberta = 0;
+        audio.definirDuckMusica(false);
+      };
+      player.onerror = () => {
+        if (seq !== this.falaSeq) return;
+        this.aFalar = false;
+        this.bocaAberta = 0;
+        audio.definirDuckMusica(false);
+        this.falarPorSistemaOuCartoon(textoFallback);
+      };
+      player.src = url;
+      player.volume = 1;
+      const prom = player.play();
+      if (prom && typeof prom.catch === "function") {
+        prom.catch(() => {
+          if (seq !== this.falaSeq) return;
+          this.falarPorSistemaOuCartoon(textoFallback);
+        });
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  falarAndroidTTS(texto) {
+    const seq = this.falaSeq || 0;
+    try {
+      const prosodia = this.obterProsodiaEmocao();
+      const voz = this.obterVozAtiva();
+      const voiceName = voz ? voz.name : "";
+      this.falaTimer = setTimeout(() => {
+        if (seq !== this.falaSeq) return;
+        try {
+          window.AndroidTTS.speak(texto, prosodia.rate, prosodia.pitch, voiceName, seq);
+        } catch {
+          this.falarCartoon(texto);
+        }
+      }, 20);
+    } catch {
       this.falarCartoon(texto);
     }
   }

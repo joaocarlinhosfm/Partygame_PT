@@ -187,7 +187,7 @@ function carregarConfigLocalTV() {
     totalRondas: 6,
     filtro: "familia",
     modoFamilia: true,
-    vozToze: "pt",
+    vozToze: "audio",
     vozPtUri: "",
     somAtivo: true,
     musicaAtiva: false,
@@ -202,7 +202,7 @@ function carregarConfigLocalTV() {
       if ([4, 5, 6, 8].includes(Number(salvo.totalRondas))) base.totalRondas = Number(salvo.totalRondas);
       if (["familia", "amigos"].includes(salvo.filtro)) base.filtro = salvo.filtro;
       if (typeof salvo.modoFamilia === "boolean") base.modoFamilia = salvo.modoFamilia;
-      if (["pt", "cartoon", "mudo"].includes(salvo.vozToze)) base.vozToze = salvo.vozToze;
+      if (["audio", "pt", "cartoon", "mudo"].includes(salvo.vozToze)) base.vozToze = salvo.vozToze;
       if (typeof salvo.vozPtUri === "string") base.vozPtUri = salvo.vozPtUri;
       if (typeof salvo.somAtivo === "boolean") base.somAtivo = salvo.somAtivo;
       if (typeof salvo.musicaAtiva === "boolean") base.musicaAtiva = salvo.musicaAtiva;
@@ -735,7 +735,7 @@ function ligarEventosUI() {
     toze.somGlobalAtivo = true;
     toze.modoVoz = dom.defVoz.value;
     toze.vozPreferidaUri = dom.defVozPt?.value || "";
-    toze.falarTexto("Boa noite, família! Quem está pronto para começar o serão?", "boas_vindas", 4500);
+    toze.falarTexto("Boa noite, família! Quem está pronto para começar o serão?", "boas_vindas", 4500, { evento: "__teste__" });
     // Restaura preferências sem cancelar o áudio de teste em curso
     toze.modoVoz = modoAnt;
     toze.vozPreferidaUri = vozAnt;

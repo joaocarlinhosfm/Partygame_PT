@@ -1,0 +1,1124 @@
+{
+  "__teste__": [
+    {
+      "file": "__teste___0.mp3",
+      "texto": "Boa noite, família! Quem está pronto para começar o serão?"
+    }
+  ],
+  "menu": [
+    {
+      "file": "menu_0.mp3",
+      "texto": "Boa noite, sala! Escolham lá o jogo antes que o sofá arrefeça!"
+    },
+    {
+      "file": "menu_1.mp3",
+      "texto": "Bem-vindos ao Serão em Família! O microfone está quente e eu estou pronta!"
+    },
+    {
+      "file": "menu_2.mp3",
+      "texto": "Quem manda no comando hoje? Escolham um minijogo e vamos a isto!"
+    },
+    {
+      "file": "menu_3.mp3",
+      "texto": "Fato passado a ferro, laço alinhado e zero paciência para empates! Escolham o jogo!"
+    },
+    {
+      "file": "menu_4.mp3",
+      "texto": "Atenção que hoje ninguém sai deste sofá sem rir ou sem reclamar dos pontos!"
+    },
+    {
+      "file": "menu_5.mp3",
+      "texto": "Ora boa noite, malta! Escolham lá o jogo antes que comecem as desculpas!"
+    },
+    {
+      "file": "menu_6.mp3",
+      "texto": "Microfone ligado, juízo desligado! O que vamos jogar hoje?"
+    },
+    {
+      "file": "menu_7.mp3",
+      "texto": "Já têm os telemóveis carregados ou vão pôr a culpa na bateria outra vez?"
+    },
+    {
+      "file": "menu_8.mp3",
+      "texto": "Bem-vindos ao serão onde as amizades são postas à prova por pontos a fingir!"
+    },
+    {
+      "file": "menu_9.mp3",
+      "texto": "Porra, escolham lá o jogo que eu não tenho a noite toda!"
+    }
+  ],
+  "lobby_aberto": [
+    {
+      "file": "lobby_aberto_0.mp3",
+      "texto": "Sala aberta! Apontem lá a câmara do telemóvel para o código QR!"
+    },
+    {
+      "file": "lobby_aberto_1.mp3",
+      "texto": "O código está no ecrã! Quem chegar primeiro fica com o comando VIP!"
+    },
+    {
+      "file": "lobby_aberto_2.mp3",
+      "texto": "Entrem todos com calma... ou a correr para apanhar o lugar VIP!"
+    },
+    {
+      "file": "lobby_aberto_3.mp3",
+      "texto": "Atenção família: telemóveis a apontar para a TV como se fosse um eclipse!"
+    },
+    {
+      "file": "lobby_aberto_4.mp3",
+      "texto": "Telemóveis na mão, pessoal! O primeiro a entrar manda nisto tudo!"
+    },
+    {
+      "file": "lobby_aberto_5.mp3",
+      "texto": "Código QR na TV! Quem for lento fica para o banco dos suplentes!"
+    },
+    {
+      "file": "lobby_aberto_6.mp3",
+      "texto": "Bora lá escanear isso antes que o Wi-Fi da sala decida tirar folga!"
+    },
+    {
+      "file": "lobby_aberto_7.mp3",
+      "texto": "Deixem de fazer scroll no TikTok e entrem lá na sala, pá!"
+    }
+  ],
+  "vip_entrou": [
+    {
+      "file": "vip_entrou_0.mp3",
+      "texto": "Olha o nosso VIP! Chegou primeiro e mandou logo no comando. Respeitem a chefia!"
+    },
+    {
+      "file": "vip_entrou_1.mp3",
+      "texto": "Temos VIP na sala! Já assumiu o controlo do serão!"
+    },
+    {
+      "file": "vip_entrou_2.mp3",
+      "texto": "Aplausos para quem entrou à velocidade da luz e ficou com a coroa VIP!"
+    },
+    {
+      "file": "vip_entrou_3.mp3",
+      "texto": "Acaba de chegar a chefia do comando! Não abusem da sorte!"
+    }
+  ],
+  "jogador_entrou": [
+    {
+      "file": "jogador_entrou_0.mp3",
+      "texto": "Atenção que entrou mais alguém na sala! Agora é que a coisa aquece!"
+    },
+    {
+      "file": "jogador_entrou_1.mp3",
+      "texto": "Bem-vindo ao palco! Alguém esconda as mentiras!"
+    },
+    {
+      "file": "jogador_entrou_2.mp3",
+      "texto": "Mais um craque na sala! Já temos mesa composta para a confusão!"
+    },
+    {
+      "file": "jogador_entrou_3.mp3",
+      "texto": "Palmas para quem acaba de aterrar no estúdio diretamente do sofá!"
+    },
+    {
+      "file": "jogador_entrou_4.mp3",
+      "texto": "Aí vem reforço! O nível de caos acabou de subir!"
+    }
+  ],
+  "lobby_parado": [
+    {
+      "file": "lobby_parado_0.mp3",
+      "texto": "O código QR não morde, malta! Apontem lá essa câmara que o serão não se faz sozinho."
+    },
+    {
+      "file": "lobby_parado_1.mp3",
+      "texto": "Estou aqui de microfone na mão... falta alguém encontrar os óculos para ler o código?"
+    },
+    {
+      "file": "lobby_parado_2.mp3",
+      "texto": "Se demorarem mais um bocadinho, eu própria pego num telemóvel e jogo contra mim!"
+    },
+    {
+      "file": "lobby_parado_3.mp3",
+      "texto": "Malta, eu ganho à hora mas não é para ficar a olhar para um código parado!"
+    },
+    {
+      "file": "lobby_parado_4.mp3",
+      "texto": "Bora lá, pessoal! O código não vai ficar aí até ao Natal!"
+    },
+    {
+      "file": "lobby_parado_5.mp3",
+      "texto": "Isto é para jogar hoje ou só quando a próxima novela acabar?"
+    },
+    {
+      "file": "lobby_parado_6.mp3",
+      "texto": "Mexam esses dedos! O meu laço vermelho não brilha de graça!"
+    },
+    {
+      "file": "lobby_parado_7.mp3",
+      "texto": "Despachem-se lá, pá! Até uma tartaruga de bengala já tinha entrado na sala!"
+    }
+  ],
+  "regras": [
+    {
+      "file": "regras_0.mp3",
+      "texto": "Olhos na TV! Regras rápidas em três tempos e arrancamos já!"
+    },
+    {
+      "file": "regras_1.mp3",
+      "texto": "Prestem atenção às regras para depois ninguém dizer que não sabia!"
+    },
+    {
+      "file": "regras_2.mp3",
+      "texto": "Vou explicar isto depressinha para ninguém adormecer no intervalo!"
+    },
+    {
+      "file": "regras_3.mp3",
+      "texto": "Atenção às instruções — ler as regras também dá vantagem!"
+    },
+    {
+      "file": "regras_4.mp3",
+      "texto": "Regras rápidas, malta! E sem fazer batota a espreitar o telemóvel do lado!"
+    },
+    {
+      "file": "regras_5.mp3",
+      "texto": "Leiam lá isto antes de dizerem que o jogo está estragado!"
+    },
+    {
+      "file": "regras_6.mp3",
+      "texto": "Dois minutos de atenção que a seguir é só caos organizado!"
+    },
+    {
+      "file": "regras_7.mp3",
+      "texto": "Quem não ler isto agora que não venha chorar depois, combinado?"
+    }
+  ],
+  "resposta_rapida": [
+    {
+      "file": "resposta_rapida_0.mp3",
+      "texto": "Uau, respondeu num piscar de olhos! Ou sabe tudo ou carregou à sorte!"
+    },
+    {
+      "file": "resposta_rapida_1.mp3",
+      "texto": "Que rapidez! Nem deixou a pergunta arrefecer!"
+    },
+    {
+      "file": "resposta_rapida_2.mp3",
+      "texto": "Velocidade máxima! Agora falta saber se foi genial ou precipitado!"
+    },
+    {
+      "file": "resposta_rapida_3.mp3",
+      "texto": "Nem pensou duas vezes! Admiro a coragem, duvido do resultado!"
+    }
+  ],
+  "falta_um": [
+    {
+      "file": "falta_um_0.mp3",
+      "texto": "Estamos todos a olhar para ti! Não precisas de escrever um romance!"
+    },
+    {
+      "file": "falta_um_1.mp3",
+      "texto": "Falta só uma pessoa! Força nisso que o relógio está a contar!"
+    },
+    {
+      "file": "falta_um_2.mp3",
+      "texto": "Toda a sala à espera... sem pressão, claro!"
+    },
+    {
+      "file": "falta_um_3.mp3",
+      "texto": "Anda lá, o relógio não espera por inspiração divina! Despacha isso!"
+    }
+  ],
+  "tempo_esgotado": [
+    {
+      "file": "tempo_esgotado_0.mp3",
+      "texto": "Tempo esgotado! Mãos no ar e olhos na TV!"
+    },
+    {
+      "file": "tempo_esgotado_1.mp3",
+      "texto": "Acabou o tempo! Quem respondeu, respondeu!"
+    },
+    {
+      "file": "tempo_esgotado_2.mp3",
+      "texto": "Plim-plim! Fechou a bilheteira — agora é hora da verdade!"
+    },
+    {
+      "file": "tempo_esgotado_3.mp3",
+      "texto": "Já está! Larga o telemóvel antes que o botão parta!"
+    },
+    {
+      "file": "tempo_esgotado_4.mp3",
+      "texto": "Piiii! Acabou o tempo! Vamos ver que pérolas saíram daí!"
+    },
+    {
+      "file": "tempo_esgotado_5.mp3",
+      "texto": "Fim de linha! Quem não escreveu, agora vê os outros brilhar!"
+    },
+    {
+      "file": "tempo_esgotado_6.mp3",
+      "texto": "Acabou! Ninguém chora por mais cinco segundos!"
+    },
+    {
+      "file": "tempo_esgotado_7.mp3",
+      "texto": "Tarde demais! Quem ficou a dormir agora aguenta-se!"
+    }
+  ],
+  "qf_unanimidade": [
+    {
+      "file": "qf_unanimidade_0.mp3",
+      "texto": "Unanimidade total na sala! A família falou e não deixou margem para dúvidas!"
+    },
+    {
+      "file": "qf_unanimidade_1.mp3",
+      "texto": "Toda a gente votou no mesmo! Isto já parece reunião de condomínio!"
+    },
+    {
+      "file": "qf_unanimidade_2.mp3",
+      "texto": "Decisão unânime! Nem sequer houve discussão!"
+    }
+  ],
+  "qf_autovoto": [
+    {
+      "file": "qf_autovoto_0.mp3",
+      "texto": "Que confiança! Votou em si próprio sem pestanejar!"
+    },
+    {
+      "file": "qf_autovoto_1.mp3",
+      "texto": "Amor próprio ao mais alto nível! A votar em casa mesmo!"
+    },
+    {
+      "file": "qf_autovoto_2.mp3",
+      "texto": "Olha a lata, votou no próprio nome!"
+    }
+  ],
+  "qf_empate": [
+    {
+      "file": "qf_empate_0.mp3",
+      "texto": "Temos empate no topo! A família ficou dividida ao meio!"
+    },
+    {
+      "file": "qf_empate_1.mp3",
+      "texto": "Empate renhido! Pontos divididos para quem apontou aos dois da frente!"
+    },
+    {
+      "file": "qf_empate_2.mp3",
+      "texto": "Nem o VAR desempata isto! Metade diz um, metade diz outro!"
+    },
+    {
+      "file": "qf_empate_3.mp3",
+      "texto": "Que equilíbrio! Esta família não se consegue decidir nem sobre isto!"
+    },
+    {
+      "file": "qf_empate_4.mp3",
+      "texto": "Empate! Ninguém se consegue decidir nesta sala!"
+    },
+    {
+      "file": "qf_empate_5.mp3",
+      "texto": "Divisão total! Isto agora dava direito a debate televisivo!"
+    },
+    {
+      "file": "qf_empate_6.mp3",
+      "texto": "Empate técnico! Ambos têm culpa no cartório!"
+    },
+    {
+      "file": "qf_empate_7.mp3",
+      "texto": "Bolas, vocês nem para apontar o dedo se entendem!"
+    }
+  ],
+  "qf_vencedor": [
+    {
+      "file": "qf_vencedor_0.mp3",
+      "texto": "A família decidiu! A coroa desta ronda já tem dono!"
+    },
+    {
+      "file": "qf_vencedor_1.mp3",
+      "texto": "Temos vencedor claro! Ninguém escapa ao veredicto do sofá!"
+    },
+    {
+      "file": "qf_vencedor_2.mp3",
+      "texto": "A votação fechou e o resultado está no ecrã!"
+    }
+  ],
+  "mp_enganou": [
+    {
+      "file": "mp_enganou_0.mp3",
+      "texto": "Caiu direitinho na armadilha! Que grande mentira!"
+    },
+    {
+      "file": "mp_enganou_1.mp3",
+      "texto": "Enganou tudo e todos com categoria! Palma para esta aldrabice!"
+    },
+    {
+      "file": "mp_enganou_2.mp3",
+      "texto": "Que jogada de mestre! Até eu acreditei nessa!"
+    }
+  ],
+  "mp_ninguem_acertou": [
+    {
+      "file": "mp_ninguem_acertou_0.mp3",
+      "texto": "Ninguém acertou na verdade?! Parabéns, vocês mentem melhor do que profissionais!"
+    },
+    {
+      "file": "mp_ninguem_acertou_1.mp3",
+      "texto": "Zero pessoas na verdade! A sala inteira foi enganada!"
+    },
+    {
+      "file": "mp_ninguem_acertou_2.mp3",
+      "texto": "Que vergonha alheia deliciosa! Ninguém reconheceu o facto verdadeiro!"
+    },
+    {
+      "file": "mp_ninguem_acertou_3.mp3",
+      "texto": "Incrível! A verdade estava à frente de todos e ninguém lhe pegou!"
+    },
+    {
+      "file": "mp_ninguem_acertou_4.mp3",
+      "texto": "Ninguém acertou?! Esta sala é oficialmente um ninho de mentirosos!"
+    },
+    {
+      "file": "mp_ninguem_acertou_5.mp3",
+      "texto": "Zero na verdade! Não consigo confiar em mais ninguém nesta sala!"
+    },
+    {
+      "file": "mp_ninguem_acertou_6.mp3",
+      "texto": "Toda a gente caiu no conto do vigário! Que nível de criatividade!"
+    },
+    {
+      "file": "mp_ninguem_acertou_7.mp3",
+      "texto": "Porra, que banho de treta! Nem um único ser humano acertou na verdade!"
+    }
+  ],
+  "mp_verdade": [
+    {
+      "file": "mp_verdade_0.mp3",
+      "texto": "E a verdade estava mesmo ali! Palmas para quem não se deixou enganar!"
+    },
+    {
+      "file": "mp_verdade_1.mp3",
+      "texto": "Aí está a resposta verdadeira! Quem acertou encheu os bolsos de pontos!"
+    },
+    {
+      "file": "mp_verdade_2.mp3",
+      "texto": "A verdade vem sempre ao de cima! Parabéns aos detetives da família!"
+    },
+    {
+      "file": "mp_verdade_3.mp3",
+      "texto": "Facto confirmado! Quem estudou ou teve sorte acabou de subir na tabela!"
+    },
+    {
+      "file": "mp_verdade_4.mp3",
+      "texto": "Verdade revelada! Agora já podem mandar bocas a quem caiu nas mentiras!"
+    },
+    {
+      "file": "mp_verdade_5.mp3",
+      "texto": "E aí está ela! Alguns acertaram, outros acreditaram em contos de fadas!"
+    },
+    {
+      "file": "mp_verdade_6.mp3",
+      "texto": "Fim do mistério! Palmas para quem ainda tem bom faro!"
+    },
+    {
+      "file": "mp_verdade_7.mp3",
+      "texto": "Pronto, acabou o filme — olhem bem para a cara de quem acreditou nas aldrabices!"
+    }
+  ],
+  "tabela": [
+    {
+      "file": "tabela_0.mp3",
+      "texto": "Vamos espreitar a classificação! Quem está a mandar no serão?"
+    },
+    {
+      "file": "tabela_1.mp3",
+      "texto": "Hora da tabela! Alguém está a suar frio nesse sofá!"
+    },
+    {
+      "file": "tabela_2.mp3",
+      "texto": "Contas feitas e pontos somados! Olhem lá para o topo da tabela!"
+    }
+  ],
+  "podio": [
+    {
+      "file": "podio_0.mp3",
+      "texto": "E temos grande campeão do serão! Palmas de pé na sala!"
+    },
+    {
+      "file": "podio_1.mp3",
+      "texto": "A noite tem vencedor oficial! Respeitem a coroa!"
+    },
+    {
+      "file": "podio_2.mp3",
+      "texto": "Fim de jogo e glória eterna no sofá! Muitos parabéns!"
+    }
+  ],
+  "rs_sorteio": [
+    {
+      "file": "rs_sorteio_0.mp3",
+      "texto": "A roda parou e já temos quem começa! Prepara-te para rodar!"
+    },
+    {
+      "file": "rs_sorteio_1.mp3",
+      "texto": "Sorteio feito! A sorte decidiu o primeiro a entrar em campo!"
+    },
+    {
+      "file": "rs_sorteio_2.mp3",
+      "texto": "Já sabemos quem dá o pontapé de saída nesta ronda!"
+    }
+  ],
+  "rs_bancarrota": [
+    {
+      "file": "rs_bancarrota_0.mp3",
+      "texto": "Banca rota! Ai que dor no coração!"
+    },
+    {
+      "file": "rs_bancarrota_1.mp3",
+      "texto": "Limpou a conta toda! A roda não perdoa ninguém!"
+    },
+    {
+      "file": "rs_bancarrota_2.mp3",
+      "texto": "Tudo a zero! Essa doeu até a mim!"
+    }
+  ],
+  "rs_escudo_salvou": [
+    {
+      "file": "rs_escudo_salvou_0.mp3",
+      "texto": "O escudo salvou a pele mesmo a tempo! Que sorte!"
+    },
+    {
+      "file": "rs_escudo_salvou_1.mp3",
+      "texto": "Safe! O escudo bloqueou a desgraça e o jogo continua!"
+    },
+    {
+      "file": "rs_escudo_salvou_2.mp3",
+      "texto": "Salvou-se por um triz graças ao escudo!"
+    }
+  ],
+  "rs_perde_vez": [
+    {
+      "file": "rs_perde_vez_0.mp3",
+      "texto": "Perde a vez! Vai dar uma volta ao sofá enquanto os outros jogam!"
+    },
+    {
+      "file": "rs_perde_vez_1.mp3",
+      "texto": "Que azar, fica de fora nesta jogada!"
+    },
+    {
+      "file": "rs_perde_vez_2.mp3",
+      "texto": "Travão a fundo! Passa a vez ao próximo!"
+    }
+  ],
+  "rs_letra_multipla": [
+    {
+      "file": "rs_letra_multipla_0.mp3",
+      "texto": "Que festival de letras! Chovem pontos no painel!"
+    },
+    {
+      "file": "rs_letra_multipla_1.mp3",
+      "texto": "Acertou em cheio e encheu o cofre!"
+    },
+    {
+      "file": "rs_letra_multipla_2.mp3",
+      "texto": "Brilhante! O painel iluminou-se todo!"
+    }
+  ],
+  "rs_letra_falhou": [
+    {
+      "file": "rs_letra_falhou_0.mp3",
+      "texto": "Essa letra não está lá! Próximo a tentar a sorte!"
+    },
+    {
+      "file": "rs_letra_falhou_1.mp3",
+      "texto": "Ui, falhou o alvo! Não há essa letra no painel!"
+    },
+    {
+      "file": "rs_letra_falhou_2.mp3",
+      "texto": "Nada feito! A roda passa adiante!"
+    }
+  ],
+  "rs_so_faltam_vogais": [
+    {
+      "file": "rs_so_faltam_vogais_0.mp3",
+      "texto": "Atenção, sala! Já não há consoantes no painel — só faltam vogais ou resolver!"
+    },
+    {
+      "file": "rs_so_faltam_vogais_1.mp3",
+      "texto": "Consoantes esgotadas! Agora é comprar vogal ou arriscar a solução!"
+    },
+    {
+      "file": "rs_so_faltam_vogais_2.mp3",
+      "texto": "O painel está quase nu! Só sobram vogais para quem tiver coragem!"
+    },
+    {
+      "file": "rs_so_faltam_vogais_3.mp3",
+      "texto": "Momento de decisão! Não há mais consoantes — quem fecha isto?"
+    },
+    {
+      "file": "rs_so_faltam_vogais_4.mp3",
+      "texto": "Acabaram-se as consoantes! Quem é que tem coragem para resolver já?"
+    },
+    {
+      "file": "rs_so_faltam_vogais_5.mp3",
+      "texto": "Agora ou resolvem isto ou gastam os pontos em vogais!"
+    },
+    {
+      "file": "rs_so_faltam_vogais_6.mp3",
+      "texto": "Cheira a vitória! Só faltam as vogais para o golpe final!"
+    },
+    {
+      "file": "rs_so_faltam_vogais_7.mp3",
+      "texto": "Não há mais consoantes, caramba! Matem lá o painel antes que eu adormeça!"
+    }
+  ],
+  "rs_resolveu": [
+    {
+      "file": "rs_resolveu_0.mp3",
+      "texto": "Resolveu o enigma! Que espetáculo de ronda!"
+    },
+    {
+      "file": "rs_resolveu_1.mp3",
+      "texto": "Na mouche! Frase completada com categoria!"
+    },
+    {
+      "file": "rs_resolveu_2.mp3",
+      "texto": "Aplausos! Decifrou o mistério e levou os pontos!"
+    }
+  ],
+  "rs_falhou_resolver": [
+    {
+      "file": "rs_falhou_resolver_0.mp3",
+      "texto": "Não era essa a frase! Que pena, passou tão perto!"
+    },
+    {
+      "file": "rs_falhou_resolver_1.mp3",
+      "texto": "Falhou a tentativa de resolver! Fica para a próxima!"
+    },
+    {
+      "file": "rs_falhou_resolver_2.mp3",
+      "texto": "Quase, mas ainda não! O painel continua aberto!"
+    }
+  ],
+  "rs_relampago": [
+    {
+      "file": "rs_relampago_0.mp3",
+      "texto": "PAINEL RELÂMPAGO! Dedos no botão — o primeiro a carregar tenta resolver!"
+    },
+    {
+      "file": "rs_relampago_1.mp3",
+      "texto": "Último painel a abrir letra a letra! Quem souber primeiro, carrega no botão!"
+    },
+    {
+      "file": "rs_relampago_2.mp3",
+      "texto": "Atenção aos reflexos! O painel vai abrir sozinho — quem carregar primeiro leva o prémio!"
+    },
+    {
+      "file": "rs_relampago_3.mp3",
+      "texto": "Energia máxima! Painel Relâmpago para decidir o grande vencedor!"
+    },
+    {
+      "file": "rs_relampago_4.mp3",
+      "texto": "Vale tudo no Painel Relâmpago! Quem tiver o dedo mais rápido leva 1500 pontos!"
+    },
+    {
+      "file": "rs_relampago_5.mp3",
+      "texto": "Olhos colados na TV! Se carregarem à toa ficam cinco segundos congelados!"
+    },
+    {
+      "file": "rs_relampago_6.mp3",
+      "texto": "Chegou o caos final! Painel Relâmpago a abrir!"
+    },
+    {
+      "file": "rs_relampago_7.mp3",
+      "texto": "Não carreguem à toa senão ficam de castigo cinco segundos — olhos bem abertos!"
+    }
+  ],
+  "rm_obra_arte": [
+    {
+      "file": "rm_obra_arte_0.mp3",
+      "texto": "Senhoras e senhores, apreciem esta obra de arte... ou lá o que isto for!"
+    },
+    {
+      "file": "rm_obra_arte_1.mp3",
+      "texto": "Isto pertence ao Museu do Louvre... ou ao caixote do lixo! Inventem lá um título!"
+    },
+    {
+      "file": "rm_obra_arte_2.mp3",
+      "texto": "Atenção ao talento artístico desta família! O que é que está aqui desenhado?"
+    },
+    {
+      "file": "rm_obra_arte_3.mp3",
+      "texto": "Um minuto de silêncio para admirar este traço... alguém faz ideia do que é?"
+    },
+    {
+      "file": "rm_obra_arte_4.mp3",
+      "texto": "Olhem bem para esta obra-prima abstrata! Boa sorte a adivinhar o que é!"
+    },
+    {
+      "file": "rm_obra_arte_5.mp3",
+      "texto": "Eu juro que tentei perceber isto antes do programa começar!"
+    },
+    {
+      "file": "rm_obra_arte_6.mp3",
+      "texto": "Isto foi desenhado com um dedo ou com um cotovelo? Escrevam lá um palpite!"
+    },
+    {
+      "file": "rm_obra_arte_7.mp3",
+      "texto": "Porra, que raio de rabisco é este?! Alguém traduza isto em português!"
+    }
+  ],
+  "rm_ninguem_percebeu": [
+    {
+      "file": "rm_ninguem_percebeu_0.mp3",
+      "texto": "Ninguém percebeu o desenho! Isto é arte demasiado abstrata para esta sala!"
+    },
+    {
+      "file": "rm_ninguem_percebeu_1.mp3",
+      "texto": "Zero acertos! Nem o Picasso explicava este rabisco!"
+    },
+    {
+      "file": "rm_ninguem_percebeu_2.mp3",
+      "texto": "Um mistério da pintura moderna! Ninguém adivinhou!"
+    }
+  ],
+  "rm_picasso": [
+    {
+      "file": "rm_picasso_0.mp3",
+      "texto": "Toda a gente acertou! Temos aqui um verdadeiro Picasso na sala!"
+    },
+    {
+      "file": "rm_picasso_1.mp3",
+      "texto": "Que obra-prima! O talento falou mais alto!"
+    },
+    {
+      "file": "rm_picasso_2.mp3",
+      "texto": "Aplausos para este desenho! Reconhecido ao primeiro segundo!"
+    }
+  ],
+  "rt_goleada": [
+    {
+      "file": "rt_goleada_0.mp3",
+      "texto": "Que goleada! Nem deu hipótese nesta ronda!"
+    },
+    {
+      "file": "rt_goleada_1.mp3",
+      "texto": "Vitória esmagadora! Arrasou completamente!"
+    },
+    {
+      "file": "rt_goleada_2.mp3",
+      "texto": "Sem piedade! Pontuação máxima para o vencedor do duelo!"
+    }
+  ],
+  "rt_empate": [
+    {
+      "file": "rt_empate_0.mp3",
+      "texto": "A sala ficou partida ao meio! Pontos iguais para os dois!"
+    },
+    {
+      "file": "rt_empate_1.mp3",
+      "texto": "Empate técnico! Os dois estiveram ao mesmo nível de loucura!"
+    },
+    {
+      "file": "rt_empate_2.mp3",
+      "texto": "Empate técnico! Que duelo mais renhido!"
+    },
+    {
+      "file": "rt_empate_3.mp3",
+      "texto": "Ninguém cedeu um milímetro! Empate certinho!"
+    }
+  ],
+  "rt_sem_palavras": [
+    {
+      "file": "rt_sem_palavras_0.mp3",
+      "texto": "Ficou sem palavras! O relógio ganhou esta ronda!"
+    },
+    {
+      "file": "rt_sem_palavras_1.mp3",
+      "texto": "Silêncio total no palco! A resposta não saiu a tempo!"
+    },
+    {
+      "file": "rt_sem_palavras_2.mp3",
+      "texto": "Travou a pensar! O tempo não perdoa!"
+    }
+  ],
+  "rt_final": [
+    {
+      "file": "rt_final_0.mp3",
+      "texto": "CHEGÁMOS À FINAL À TUGA! Todos na mesma pergunta e votam com medalhas!"
+    },
+    {
+      "file": "rt_final_1.mp3",
+      "texto": "Última ronda! Deem tudo porque aqui distribuem-se Ouro, Prata e Bronze!"
+    },
+    {
+      "file": "rt_final_2.mp3",
+      "texto": "Palco iluminado para a grande final! Todos contra todos pela melhor resposta!"
+    },
+    {
+      "file": "rt_final_3.mp3",
+      "texto": "Agora é a doer! Usem a melhor piada da noite para levar o Ouro!"
+    },
+    {
+      "file": "rt_final_4.mp3",
+      "texto": "FINAL À TUGA! Todos contra todos — agora vê-se quem tem realmente piada!"
+    },
+    {
+      "file": "rt_final_5.mp3",
+      "texto": "Hora das medalhas! Não guardem nada para a próxima vida!"
+    },
+    {
+      "file": "rt_final_6.mp3",
+      "texto": "Última ronda! Aqui não há desculpas, é só pontaria!"
+    },
+    {
+      "file": "rt_final_7.mp3",
+      "texto": "Sem piedade agora! Quem sair com o Ouro tem direito a gozar a noite inteira!"
+    }
+  ],
+  "tr_streak": [
+    {
+      "file": "tr_streak_0.mp3",
+      "texto": "Está em brasa! Série imparável de respostas certas!"
+    },
+    {
+      "file": "tr_streak_1.mp3",
+      "texto": "Ninguém trava esta sequência! Que nível de conhecimento!"
+    },
+    {
+      "file": "tr_streak_2.mp3",
+      "texto": "Mais uma certa seguida! Já aqueceu a mão!"
+    }
+  ],
+  "tr_todos_erraram": [
+    {
+      "file": "tr_todos_erraram_0.mp3",
+      "texto": "Zero acertos?! Vou ter de mandar a sala toda de volta para a escola!"
+    },
+    {
+      "file": "tr_todos_erraram_1.mp3",
+      "texto": "Ninguém acertou nesta! Ainda bem que não havia prémio em dinheiro!"
+    },
+    {
+      "file": "tr_todos_erraram_2.mp3",
+      "texto": "Que silêncio constrangedor! Zero pessoas acertaram na resposta!"
+    },
+    {
+      "file": "tr_todos_erraram_3.mp3",
+      "texto": "Olha, ao menos erraram todos juntos! União familiar acima de tudo!"
+    },
+    {
+      "file": "tr_todos_erraram_4.mp3",
+      "texto": "Zero em toda a linha! Que orgulho de cultura geral nesta sala!"
+    },
+    {
+      "file": "tr_todos_erraram_5.mp3",
+      "texto": "Ninguém acertou! Os professores de história acabaram de chorar!"
+    },
+    {
+      "file": "tr_todos_erraram_6.mp3",
+      "texto": "Que show de palpites ao lado! Zero pontos para o grupo inteiro!"
+    },
+    {
+      "file": "tr_todos_erraram_7.mp3",
+      "texto": "Que vergonha, pá! Nem uma única alma caridosa acertou nesta!"
+    }
+  ],
+  "tr_todos_acertaram": [
+    {
+      "file": "tr_todos_acertaram_0.mp3",
+      "texto": "100% de acertos! Afinal esta família sabe mesmo disto!"
+    },
+    {
+      "file": "tr_todos_acertaram_1.mp3",
+      "texto": "Toda a sala acertou! Vou ter de dificultar a próxima pergunta!"
+    },
+    {
+      "file": "tr_todos_acertaram_2.mp3",
+      "texto": "Pleno! Que orgulho apresentar um serão com gente tão sabida!"
+    },
+    {
+      "file": "tr_todos_acertaram_3.mp3",
+      "texto": "Ninguém falhou esta! Pontos para toda a gente!"
+    },
+    {
+      "file": "tr_todos_acertaram_4.mp3",
+      "texto": "Pleno de acertos! Estão todos afiados hoje!"
+    },
+    {
+      "file": "tr_todos_acertaram_5.mp3",
+      "texto": "Todos acertaram! Essa foi demasiado fácil, confessamos!"
+    },
+    {
+      "file": "tr_todos_acertaram_6.mp3",
+      "texto": "100% no alvo! Parece que alguém estudou para o teste!"
+    },
+    {
+      "file": "tr_todos_acertaram_7.mp3",
+      "texto": "Até um cão com um telemóvel acertava nesta, malta — mas parabéns pelo pleno!"
+    }
+  ],
+  "tr_aposta_final": [
+    {
+      "file": "tr_aposta_final_0.mp3",
+      "texto": "Chegou a Aposta Final! Olhem bem para a categoria e decidam quanto arriscam!"
+    },
+    {
+      "file": "tr_aposta_final_1.mp3",
+      "texto": "Última pergunta da noite! Agora é hora de apostar com cabeça... ou com coragem!"
+    },
+    {
+      "file": "tr_aposta_final_2.mp3",
+      "texto": "Tudo se decide agora! Escolham a aposta antes que o coração comece a disparar!"
+    },
+    {
+      "file": "tr_aposta_final_3.mp3",
+      "texto": "Momento de tensão máxima! A categoria está no ecrã — quanto vale a vossa confiança?"
+    },
+    {
+      "file": "tr_aposta_final_4.mp3",
+      "texto": "APOSTA FINAL! Quem é que tem coragem para ir com tudo?"
+    },
+    {
+      "file": "tr_aposta_final_5.mp3",
+      "texto": "Última ronda! É agora que se separam os corajosos dos cautelosos!"
+    },
+    {
+      "file": "tr_aposta_final_6.mp3",
+      "texto": "Aposta na mesa! Quem acertar leva a glória, quem falhar paga a conta!"
+    },
+    {
+      "file": "tr_aposta_final_7.mp3",
+      "texto": "Parem de tremer e metam lá a aposta! Só há covardes ou campeões aqui!"
+    }
+  ],
+  "tr_all_in": [
+    {
+      "file": "tr_all_in_0.mp3",
+      "texto": "Foi tudo à frente! Aposta máxima com coração de leão!"
+    },
+    {
+      "file": "tr_all_in_1.mp3",
+      "texto": "Coragem absoluta! Arriscou tudo nesta pergunta!"
+    },
+    {
+      "file": "tr_all_in_2.mp3",
+      "texto": "Ou ganha tudo ou perde tudo! Adoro este drama!"
+    }
+  ],
+  "bt_inicio": [
+    {
+      "file": "bt_inicio_0.mp3",
+      "texto": "Atenção que acendi o pavio! Alguém que segure nisto depressa!"
+    },
+    {
+      "file": "bt_inicio_1.mp3",
+      "texto": "Bomba armada na sala! Não deixem essa tralha rebentar nas vossas mãos!"
+    },
+    {
+      "file": "bt_inicio_2.mp3",
+      "texto": "Tic-tac, família! Resolvam o desafio e atirem isso para o lado!"
+    }
+  ],
+  "bt_muitos_passes": [
+    {
+      "file": "bt_muitos_passes_0.mp3",
+      "texto": "Isto está a voar mais depressa que bola quente! Que caos na sala!"
+    },
+    {
+      "file": "bt_muitos_passes_1.mp3",
+      "texto": "A minha tensão está no máximo! Despachem essa bomba!"
+    }
+  ],
+  "bt_explodiu": [
+    {
+      "file": "bt_explodiu_0.mp3",
+      "texto": "Bum! A bomba explodiu mesmo nas mãos! Que estrondo!"
+    },
+    {
+      "file": "bt_explodiu_1.mp3",
+      "texto": "Cabum! Alguém ficou a apanhar os cacos!"
+    },
+    {
+      "file": "bt_explodiu_2.mp3",
+      "texto": "Tarde demais! A bomba não perdoou e rebentou!"
+    }
+  ],
+  "bt_mestre": [
+    {
+      "file": "bt_mestre_0.mp3",
+      "texto": "Sobreviveu até ao fim! Que nervos de aço!"
+    },
+    {
+      "file": "bt_mestre_1.mp3",
+      "texto": "Mestre da bomba! Sangue frio do princípio ao fim!"
+    },
+    {
+      "file": "bt_mestre_2.mp3",
+      "texto": "Intacto e vitorioso! Desarmou o perigo com estilo!"
+    }
+  ],
+  "lm_inicio": [
+    {
+      "file": "lm_inicio_0.mp3",
+      "texto": "Quem dá mais por esta preciosidade? Ou será lixo muito caro?!"
+    },
+    {
+      "file": "lm_inicio_1.mp3",
+      "texto": "Atenção à pista na TV! E cuidado com quem está a sorrir demais..."
+    },
+    {
+      "file": "lm_inicio_2.mp3",
+      "texto": "Lote na mesa! Quem tem coragem para abrir a licitação?"
+    }
+  ],
+  "lm_disputa": [
+    {
+      "file": "lm_disputa_0.mp3",
+      "texto": "Que tensão! Quem vai dar a última martelada?"
+    },
+    {
+      "file": "lm_disputa_1.mp3",
+      "texto": "Isto está ao rubro! Nova licitação na mesa!"
+    },
+    {
+      "file": "lm_disputa_2.mp3",
+      "texto": "Guerra de lances! Ninguém quer largar este lote!"
+    }
+  ],
+  "lm_lucro": [
+    {
+      "file": "lm_lucro_0.mp3",
+      "texto": "Que pechincha! Comprou bem abaixo do valor real e lucrou forte!"
+    },
+    {
+      "file": "lm_lucro_1.mp3",
+      "texto": "Negócio da China! Arrematou com grande lucro!"
+    },
+    {
+      "file": "lm_lucro_2.mp3",
+      "texto": "Olho clínico! Fez um investimento brilhante neste leilão!"
+    }
+  ],
+  "lm_roubo": [
+    {
+      "file": "lm_roubo_0.mp3",
+      "texto": "Ai que roubo! Pagou muito mais do que isto valia!"
+    },
+    {
+      "file": "lm_roubo_2.mp3",
+      "texto": "Vendeu-se caro demais! Essa carteira vai chorar!"
+    }
+  ],
+  "lm_sem_lances": [
+    {
+      "file": "lm_sem_lances_0.mp3",
+      "texto": "Ninguém lhe pegou? Cobardes! Lá vai a caixa para o lixo!"
+    },
+    {
+      "file": "lm_sem_lances_1.mp3",
+      "texto": "Zero lances! Esta sala está muito poupadinha hoje!"
+    }
+  ],
+  "pt_inicio": [
+    {
+      "file": "pt_inicio_0.mp3",
+      "texto": "Bem-vindos ao Patrão à Tuga! Vamos ver quem fica dono de Portugal inteiro!"
+    },
+    {
+      "file": "pt_inicio_1.mp3",
+      "texto": "Começa mais uma ronda de negócios, rendas e confusão familiar!"
+    },
+    {
+      "file": "pt_inicio_2.mp3",
+      "texto": "Nova ronda no Patrão à Tuga! Quem vai mandar no tabuleiro?"
+    }
+  ],
+  "pt_compra": [
+    {
+      "file": "pt_compra_0.mp3",
+      "texto": "Negócio fechado! Mais uma propriedade com dono no tabuleiro!"
+    },
+    {
+      "file": "pt_compra_1.mp3",
+      "texto": "Comprou e assinou a escritura! O império está a crescer!"
+    },
+    {
+      "file": "pt_compra_2.mp3",
+      "texto": "Excelente compra! Agora é só esperar pelos inquilinos!"
+    }
+  ],
+  "pt_renda": [
+    {
+      "file": "pt_renda_0.mp3",
+      "texto": "Hora de pagar a renda! Ninguém dorme de graça nesta rua!"
+    },
+    {
+      "file": "pt_renda_1.mp3",
+      "texto": "Passou no terreno errado e abriu os cordões à bolsa!"
+    },
+    {
+      "file": "pt_renda_2.mp3",
+      "texto": "Renda cobrada com sucesso! Assim é que se faz negócio!"
+    }
+  ],
+  "pt_leilao": [
+    {
+      "file": "pt_leilao_0.mp3",
+      "texto": "Vai a leilão! Abram as carteiras que isto vai ficar disputado!"
+    },
+    {
+      "file": "pt_leilao_1.mp3",
+      "texto": "Ninguém comprou à primeira! Leilão aberto para toda a sala!"
+    },
+    {
+      "file": "pt_leilao_2.mp3",
+      "texto": "Oportunidade de ouro em leilão! Quem dá mais?"
+    }
+  ],
+  "pt_prisao": [
+    {
+      "file": "pt_prisao_0.mp3",
+      "texto": "Direto para a prisão! Sem passar na partida e sem café!"
+    },
+    {
+      "file": "pt_prisao_1.mp3",
+      "texto": "Foi apanhado em flagrante! Agora fica atrás das grades!"
+    },
+    {
+      "file": "pt_prisao_2.mp3",
+      "texto": "Prisão à vista! É hora de arrefecer a cabeça!"
+    }
+  ],
+  "pt_sorte": [
+    {
+      "file": "pt_sorte_0.mp3",
+      "texto": "Carta de sorte! Será que hoje a fortuna sorri?"
+    },
+    {
+      "file": "pt_sorte_1.mp3",
+      "texto": "Saiu sorte na mesa! Vamos ver esse prémio!"
+    }
+  ],
+  "pt_azar": [
+    {
+      "file": "pt_azar_0.mp3",
+      "texto": "Carta de azar! Aguentem-se que vem novidade das más!"
+    },
+    {
+      "file": "pt_azar_1.mp3",
+      "texto": "Saiu azar! Ninguém escapa aos imprevistos da vida!"
+    }
+  ],
+  "pt_evento": [
+    {
+      "file": "pt_evento_0.mp3",
+      "texto": "Evento especial na cidade! O tabuleiro acabou de mudar!"
+    },
+    {
+      "file": "pt_evento_1.mp3",
+      "texto": "Atenção à novidade! Novo evento ativo nesta ronda!"
+    }
+  ],
+  "pt_hotel": [
+    {
+      "file": "pt_hotel_0.mp3",
+      "texto": "Hotel construído! Agora esta rua vale uma fortuna!"
+    },
+    {
+      "file": "pt_hotel_1.mp3",
+      "texto": "Luxo total! Alguém acabou de subir o nível para hotel!"
+    }
+  ]
+}
