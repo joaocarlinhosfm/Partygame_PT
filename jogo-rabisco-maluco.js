@@ -219,7 +219,7 @@ export const JOGO_RABISCO_MALUCO = {
   nome: "Rabisco Maluco",
 
   obterTotalRondas(config, ativosCount) {
-    return ativosCount <= 4 ? 2 : 1;
+    return ativosCount <= 4 ? 4 : 3;
   },
 
   escolherExpressoes(quantidade, usadasSet, filtro) {

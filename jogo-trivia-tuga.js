@@ -24,7 +24,7 @@ export const JOGO_TRIVIA_TUGA = {
   nome: "Trívia à Portuguesa",
 
   obterTotalRondas() {
-    return 8;
+    return 10;
   },
 
   obterEtiquetaFinal() {
@@ -32,7 +32,7 @@ export const JOGO_TRIVIA_TUGA = {
   },
 
   deveMostrarTabela(rondaNum) {
-    return rondaNum === 3 || rondaNum === 6;
+    return rondaNum === 4 || rondaNum === 7;
   },
 
   escolherPergunta({ numero, usadasSet, categoriasUsadas }) {

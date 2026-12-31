@@ -11,7 +11,7 @@ export const JOGO_RESPOSTA_TUGA = {
   nome: "Resposta à Tuga",
 
   obterTotalRondas() {
-    return 3;
+    return 5;
   },
 
   obterEtiquetaFinal() {
@@ -134,7 +134,7 @@ export const JOGO_RESPOSTA_TUGA = {
         respostasColetadas: {},
         tempoEscrever,
         tempoVotarDuelo,
-        multiplicador: numero === 2 ? 2 : 1
+        multiplicador: numero === totalRondas - 1 ? 2 : 1
       },
       mapaPrivado,
       rondaFirebase: {

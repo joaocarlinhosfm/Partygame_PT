@@ -39,13 +39,13 @@ export const JOGO_LEILAO_MALUCO = {
   gerenciaProprioFluxoTV: true,
 
   obterTotalRondas(config) {
-    const r = Number(config.totalRondas || 10);
-    return Math.min(12, Math.max(10, r));
+    const r = Number(config.totalRondas || 12);
+    return Math.min(14, Math.max(12, r));
   },
 
   deveMostrarTabela(rondaNum) {
-    // Mostra a classificação apenas a meio do leilão (ronda 5) com o dinheiro de cada jogador
-    return rondaNum === 5;
+    // Mostra a classificação apenas a meio do leilão (ronda 6) com o dinheiro de cada jogador
+    return rondaNum === 6;
   },
 
   prepararRonda({ numero, totalRondas, usadasSet, config, jogadoresLista, sessaoJogo }) {

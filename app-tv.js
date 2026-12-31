@@ -157,21 +157,21 @@ const MODOS_JOGO = [
     nome: "Serão Clássico",
     icone: "🏠",
     descricao: "Ritmo equilibrado para toda a família.",
-    config: { modoFamilia: true, totalRondas: 6 }
+    config: { modoFamilia: true, totalRondas: 8 }
   },
   {
     id: "turbo",
     nome: "Modo Turbo",
     icone: "⚡",
     descricao: "Rondas rápidas — menos espera, mais ação.",
-    config: { modoFamilia: false, totalRondas: 4 }
+    config: { modoFamilia: false, totalRondas: 6 }
   },
   {
     id: "zen",
     nome: "Café / Zen",
     icone: "☕",
     descricao: "Tempo extra para conversar e ler com calma.",
-    config: { modoFamilia: true, totalRondas: 5 }
+    config: { modoFamilia: true, totalRondas: 7 }
   },
   {
     id: "aleatorio",
@@ -188,7 +188,7 @@ function carregarConfigLocalTV() {
   const base = {
     tema: "festa_neon",
     modoJogo: "classico",
-    totalRondas: 6,
+    totalRondas: 8,
     filtro: "familia",
     modoFamilia: true,
     vozToze: "audio",
@@ -204,7 +204,7 @@ function carregarConfigLocalTV() {
     if (salvo && typeof salvo === "object") {
       if (["festa_neon", "tabuleiro_quente"].includes(salvo.tema)) base.tema = salvo.tema;
       if (["classico", "turbo", "zen"].includes(salvo.modoJogo)) base.modoJogo = salvo.modoJogo;
-      if ([4, 5, 6, 8].includes(Number(salvo.totalRondas))) base.totalRondas = Number(salvo.totalRondas);
+      if ([6, 7, 8, 10].includes(Number(salvo.totalRondas))) base.totalRondas = Number(salvo.totalRondas);
       if (["familia", "amigos"].includes(salvo.filtro)) base.filtro = salvo.filtro;
       if (typeof salvo.modoFamilia === "boolean") base.modoFamilia = salvo.modoFamilia;
       if (["audio", "pt", "cartoon", "mudo"].includes(salvo.vozToze)) base.vozToze = salvo.vozToze;
@@ -757,7 +757,7 @@ function ligarEventosUI() {
     return {
       tema: dom.defTema.value,
       modoJogo: dom.defModoJogo ? dom.defModoJogo.value : app.config.modoJogo,
-      totalRondas: [4, 5, 6, 8].includes(rondasLidas) ? rondasLidas : (app.config.totalRondas || 6),
+      totalRondas: [5, 6, 7, 10].includes(rondasLidas) ? rondasLidas : (app.config.totalRondas || 7),
       filtro: dom.defFiltro.value,
       vozToze: dom.defVoz.value,
       vozPtUri: dom.defVozPt ? dom.defVozPt.value : "",
@@ -1226,7 +1226,7 @@ async function executarComandoVip(cmd) {
       break;
     case "CICLO_RONDAS":
       if (estado === "LOBBY") {
-        const prox = app.config.totalRondas === 4 ? 6 : app.config.totalRondas === 6 ? 8 : 4;
+        const prox = app.config.totalRondas === 6 ? 8 : app.config.totalRondas === 8 ? 10 : 6;
         aplicarConfigLocal({ totalRondas: prox });
         await atualizarConfig(app.codigoSala, { totalRondas: prox });
       }

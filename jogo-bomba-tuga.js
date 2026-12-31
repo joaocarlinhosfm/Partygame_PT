@@ -188,7 +188,7 @@ export const JOGO_BOMBA_TUGA = {
   gerenciaProprioFluxoTV: true,
 
   obterTotalRondas(config) {
-    return Math.min(6, Math.max(4, config.totalRondas || 5));
+    return Math.min(8, Math.max(6, config.totalRondas || 7));
   },
 
   prepararRonda({ numero, totalRondas, config, jogadoresLista, sessaoJogo }) {

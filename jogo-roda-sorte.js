@@ -400,7 +400,7 @@ export const JOGO_RODA_SORTE = {
   gerenciaProprioFluxoTV: true,
 
   obterTotalRondas(config) {
-    return Math.min(config.totalRondas, 4);
+    return Math.min(config.totalRondas, 6);
   },
 
   obterEtiquetaFinal(estadoLocalTV) {
@@ -1200,11 +1200,8 @@ export const JOGO_RODA_SORTE = {
         pontosGanhos[uid] = total;
         resumos[uid] = `Resolveste o painel! +${total} pts (inclui +${bonus} de bónus)`;
       } else {
-        const guardado = Math.round(prov * 0.5);
-        pontosGanhos[uid] = guardado;
-        resumos[uid] = guardado > 0
-          ? `${nomeVenc} resolveu o painel, mas guardaste +${guardado} pts!`
-          : `${nomeVenc} resolveu o painel!`;
+        pontosGanhos[uid] = 0;
+        resumos[uid] = `${nomeVenc} resolveu o painel e levou tudo nesta ronda!`;
       }
     }
 
