@@ -3529,7 +3529,7 @@ body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
   box-shadow: 0 0 20px rgba(250, 204, 21, 0.22);
 }
 
-/* ---- PATRÃO À TUGA (TABULEIRO 6×6 TV & MOBILE) ---- */
+/* ---- PATRÃO À TUGA (TABULEIRO TRADICIONAL 11×11 TV & MOBILE) ---- */
 .pt-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 230px;
@@ -3543,9 +3543,9 @@ body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
 .pt-tabuleiro {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  grid-template-rows: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  grid-template-rows: repeat(11, minmax(0, 1fr));
+  gap: 3px;
   width: 100%;
   max-height: calc(100vh - 170px);
   aspect-ratio: 1.25 / 1;
@@ -3645,8 +3645,8 @@ body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
 }
 
 .pt-centro {
-  grid-row: 2 / 6;
-  grid-column: 2 / 6;
+  grid-row: 2 / 11;
+  grid-column: 2 / 11;
   display: flex;
   align-items: center;
   justify-content: center;

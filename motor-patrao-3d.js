@@ -4,8 +4,9 @@
 // ==========================================================================
 import { criarBonecoAvatar3D, garantirThreeAvatares } from "./motor-avatares-3d.js";
 
-const TILE_PITCH = 2.0;
-const TILE_Y_TOP = 0.32;
+const GRID_SIZE = 11;
+const TILE_PITCH = 1.15;
+const TILE_Y_TOP = 0.28;
 const FELT_Y = 0.08;
 
 // Rotação Euler exata para colocar a face [1..6] virada para cima (+Y)
@@ -43,30 +44,28 @@ let camModo = "overview";
 let camVoltarOverviewMs = 0;
 
 function tileCoords(casa) {
+  const meio = (GRID_SIZE + 1) / 2; // 6 para 11×11
   return {
-    x: (casa.col - 3.5) * TILE_PITCH,
-    z: (casa.row - 3.5) * TILE_PITCH
+    x: (casa.col - meio) * TILE_PITCH,
+    z: (casa.row - meio) * TILE_PITCH
   };
 }
 
 function rotacaoCasaParaCentro(casa) {
-  const canto = casa.row === 1 && casa.col === 1
-    || casa.row === 1 && casa.col === 6
-    || casa.row === 6 && casa.col === 1
-    || casa.row === 6 && casa.col === 6;
+  const canto = (casa.row === 1 || casa.row === GRID_SIZE) && (casa.col === 1 || casa.col === GRID_SIZE);
   if (canto) return 0; // Cantos rodam o conteúdo na textura a 45° para o bloco 3D alinhar perfeito
-  if (casa.row === 6) return 0;            // Baixo -> faixa em cima (-Z, virada para o centro)
+  if (casa.row === GRID_SIZE) return 0;    // Baixo -> faixa em cima (-Z, virada para o centro)
   if (casa.row === 1) return Math.PI;      // Topo -> faixa em baixo (+Z, virada para o centro)
   if (casa.col === 1) return -Math.PI / 2; // Esquerda -> faixa à direita (+X, virada para o centro)
-  if (casa.col === 6) return Math.PI / 2;  // Direita -> faixa à esquerda (-X, virada para o centro)
+  if (casa.col === GRID_SIZE) return Math.PI / 2; // Direita -> faixa à esquerda (-X, virada para o centro)
   return 0;
 }
 
 function anguloTextoCanto(casa) {
-  if (casa.row === 6 && casa.col === 6) return -Math.PI / 4;     // Inferior direito -> olha p/ centro
-  if (casa.row === 6 && casa.col === 1) return Math.PI / 4;      // Inferior esquerdo -> olha p/ centro
-  if (casa.row === 1 && casa.col === 1) return (3 * Math.PI) / 4;// Superior esquerdo -> olha p/ centro
-  if (casa.row === 1 && casa.col === 6) return (-3 * Math.PI) / 4;// Superior direito -> olha p/ centro
+  if (casa.row === GRID_SIZE && casa.col === GRID_SIZE) return -Math.PI / 4; // Inferior direito
+  if (casa.row === GRID_SIZE && casa.col === 1) return Math.PI / 4;          // Inferior esquerdo
+  if (casa.row === 1 && casa.col === 1) return (3 * Math.PI) / 4;            // Superior esquerdo
+  if (casa.row === 1 && casa.col === GRID_SIZE) return (-3 * Math.PI) / 4;   // Superior direito
   return 0;
 }
 
@@ -85,7 +84,7 @@ function criarTexturaCasa(casa) {
       partida: { f1: "#16a34a", f2: "#14532d", borda: "#fde047", sub: "RECEBE +200€", seta: true },
       esquadra: { f1: "#ea580c", f2: "#9a3412", borda: "#e2e8f0", sub: "VISITA / PRESO", grades: true },
       algarve: { f1: "#0284c7", f2: "#0369a1", borda: "#fde047", sub: "POTE GRÁTIS", sol: true },
-      ir_esquadra: { f1: "#dc2626", f2: "#7f1d1d", borda: "#fecaca", sub: "CASA 5!", listras: true }
+      ir_esquadra: { f1: "#dc2626", f2: "#7f1d1d", borda: "#fecaca", sub: "CASA 10!", listras: true }
     };
     const st = estilos[casa.tipo];
     const grad = ctx.createRadialGradient(128, 128, 18, 128, 128, 185);
@@ -190,10 +189,11 @@ function criarTexturaCasa(casa) {
     ctx.font = "800 30px ui-monospace, monospace";
     ctx.fillText(`${casa.preco}€`, 128, 208);
   } else if (casa.tipo === "carta") {
-    // Sorte / Azar: fundo roxo/laranja vivo com "?" gigante
+    // Sorte (laranja + ?) / Cofre (roxo + 🎁)
+    const eSorte = (casa.nome || "").toLowerCase().includes("sorte");
     const grad = ctx.createLinearGradient(0, 0, 256, 256);
-    grad.addColorStop(0, casa.id === 2 ? "#f97316" : "#7c3aed");
-    grad.addColorStop(1, casa.id === 2 ? "#c2410c" : "#4c1d95");
+    grad.addColorStop(0, eSorte ? "#f97316" : "#7c3aed");
+    grad.addColorStop(1, eSorte ? "#c2410c" : "#4c1d95");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 256, 256);
 
@@ -209,11 +209,11 @@ function criarTexturaCasa(casa) {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 28px system-ui, sans-serif";
-    ctx.fillText("SORTE / AZAR", 128, 60, 200);
+    ctx.font = "900 32px system-ui, sans-serif";
+    ctx.fillText(eSorte ? "SORTE" : "COFRE", 128, 60, 200);
     ctx.fillStyle = "#fde047";
-    ctx.font = "900 120px system-ui, sans-serif";
-    ctx.fillText("?", 128, 154);
+    ctx.font = eSorte ? "900 124px system-ui, sans-serif" : "96px sans-serif";
+    ctx.fillText(eSorte ? "?" : "🎁", 128, 152);
   } else if (casa.tipo === "transp") {
     // Transportes (Metro / CP): fundo grafite/prata contrastado
     const grad = ctx.createLinearGradient(0, 0, 0, 256);
@@ -502,13 +502,13 @@ function criarDado3D() {
 
 function posOffsetEdificio(casa) {
   const { x, z } = tileCoords(casa);
-  // Encosta o edifício para a borda exterior para deixar espaço aos peões
+  // Encosta o edifício para a borda interior/faixa de cor para deixar espaço aos peões
   let ox = 0;
   let oz = 0;
-  if (casa.row === 6) oz = 0.6;
-  else if (casa.row === 1) oz = -0.6;
-  if (casa.col === 6) ox = 0.6;
-  else if (casa.col === 1) ox = -0.6;
+  if (casa.row === GRID_SIZE) oz = -0.32;
+  else if (casa.row === 1) oz = 0.32;
+  if (casa.col === GRID_SIZE) ox = -0.32;
+  else if (casa.col === 1) ox = 0.32;
   return { x: x + ox, z: z + oz };
 }
 
@@ -516,7 +516,7 @@ function posAvatarNaCasa(casa, idxSlot, totalNaCasa) {
   const { x, z } = tileCoords(casa);
   if (totalNaCasa <= 1) return { x, z };
   const ang = (idxSlot / totalNaCasa) * Math.PI * 2;
-  const raio = totalNaCasa === 2 ? 0.36 : 0.44;
+  const raio = totalNaCasa === 2 ? 0.22 : 0.28;
   return {
     x: x + Math.cos(ang) * raio,
     z: z + Math.sin(ang) * raio
@@ -758,7 +758,7 @@ export async function montarPatrao3D(canvas, casas) {
 
     // Mesa de madeira nobre / ardósia com aro dourado escovado
     const mesa = new THREE.Mesh(
-      new THREE.BoxGeometry(12.8, 0.62, 12.8),
+      new THREE.BoxGeometry(13.0, 0.62, 13.0),
       new THREE.MeshStandardMaterial({ color: 0x1b1528, roughness: 0.42, metalness: 0.22 })
     );
     mesa.position.y = -0.29;
@@ -766,15 +766,15 @@ export async function montarPatrao3D(canvas, casas) {
     scene.add(mesa);
 
     const aroOuro = new THREE.Mesh(
-      new THREE.BoxGeometry(13.06, 0.16, 13.06),
+      new THREE.BoxGeometry(13.28, 0.16, 13.28),
       new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.76 })
     );
     aroOuro.position.y = 0.02;
     scene.add(aroOuro);
 
-    // Feltro central esmeralda-azul onde os dados caem e quicam
+    // Feltro central esmeralda-azul (interior 9×9) onde os dados caem e quicam
     const feltro = new THREE.Mesh(
-      new THREE.PlaneGeometry(8.05, 8.05),
+      new THREE.PlaneGeometry(10.22, 10.22),
       new THREE.MeshStandardMaterial({ map: criarTexturaFeltroCentro(), roughness: 0.68 })
     );
     feltro.rotation.x = -Math.PI / 2;
@@ -783,21 +783,21 @@ export async function montarPatrao3D(canvas, casas) {
     scene.add(feltro);
 
     // Pinos dourados de estúdio à volta do feltro central
-    const studGeo = new THREE.SphereGeometry(0.085, 10, 10);
+    const studGeo = new THREE.SphereGeometry(0.07, 10, 10);
     const studMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.2, metalness: 0.8 });
-    for (let s = -3.85; s <= 3.86; s += 1.54) {
-      for (const [sx, sz] of [[s, -3.96], [s, 3.96], [-3.96, s], [3.96, s]]) {
+    for (let s = -4.9; s <= 4.91; s += 1.96) {
+      for (const [sx, sz] of [[s, -5.06], [s, 5.06], [-5.06, s], [5.06, s]]) {
         const stud = new THREE.Mesh(studGeo, studMat);
-        stud.position.set(sx, FELT_Y + 0.06, sz);
+        stud.position.set(sx, FELT_Y + 0.055, sz);
         scene.add(stud);
       }
     }
 
-    // 20 Casas 3D em relevo com moldura retangular exata na cor do dono
+    // 40 Casas 3D em relevo (11×11 tradicional) com moldura retangular exata na cor do dono
     gruposCasas.clear();
-    const tBorda = 0.09;
-    const lBorda = 1.9;
-    const half = 0.91;
+    const tBorda = 0.055;
+    const lBorda = 1.1;
+    const half = 0.525;
     for (const casa of casas) {
       const { x, z } = tileCoords(casa);
       const tex = criarTexturaCasa(casa);
@@ -805,7 +805,7 @@ export async function montarPatrao3D(canvas, casas) {
       const matTopo = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 });
       const mats = [matLado, matLado, matTopo, matLado, matLado, matLado];
 
-      const bloco = new THREE.Mesh(new THREE.BoxGeometry(1.88, TILE_Y_TOP, 1.88), mats);
+      const bloco = new THREE.Mesh(new THREE.BoxGeometry(1.09, TILE_Y_TOP, 1.09), mats);
       bloco.position.set(x, TILE_Y_TOP / 2, z);
       bloco.rotation.y = rotacaoCasaParaCentro(casa);
       bloco.receiveShadow = true;
@@ -821,12 +821,12 @@ export async function montarPatrao3D(canvas, casas) {
         roughness: 0.25
       });
       const bordaGrupo = new THREE.Group();
-      bordaGrupo.position.set(x, TILE_Y_TOP + 0.018, z);
-      const barN = new THREE.Mesh(new THREE.BoxGeometry(lBorda, 0.03, tBorda), bordaMat);
+      bordaGrupo.position.set(x, TILE_Y_TOP + 0.016, z);
+      const barN = new THREE.Mesh(new THREE.BoxGeometry(lBorda, 0.026, tBorda), bordaMat);
       barN.position.z = -half;
       const barS = barN.clone();
       barS.position.z = half;
-      const barO = new THREE.Mesh(new THREE.BoxGeometry(tBorda, 0.03, lBorda), bordaMat);
+      const barO = new THREE.Mesh(new THREE.BoxGeometry(tBorda, 0.026, lBorda), bordaMat);
       barO.position.x = -half;
       const barE = barO.clone();
       barE.position.x = half;
@@ -894,6 +894,7 @@ export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedade
       }
       if (dono) {
         const ed = criarEdificio3D(nivel, corDono);
+        ed.scale.setScalar(0.58);
         const { x, z } = posOffsetEdificio(info.casa);
         ed.position.set(x, TILE_Y_TOP, z);
         scene.add(ed);
@@ -933,7 +934,7 @@ export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedade
     if (!av || av.specKey !== specKey) {
       if (av) scene.remove(av.boneco.raiz);
       const boneco = criarBonecoAvatar3D({ avatar: j.avatar, cor: j.cor, acessorio: j.acessorio || "nenhum" });
-      boneco.raiz.scale.setScalar(0.56);
+      boneco.raiz.scale.setScalar(0.38);
       boneco.raiz.position.set(destino.x, TILE_Y_TOP + 0.04, destino.z);
       scene.add(boneco.raiz);
       av = { specKey, boneco, posAtual: cid, alvoPos: destino, salto: null, isVez: j.uid === atualUid };

@@ -55,31 +55,55 @@ async function pedirPermissaoAbanarSeNecessario() {
   } catch {}
 }
 
-// Mapeamento perimetral 6×6 (0 = canto inferior direito, sentido horário)
+// Mapeamento perimetral tradicional 11×11 (40 casas — 10 de cada lado, 0 = canto inferior direito, sentido horário)
 export const CASAS_PATRAO = [
-  { id: 0, nome: "Partida", curto: "Partida", tipo: "partida", cor: "#22c55e", icone: "🏁", row: 6, col: 6 },
-  { id: 1, nome: "Bairro Alto", curto: "B. Alto", tipo: "prop", grupo: "castanho", cor: "#a16207", preco: 100, renda: 20, melhoria: 60, row: 6, col: 5 },
-  { id: 2, nome: "Sorte / Azar", curto: "Sorte", tipo: "carta", cor: "#a855f7", icone: "🃏", row: 6, col: 4 },
-  { id: 3, nome: "Alfama", curto: "Alfama", tipo: "prop", grupo: "castanho", cor: "#a16207", preco: 120, renda: 24, melhoria: 60, row: 6, col: 3 },
-  { id: 4, nome: "Imposto (IRS)", curto: "IRS", tipo: "imposto", cor: "#ef4444", valor: 100, icone: "💸", row: 6, col: 2 },
-  { id: 5, nome: "Esquadra", curto: "Esquadra", tipo: "esquadra", cor: "#64748b", icone: "🚔", row: 6, col: 1 },
+  // Lado Inferior (0 -> 10)
+  { id: 0, nome: "Partida", curto: "Partida", tipo: "partida", cor: "#22c55e", icone: "🏁", row: 11, col: 11 },
+  { id: 1, nome: "Mouraria", curto: "Mouraria", tipo: "prop", grupo: "castanho", cor: "#92400e", preco: 60, renda: 12, melhoria: 50, row: 11, col: 10 },
+  { id: 2, nome: "Cofre", curto: "Cofre", tipo: "carta", cor: "#7c3aed", icone: "🎁", row: 11, col: 9 },
+  { id: 3, nome: "Alfama", curto: "Alfama", tipo: "prop", grupo: "castanho", cor: "#92400e", preco: 60, renda: 14, melhoria: 50, row: 11, col: 8 },
+  { id: 4, nome: "Imposto (IRS)", curto: "IRS", tipo: "imposto", cor: "#ef4444", valor: 200, icone: "💸", row: 11, col: 7 },
+  { id: 5, nome: "Metro de Lisboa", curto: "Metro", tipo: "transp", grupo: "transp", cor: "#0ea5e9", preco: 200, renda: 40, icone: "🚇", row: 11, col: 6 },
+  { id: 6, nome: "Costa da Caparica", curto: "Caparica", tipo: "prop", grupo: "azul_claro", cor: "#38bdf8", preco: 100, renda: 20, melhoria: 50, row: 11, col: 5 },
+  { id: 7, nome: "Sorte", curto: "Sorte", tipo: "carta", cor: "#f97316", icone: "❓", row: 11, col: 4 },
+  { id: 8, nome: "Setúbal", curto: "Setúbal", tipo: "prop", grupo: "azul_claro", cor: "#38bdf8", preco: 100, renda: 22, melhoria: 50, row: 11, col: 3 },
+  { id: 9, nome: "Sintra", curto: "Sintra", tipo: "prop", grupo: "azul_claro", cor: "#38bdf8", preco: 120, renda: 24, melhoria: 50, row: 11, col: 2 },
+  { id: 10, nome: "Esquadra", curto: "Esquadra", tipo: "esquadra", cor: "#64748b", icone: "🚔", row: 11, col: 1 },
 
-  { id: 6, nome: "Nazaré", curto: "Nazaré", tipo: "prop", grupo: "azul", cor: "#38bdf8", preco: 160, renda: 32, melhoria: 80, row: 5, col: 1 },
-  { id: 7, nome: "Metro de Lisboa", curto: "Metro", tipo: "transp", grupo: "transp", cor: "#0ea5e9", preco: 180, renda: 40, icone: "🚇", row: 4, col: 1 },
-  { id: 8, nome: "Costa da Caparica", curto: "Caparica", tipo: "prop", grupo: "azul", cor: "#38bdf8", preco: 180, renda: 36, melhoria: 80, row: 3, col: 1 },
-  { id: 9, nome: "Coimbra", curto: "Coimbra", tipo: "prop", grupo: "rosa", cor: "#ec4899", preco: 220, renda: 44, melhoria: 100, row: 2, col: 1 },
-  { id: 10, nome: "Férias no Algarve", curto: "Algarve", tipo: "algarve", cor: "#f59e0b", icone: "🏖️", row: 1, col: 1 },
+  // Lado Esquerdo (11 -> 20)
+  { id: 11, nome: "Bairro Alto", curto: "B. Alto", tipo: "prop", grupo: "rosa", cor: "#ec4899", preco: 140, renda: 28, melhoria: 100, row: 10, col: 1 },
+  { id: 12, nome: "EDP / Luz", curto: "Luz", tipo: "transp", grupo: "servicos", cor: "#eab308", preco: 150, renda: 35, icone: "💡", row: 9, col: 1 },
+  { id: 13, nome: "Príncipe Real", curto: "P. Real", tipo: "prop", grupo: "rosa", cor: "#ec4899", preco: 140, renda: 28, melhoria: 100, row: 8, col: 1 },
+  { id: 14, nome: "Campo de Ourique", curto: "C. Ourique", tipo: "prop", grupo: "rosa", cor: "#ec4899", preco: 160, renda: 32, melhoria: 100, row: 7, col: 1 },
+  { id: 15, nome: "Comboios CP", curto: "CP", tipo: "transp", grupo: "transp", cor: "#0ea5e9", preco: 200, renda: 40, icone: "🚆", row: 6, col: 1 },
+  { id: 16, nome: "Aveiro", curto: "Aveiro", tipo: "prop", grupo: "laranja", cor: "#f97316", preco: 180, renda: 36, melhoria: 100, row: 5, col: 1 },
+  { id: 17, nome: "Cofre", curto: "Cofre", tipo: "carta", cor: "#7c3aed", icone: "🎁", row: 4, col: 1 },
+  { id: 18, nome: "Coimbra", curto: "Coimbra", tipo: "prop", grupo: "laranja", cor: "#f97316", preco: 180, renda: 36, melhoria: 100, row: 3, col: 1 },
+  { id: 19, nome: "Braga", curto: "Braga", tipo: "prop", grupo: "laranja", cor: "#f97316", preco: 200, renda: 40, melhoria: 100, row: 2, col: 1 },
+  { id: 20, nome: "Férias no Algarve", curto: "Algarve", tipo: "algarve", cor: "#f59e0b", icone: "🏖️", row: 1, col: 1 },
 
-  { id: 11, nome: "Ribeira do Porto", curto: "Ribeira", tipo: "prop", grupo: "rosa", cor: "#ec4899", preco: 240, renda: 48, melhoria: 100, row: 1, col: 2 },
-  { id: 12, nome: "Sorte / Azar", curto: "Sorte", tipo: "carta", cor: "#a855f7", icone: "🃏", row: 1, col: 3 },
-  { id: 13, nome: "Chiado", curto: "Chiado", tipo: "prop", grupo: "vermelho", cor: "#f43f5e", preco: 280, renda: 56, melhoria: 120, row: 1, col: 4 },
-  { id: 14, nome: "Comboios CP", curto: "CP", tipo: "transp", grupo: "transp", cor: "#0ea5e9", preco: 180, renda: 40, icone: "🚆", row: 1, col: 5 },
-  { id: 15, nome: "Vais p/ Esquadra", curto: "Preso!", tipo: "ir_esquadra", cor: "#dc2626", icone: "🚨", row: 1, col: 6 },
+  // Lado Superior (21 -> 30)
+  { id: 21, nome: "Nazaré", curto: "Nazaré", tipo: "prop", grupo: "vermelho", cor: "#ef4444", preco: 220, renda: 44, melhoria: 150, row: 1, col: 2 },
+  { id: 22, nome: "Sorte", curto: "Sorte", tipo: "carta", cor: "#f97316", icone: "❓", row: 1, col: 3 },
+  { id: 23, nome: "Guimarães", curto: "Guimarães", tipo: "prop", grupo: "vermelho", cor: "#ef4444", preco: 220, renda: 44, melhoria: 150, row: 1, col: 4 },
+  { id: 24, nome: "Évora", curto: "Évora", tipo: "prop", grupo: "vermelho", cor: "#ef4444", preco: 240, renda: 48, melhoria: 150, row: 1, col: 5 },
+  { id: 25, nome: "Elétrico 28", curto: "Elét. 28", tipo: "transp", grupo: "transp", cor: "#0ea5e9", preco: 200, renda: 40, icone: "🚋", row: 1, col: 6 },
+  { id: 26, nome: "Vilamoura", curto: "Vilamoura", tipo: "prop", grupo: "amarelo", cor: "#eab308", preco: 260, renda: 52, melhoria: 150, row: 1, col: 7 },
+  { id: 27, nome: "Portimão", curto: "Portimão", tipo: "prop", grupo: "amarelo", cor: "#eab308", preco: 260, renda: 52, melhoria: 150, row: 1, col: 8 },
+  { id: 28, nome: "Águas de Portugal", curto: "Água", tipo: "transp", grupo: "servicos", cor: "#06b6d4", preco: 150, renda: 35, icone: "💧", row: 1, col: 9 },
+  { id: 29, nome: "Tavira", curto: "Tavira", tipo: "prop", grupo: "amarelo", cor: "#eab308", preco: 280, renda: 56, melhoria: 150, row: 1, col: 10 },
+  { id: 30, nome: "Vais p/ Esquadra", curto: "Preso!", tipo: "ir_esquadra", cor: "#dc2626", icone: "🚨", row: 1, col: 11 },
 
-  { id: 16, nome: "Av. da Liberdade", curto: "Avenida", tipo: "prop", grupo: "vermelho", cor: "#f43f5e", preco: 320, renda: 64, melhoria: 120, row: 2, col: 6 },
-  { id: 17, nome: "Multa Estac.", curto: "Multa", tipo: "imposto", cor: "#ef4444", valor: 120, icone: "🧾", row: 3, col: 6 },
-  { id: 18, nome: "Sintra", curto: "Sintra", tipo: "prop", grupo: "dourado", cor: "#eab308", preco: 360, renda: 72, melhoria: 150, row: 4, col: 6 },
-  { id: 19, nome: "Funchal", curto: "Funchal", tipo: "prop", grupo: "dourado", cor: "#eab308", preco: 400, renda: 80, melhoria: 150, row: 5, col: 6 }
+  // Lado Direito (31 -> 39)
+  { id: 31, nome: "Ribeira do Porto", curto: "Ribeira", tipo: "prop", grupo: "verde", cor: "#16a34a", preco: 300, renda: 60, melhoria: 200, row: 2, col: 11 },
+  { id: 32, nome: "Foz do Douro", curto: "Foz", tipo: "prop", grupo: "verde", cor: "#16a34a", preco: 300, renda: 60, melhoria: 200, row: 3, col: 11 },
+  { id: 33, nome: "Cofre", curto: "Cofre", tipo: "carta", cor: "#7c3aed", icone: "🎁", row: 4, col: 11 },
+  { id: 34, nome: "Matosinhos", curto: "Matosinhos", tipo: "prop", grupo: "verde", cor: "#16a34a", preco: 320, renda: 64, melhoria: 200, row: 5, col: 11 },
+  { id: 35, nome: "Aeroporto", curto: "Aeroporto", tipo: "transp", grupo: "transp", cor: "#0ea5e9", preco: 200, renda: 40, icone: "✈️", row: 6, col: 11 },
+  { id: 36, nome: "Sorte", curto: "Sorte", tipo: "carta", cor: "#f97316", icone: "❓", row: 7, col: 11 },
+  { id: 37, nome: "Chiado", curto: "Chiado", tipo: "prop", grupo: "azul_escuro", cor: "#1d4ed8", preco: 350, renda: 70, melhoria: 200, row: 8, col: 11 },
+  { id: 38, nome: "Taxa de Luxo", curto: "Luxo", tipo: "imposto", cor: "#ef4444", valor: 100, icone: "💎", row: 9, col: 11 },
+  { id: 39, nome: "Av. da Liberdade", curto: "Avenida", tipo: "prop", grupo: "azul_escuro", cor: "#1d4ed8", preco: 400, renda: 80, melhoria: 200, row: 10, col: 11 }
 ];
 
 const NIVEIS_INFO = [
@@ -577,8 +601,8 @@ export const JOGO_PATRAO_TUGA = {
     }
 
     if (casa.tipo === "ir_esquadra") {
-      st.posicoes[uid] = 5;
-      st.casaDestaqueId = 5;
+      st.posicoes[uid] = 10;
+      st.casaDestaqueId = 10;
       st.presos[uid] = 2;
       st.avisoCentro = `🚨 ${nome} foi direto para a Esquadra!`;
       ctx.audio.tocar("erro");
@@ -672,8 +696,8 @@ export const JOGO_PATRAO_TUGA = {
       st.casaDestaqueId = 0;
       st.saldos[uid] = (st.saldos[uid] || 0) + 200;
     } else if (carta.acao === "ir_algarve") {
-      st.posicoes[uid] = 10;
-      st.casaDestaqueId = 10;
+      st.posicoes[uid] = 20;
+      st.casaDestaqueId = 20;
       if (st.poteAlgarve > 0) {
         st.saldos[uid] = (st.saldos[uid] || 0) + st.poteAlgarve;
         st.poteAlgarve = 0;
@@ -691,8 +715,8 @@ export const JOGO_PATRAO_TUGA = {
       }
       if (qtd > 0) this.cobrarComLiquidacao(st, uid, qtd * carta.valor, null);
     } else if (carta.acao === "ir_esquadra") {
-      st.posicoes[uid] = 5;
-      st.casaDestaqueId = 5;
+      st.posicoes[uid] = 10;
+      st.casaDestaqueId = 10;
       st.presos[uid] = 2;
     } else if (carta.acao === "recuar") {
       const nova = (st.posicoes[uid] - carta.valor + CASAS_PATRAO.length) % CASAS_PATRAO.length;
