@@ -890,11 +890,11 @@ function ligarEventosUI() {
 // GESTÃO DE SALA E SINCRONIZAÇÃO EM TEMPO REAL
 // ==========================================================================
 async function gerarCodigoUnico() {
-  for (let tentativa = 0; tentativa < 8; tentativa++) {
+  for (let tentativa = 0; tentativa < 12; tentativa++) {
     const cod = gerarCodigoSala();
     if (!(await salaExiste(cod))) return cod;
   }
-  return gerarCodigoSala();
+  throw new Error("Não foi possível gerar um código de sala livre.");
 }
 
 async function abrirNovaSala(jogoId = null) {
@@ -909,8 +909,6 @@ async function abrirNovaSala(jogoId = null) {
 
   try {
     await iniciarConexao();
-    const codigo = await gerarCodigoUnico();
-    app.codigoSala = codigo;
     app.retomandoSala = false;
     app.jogadoresConhecidos.clear();
     app.reacoesVistas = [];
@@ -920,8 +918,7 @@ async function abrirNovaSala(jogoId = null) {
       ? jogoId
       : null;
     const estadoInicial = jogoEscolhido ? "LOBBY" : "MENU";
-
-    await criarSala(codigo, {
+    const metaInicial = {
       estado: estadoInicial,
       jogoAtivo: jogoEscolhido || "quem_familia",
       vipUid: "",
@@ -935,8 +932,24 @@ async function abrirNovaSala(jogoId = null) {
         modoTeste2: app.config.modoTeste2,
         modoTeste1: app.config.modoTeste1
       }
-    });
+    };
 
+    // Retry automático se duas TVs escolherem o mesmo código no mesmo instante
+    let codigo = "";
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+      codigo = await gerarCodigoUnico();
+      try {
+        await criarSala(codigo, metaInicial);
+        break;
+      } catch (err) {
+        const msg = String(err?.code || err?.message || "");
+        const colisao = /PERMISSION_DENIED/i.test(msg);
+        if (!colisao || tentativa === 3) throw err;
+        console.warn(`Colisão simultânea no código ${codigo}; a tentar outro...`);
+      }
+    }
+
+    app.codigoSala = codigo;
     guardarUltimaSalaTV(codigo);
     prepararQrELinks(codigo);
     ligarEscutaSala(codigo);
