@@ -8,7 +8,16 @@ export const FALAS_CRISTINA = {
     falas: [
       "Boa noite, família! Eu sou a Cristina Ferreira e hoje o serão vai ser inesquecível!",
       "Olá a todos aí em casa! A Cristina Ferreira está no ar e pronta para pôr esta sala a rir!",
-      "Chegou a hora do espetáculo! Sou a Cristina Ferreira e hoje ninguém sai deste sofá sem emoções!"
+      "Chegou a hora do espetáculo! Sou a Cristina Ferreira e hoje ninguém sai deste sofá sem emoções!",
+      "Boa noite, Portugal! Eu sou a Cristina Ferreira e já cheguei com energia para dar e vender, como na feira da Malveira!",
+      "Atenção à sala! A diretora de entretenimento desta noite sou eu, Cristina Ferreira — e o único segredo aqui é quem vai perder!",
+      "Está certo! Sou a Cristina Ferreira e acabei de transformar esta sala num verdadeiro estúdio de gala!",
+      "Esqueçam lá o comando da TV! Chegou a rainha e senhora dos serões, Cristina Ferreira, pronta para pôr toda a família a jogar!",
+      "Malta, preparem o sofá! A J.Lo da Malveira acabou de entrar em direto e hoje não há lugar para plantas nesta casa!",
+      "Saí do camarim, escolhi o look de gala e vim mandar neste jogo! Eu sou a Cristina Ferreira e vamos lá fazer história!",
+      "Atenção, que o botão dos segredos vai soar! Sou a Cristina Ferreira e hoje ninguém escapa ao meu olho clínico!",
+      "Só há uma maneira de não errar neste jogo: não jogar! E como eu, Cristina Ferreira, não vim cá para ver — bora a isto!",
+      "Das manhãs ao serão, quem manda no ecrã sou eu! Cristina Ferreira em direto para mais uma noite cheia de drama e gargalhadas!"
     ]
   },
 
