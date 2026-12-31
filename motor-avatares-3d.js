@@ -117,7 +117,7 @@ function criarMaterial(corHex, roughness = 0.42, metalness = 0.08) {
   return new THREE.MeshStandardMaterial({ color: corHex, roughness, metalness });
 }
 
-function criarBonecoAvatar3D(spec) {
+export function criarBonecoAvatar3D(spec) {
   const { avatar, cor, acessorio } = normalizarSpecAvatar(spec);
   const meta = ANIMAIS_META[avatar] || ANIMAIS_META["🦊"];
 
@@ -920,6 +920,11 @@ export function montarPalcoAvatar3D(canvas, specInicial, { modo = "preview", int
       if (!palcosAtivos.size) pararLoopPalcos();
     }
   };
+}
+
+export async function garantirThreeAvatares() {
+  const ok = await garantirEngine3D();
+  return ok ? THREE : null;
 }
 
 document.addEventListener("visibilitychange", () => {

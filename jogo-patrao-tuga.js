@@ -1,11 +1,59 @@
 // ==========================================================================
 // JOGO 9 — PATRÃO À TUGA (Monopoly Rápido em PT-PT — Tabuleiro 6×6, 20 Casas)
 // ==========================================================================
-import { escaparHtml } from "./motor-core.js";
+import { escaparHtml, prefereMovimentoReduzido } from "./motor-core.js";
 import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 import { agoraServidor } from "./motor-firebase.js";
+import { montarPatrao3D, sincronizarPatrao3D, lancarDados3D, focarCasa3D } from "./motor-patrao-3d.js";
 
 let seqLocalPatrao = 0;
+let ultimoDadosChaveTV = "";
+let modo3DAtivoTV = false;
+let tentandoMontar3D = false;
+
+// Deteção de abanão no telemóvel (DeviceMotionEvent com suporte iOS + fallback toque)
+let listenerAbanarAtivo = null;
+let ultimoAbanarMs = 0;
+
+function desligarAbanarDados() {
+  if (listenerAbanarAtivo) {
+    window.removeEventListener("devicemotion", listenerAbanarAtivo);
+    listenerAbanarAtivo = null;
+  }
+}
+
+function ligarAbanarDados(aoAbanar) {
+  desligarAbanarDados();
+  if (typeof window === "undefined" || !("DeviceMotionEvent" in window)) return false;
+
+  listenerAbanarAtivo = (e) => {
+    const acc = e.accelerationIncludingGravity || e.acceleration;
+    if (!acc) return;
+    const x = acc.x || 0;
+    const y = acc.y || 0;
+    const z = acc.z || 0;
+    const mag = Math.hypot(x, y, z);
+    // Força deliberada de abanar (> ~20 m/s² com gravidade incluída)
+    if (mag > 20) {
+      const agora = Date.now();
+      if (agora - ultimoAbanarMs < 1400) return;
+      ultimoAbanarMs = agora;
+      desligarAbanarDados();
+      navigator.vibrate?.([90, 40, 120]);
+      aoAbanar();
+    }
+  };
+  window.addEventListener("devicemotion", listenerAbanarAtivo, { passive: true });
+  return true;
+}
+
+async function pedirPermissaoAbanarSeNecessario() {
+  try {
+    if (typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function") {
+      await DeviceMotionEvent.requestPermission();
+    }
+  } catch {}
+}
 
 // Mapeamento perimetral 6×6 (0 = canto inferior direito, sentido horário)
 export const CASAS_PATRAO = [
@@ -938,34 +986,110 @@ export const JOGO_PATRAO_TUGA = {
       `;
     }
 
-    container.innerHTML = `
-      <div class="pt-layout">
-        <div class="pt-tabuleiro">
-          ${casasHtml}
-          <div class="pt-centro">
-            ${centroHtml}
+    // Só cria o shell uma vez para nunca destruir o contexto WebGL do tabuleiro 3D
+    let layout = container.querySelector(".pt-layout-3d");
+    if (!layout) {
+      modo3DAtivoTV = false;
+      tentandoMontar3D = false;
+      ultimoDadosChaveTV = "";
+      container.innerHTML = `
+        <div class="pt-layout pt-layout-3d">
+          <div class="pt-palco-3d-wrap">
+            <canvas id="pt-canvas-3d" class="pt-canvas-3d" aria-label="Tabuleiro 3D Patrão à Tuga"></canvas>
+            <div class="pt-tabuleiro-fallback is-oculto" id="pt-tabuleiro-fallback"></div>
+            <div class="pt-hud-overlay" id="pt-hud-overlay"></div>
           </div>
+          <aside class="pt-saldos-col" id="pt-saldos-col"></aside>
         </div>
-        <aside class="pt-saldos-col">
-          ${listaJog.map((j) => {
-            const qtdProps = CASAS_PATRAO.filter((c) => props[c.id]?.dono === j.uid).length;
-            return `
-              <div class="pt-jog-card ${j.uid === atualUid ? "is-ativo" : ""}" style="--cor-jog:${escaparHtml(j.cor || "#ff4d6d")}">
-                ${avatar3dMiniHtml(j, "avatar-3d-pill")}
-                <div class="pt-jog-txt">
-                  <strong>${escaparHtml(j.nome)}${(pub.presos || {})[j.uid] > 0 ? " 🚔" : ""}</strong>
-                  <span class="mono-tabular">${fmtEur(saldos[j.uid] ?? 1500)} · ${qtdProps} prop.</span>
-                </div>
-              </div>
-            `;
-          }).join("")}
-        </aside>
-      </div>
-    `;
-    hidratarAvatares3D(container);
+      `;
+      layout = container.querySelector(".pt-layout-3d");
+    }
+
+    const canvas3d = layout.querySelector("#pt-canvas-3d");
+    const fallbackEl = layout.querySelector("#pt-tabuleiro-fallback");
+    const hudOverlay = layout.querySelector("#pt-hud-overlay");
+    const saldosCol = layout.querySelector("#pt-saldos-col");
+
+    // Atualizar HUD central/superior sobre o 3D
+    if (hudOverlay) {
+      hudOverlay.innerHTML = (fase === "PT_LEILAO" || fase === "PT_CARTA" || fase === "PT_EVENTO")
+        ? centroHtml
+        : `<div class="pt-hud-barra-topo">
+             <span class="pt-aviso-hud">${escaparHtml(pub.avisoCentro || "")}</span>
+             <span class="badge-aviso">🏖️ Pote Algarve: ${fmtEur(pub.poteAlgarve || 0)}</span>
+           </div>`;
+    }
+
+    // Atualizar lista lateral de jogadores e saldos
+    if (saldosCol) {
+      saldosCol.innerHTML = listaJog.map((j) => {
+        const qtdProps = CASAS_PATRAO.filter((c) => props[c.id]?.dono === j.uid).length;
+        return `
+          <div class="pt-jog-card ${j.uid === atualUid ? "is-ativo" : ""}" style="--cor-jog:${escaparHtml(j.cor || "#ff4d6d")}">
+            ${avatar3dMiniHtml(j, "avatar-3d-pill")}
+            <div class="pt-jog-txt">
+              <strong>${escaparHtml(j.nome)}${(pub.presos || {})[j.uid] > 0 ? " 🚔" : ""}</strong>
+              <span class="mono-tabular">${fmtEur(saldos[j.uid] ?? 1500)} · ${qtdProps} prop.</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+      hidratarAvatares3D(saldosCol);
+    }
+
+    const sincronizarCena = () => {
+      sincronizarPatrao3D({
+        jogadores,
+        posicoes,
+        propriedades: props,
+        destaqueId: pub.casaDestaqueId ?? -1,
+        atualUid
+      });
+      if (pub.dados && pub.dados.length === 2 && fase === "PT_MOVER") {
+        const chaveDados = `${sala.ronda.numero}|${atualUid}|${pub.dados.join(",")}|${posicoes[atualUid] ?? 0}`;
+        if (chaveDados !== ultimoDadosChaveTV) {
+          ultimoDadosChaveTV = chaveDados;
+          lancarDados3D(pub.dados[0], pub.dados[1]);
+        }
+      } else if (fase === "PT_DECISAO" && pub.casaDestaqueId >= 0) {
+        focarCasa3D(pub.casaDestaqueId);
+      }
+    };
+
+    const mostrarFallback2D = () => {
+      canvas3d?.classList.add("is-oculto");
+      if (fallbackEl) {
+        fallbackEl.classList.remove("is-oculto");
+        fallbackEl.innerHTML = `<div class="pt-tabuleiro">${casasHtml}<div class="pt-centro">${centroHtml}</div></div>`;
+        hidratarAvatares3D(fallbackEl);
+      }
+    };
+
+    if (prefereMovimentoReduzido()) {
+      mostrarFallback2D();
+      return;
+    }
+
+    if (modo3DAtivoTV) {
+      sincronizarCena();
+    } else if (!tentandoMontar3D && canvas3d) {
+      tentandoMontar3D = true;
+      montarPatrao3D(canvas3d, CASAS_PATRAO).then((ok) => {
+        tentandoMontar3D = false;
+        modo3DAtivoTV = ok;
+        if (ok) {
+          fallbackEl?.classList.add("is-oculto");
+          canvas3d.classList.remove("is-oculto");
+          sincronizarCena();
+        } else {
+          mostrarFallback2D();
+        }
+      });
+    }
   },
 
   renderMobile(container, { sala, meuUid, aoEnviarResposta }) {
+    desligarAbanarDados();
     const pub = sala.ronda?.dadosPublicos || {};
     const fase = sala.ronda?.fase || "";
     const souVez = pub.jogadorAtualUid === meuUid;
@@ -974,6 +1098,7 @@ export const JOGO_PATRAO_TUGA = {
     const minhasProps = CASAS_PATRAO.filter((c) => props[c.id]?.dono === meuUid);
 
     const enviarCmd = (payload) => {
+      desligarAbanarDados();
       seqLocalPatrao += 1;
       aoEnviarResposta({ ...payload, seq: seqLocalPatrao, ts: agoraServidor() });
     };
@@ -1018,26 +1143,35 @@ export const JOGO_PATRAO_TUGA = {
         <div class="pt-mob-box">
           ${resumoHtml}
           <h2 class="titulo-cartao">🚔 Estás na Esquadra!</h2>
+          <p class="nota-discreta">Abana o telemóvel para tentar duplo ou escolhe abaixo:</p>
           <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-pt-fianca" ${meuSaldo < 50 ? "disabled" : ""}>Pagar fiança (50 €)</button>
           <button type="button" class="btn btn-secundario btn-lg btn-full" id="btn-pt-duplo">Tentar duplo</button>
           ${temPasse ? `<button type="button" class="btn btn-ghost btn-full" id="btn-pt-passe">Usar Primo na Câmara</button>` : ""}
         </div>
       `;
+      ligarAbanarDados(() => enviarCmd({ tipo: "PRESO", escolha: "DUPLO" }));
       container.querySelector("#btn-pt-fianca")?.addEventListener("click", () => enviarCmd({ tipo: "PRESO", escolha: "FIANCA" }));
-      container.querySelector("#btn-pt-duplo")?.addEventListener("click", () => enviarCmd({ tipo: "PRESO", escolha: "DUPLO" }));
+      container.querySelector("#btn-pt-duplo")?.addEventListener("click", async () => {
+        await pedirPermissaoAbanarSeNecessario();
+        enviarCmd({ tipo: "PRESO", escolha: "DUPLO" });
+      });
       container.querySelector("#btn-pt-passe")?.addEventListener("click", () => enviarCmd({ tipo: "PRESO", escolha: "CARTA" }));
       return;
     }
 
     if (souVez && fase === "PT_LANCAR") {
+      const suportaSensor = typeof window !== "undefined" && "DeviceMotionEvent" in window;
       container.innerHTML = `
         <div class="pt-mob-box">
           ${resumoHtml}
           <h2 class="titulo-cartao">É a tua vez!</h2>
+          ${suportaSensor ? `<span class="badge-aviso">Abana o telemóvel para lançar os dados 3D!</span>` : ""}
           <button type="button" class="btn btn-primario btn-lg btn-full pt-btn-lancar" id="btn-pt-lancar">Lançar dados</button>
         </div>
       `;
-      container.querySelector("#btn-pt-lancar")?.addEventListener("click", () => {
+      ligarAbanarDados(() => enviarCmd({ tipo: "LANCAR" }));
+      container.querySelector("#btn-pt-lancar")?.addEventListener("click", async () => {
+        await pedirPermissaoAbanarSeNecessario();
         navigator.vibrate?.(70);
         enviarCmd({ tipo: "LANCAR" });
       });
