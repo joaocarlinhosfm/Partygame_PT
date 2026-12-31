@@ -634,3 +634,73 @@ export function escutarConectividade(callback) {
   const refConn = fbMod.ref(fbDb, ".info/connected");
   return fbMod.onValue(refConn, (snap) => callback(Boolean(snap.val())));
 }
+
+// ==========================================================================
+// HISTÓRICO PERSISTENTE DE FRASES/ITENS USADOS (FIREBASE + LOCALSTORAGE)
+// ==========================================================================
+const PREFIXO_FRASES_LOCAL = "serao_frases_usadas_v1_";
+
+function lerFrasesUsadasLocal(jogoId) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(`${PREFIXO_FRASES_LOCAL}${jogoId}`) || "[]");
+    return Array.isArray(raw) ? raw.filter((v) => typeof v === "string" && v) : [];
+  } catch {
+    return [];
+  }
+}
+
+function gravarFrasesUsadasLocal(jogoId, ids) {
+  try {
+    localStorage.setItem(`${PREFIXO_FRASES_LOCAL}${jogoId}`, JSON.stringify(Array.from(new Set(ids))));
+  } catch {}
+}
+
+export async function carregarFrasesUsadas(jogoId) {
+  const chave = String(jogoId || "").trim();
+  if (!chave) return [];
+  const locais = lerFrasesUsadasLocal(chave);
+  if (MODO_LOCAL || !fbDb || !fbMod) return locais;
+
+  try {
+    const snap = await fbMod.get(fbMod.ref(fbDb, `historico/frasesUsadas/${chave}`));
+    const remotosObj = snap.exists() ? (snap.val() || {}) : {};
+    const remotos = Object.keys(remotosObj).filter((k) => Boolean(remotosObj[k]));
+    const uniao = Array.from(new Set([...locais, ...remotos]));
+    gravarFrasesUsadasLocal(chave, uniao);
+    return uniao;
+  } catch (e) {
+    console.warn(`Não foi possível ler historico/frasesUsadas/${chave} do Firebase (a usar cache local):`, e);
+    return locais;
+  }
+}
+
+export async function registarFrasesUsadas(jogoId, ids, { limparAntes = false } = {}) {
+  const chave = String(jogoId || "").trim();
+  const lista = Array.isArray(ids)
+    ? Array.from(new Set(ids.map((v) => String(v || "").trim()).filter(Boolean)))
+    : [];
+  if (!chave || !lista.length) return;
+
+  const locais = limparAntes ? lista : [...lerFrasesUsadasLocal(chave), ...lista];
+  gravarFrasesUsadasLocal(chave, locais);
+
+  if (MODO_LOCAL || !fbDb || !fbMod) return;
+  try {
+    const r = fbMod.ref(fbDb, `historico/frasesUsadas/${chave}`);
+    const agora = Date.now();
+    const patch = {};
+    for (const itemId of lista) patch[itemId] = agora;
+    if (limparAntes) {
+      await fbMod.set(r, patch);
+    } else {
+      await fbMod.update(r, patch);
+    }
+  } catch (e) {
+    console.warn(`Não foi possível gravar historico/frasesUsadas/${chave} no Firebase (guardado em cache local):`, e);
+  }
+}
+
+export async function registarFraseUsada(jogoId, id, opts = {}) {
+  return registarFrasesUsadas(jogoId, [id], opts);
+}
+

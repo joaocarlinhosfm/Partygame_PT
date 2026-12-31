@@ -10,7 +10,7 @@ import {
   prefereMovimentoReduzido,
   paraLista
 } from "./motor-core.js";
-import { agoraServidor } from "./motor-firebase.js";
+import { agoraServidor, registarFraseUsada } from "./motor-firebase.js";
 import { aplicarRetratoAvatar3D } from "./motor-avatares-3d.js";
 import { prepararRoda3D, renderizarRoda3DFrame } from "./motor-roda-3d.js";
 
@@ -407,16 +407,31 @@ export const JOGO_RODA_SORTE = {
     return estadoLocalTV.eRelampago ? "Painel Relâmpago" : "Ronda final (2×)";
   },
 
-  escolherPainel(usadasSet) {
+  escolherPainel(usadasSet, temasUsadosSet = null) {
     let pool = PAINEIS_RODA_SORTE.filter((p) => !usadasSet.has(p.id));
-    if (!pool.length) pool = [...PAINEIS_RODA_SORTE];
+    let reiniciou = false;
+    if (!pool.length) {
+      usadasSet.clear();
+      pool = [...PAINEIS_RODA_SORTE];
+      reiniciou = true;
+    }
+
+    // Dá prioridade a temas ainda não saídos nesta partida
+    if (temasUsadosSet && temasUsadosSet.size > 0) {
+      const semTemaRepetido = pool.filter((p) => !temasUsadosSet.has(p.tema));
+      if (semTemaRepetido.length) pool = semTemaRepetido;
+    }
+
     const escolhido = pool[Math.floor(Math.random() * pool.length)];
     usadasSet.add(escolhido.id);
+    if (temasUsadosSet) temasUsadosSet.add(escolhido.tema);
+    registarFraseUsada("roda_sorte", escolhido.id, { limparAntes: reiniciou }).catch(() => {});
     return escolhido;
   },
 
   prepararRonda({ numero, totalRondas, usadasSet, config, jogadoresLista, sessaoJogo }) {
-    const painel = this.escolherPainel(usadasSet);
+    if (!sessaoJogo.temasUsadosRoda) sessaoJogo.temasUsadosRoda = new Set();
+    const painel = this.escolherPainel(usadasSet, sessaoJogo.temasUsadosRoda);
     const matriz = construirMatrizPainel(painel.frase, 14);
     const eFinal = numero === totalRondas;
     const eRelampago = eFinal && totalRondas >= 2;

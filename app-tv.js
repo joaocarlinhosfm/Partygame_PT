@@ -18,7 +18,8 @@ import {
   guardarUltimaSalaTV,
   obterUltimaSalaTV,
   limparUltimaSalaTV,
-  agoraServidor
+  agoraServidor,
+  carregarFrasesUsadas
 } from "./motor-firebase.js";
 
 import {
@@ -1541,6 +1542,15 @@ async function iniciarPartida() {
     await atualizarJogadoresTV(app.codigoSala, resetMap);
 
     const jogoInfo = CATALOGO_JOGOS.find((j) => j.id === app.sala.meta.jogoAtivo) || CATALOGO_JOGOS[0];
+    const setJogo = app.usadasPorJogo[jogoInfo.id];
+    if (setJogo && ["roda_sorte", "leilao_maluco", "mentira_pegada", "quem_familia", "rabisco_maluco", "resposta_tuga", "trivia_tuga"].includes(jogoInfo.id)) {
+      const usadasSalvas = await carregarFrasesUsadas(jogoInfo.id);
+      usadasSalvas.forEach((id) => setJogo.add(id));
+      if (jogoInfo.id === "resposta_tuga") {
+        const finaisSalvas = await carregarFrasesUsadas("resposta_tuga_final");
+        finaisSalvas.forEach((id) => setJogo.add(id));
+      }
+    }
     dom.regrasTitulo.textContent = `Regras: ${jogoInfo.nome}`;
     dom.regrasPassos.innerHTML = jogoInfo.regras.map((r, i) => `<li class="stagger-item" style="--i:${i}">${escaparHtml(r)}</li>`).join("");
 

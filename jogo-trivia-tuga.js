@@ -3,7 +3,7 @@
 // ==========================================================================
 import { PERGUNTAS_TRIVIA_TUGA } from "./dados-perguntas.js";
 import { embaralhar, escaparHtml, cssEscape, paraLista } from "./motor-core.js";
-import { agoraServidor } from "./motor-firebase.js";
+import { agoraServidor, registarFraseUsada } from "./motor-firebase.js";
 import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 
 const OPCOES_META = [
@@ -49,14 +49,20 @@ export const JOGO_TRIVIA_TUGA = {
       });
 
     let pool = filtrar(true, true, true);
+    let reiniciou = false;
     if (!pool.length) pool = filtrar(true, false, true);
     if (!pool.length) pool = filtrar(true, false, false);
     if (!pool.length) pool = filtrar(false, false, false);
-    if (!pool.length) pool = [...PERGUNTAS_TRIVIA_TUGA];
+    if (!pool.length) {
+      usadasSet.clear();
+      pool = [...PERGUNTAS_TRIVIA_TUGA];
+      reiniciou = true;
+    }
 
     const escolhida = pool[Math.floor(Math.random() * pool.length)];
     usadasSet.add(escolhida.id);
     categoriasUsadas.add(escolhida.categoria);
+    registarFraseUsada("trivia_tuga", escolhida.id, { limparAntes: reiniciou }).catch(() => {});
     return escolhida;
   },
 

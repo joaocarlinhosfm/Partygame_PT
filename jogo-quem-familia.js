@@ -4,7 +4,7 @@
 import { PERGUNTAS_QUEM_FAMILIA } from "./dados-perguntas.js";
 import { escaparHtml, cssEscape, paraLista } from "./motor-core.js";
 import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
-import { agoraServidor } from "./motor-firebase.js";
+import { agoraServidor, registarFraseUsada } from "./motor-firebase.js";
 
 export const JOGO_QUEM_FAMILIA = {
   id: "quem_familia",
@@ -19,11 +19,15 @@ export const JOGO_QUEM_FAMILIA = {
       if (filtro === "familia" && p.modo !== "familia") return false;
       return !usadasSet.has(p.id);
     });
+    let reiniciou = false;
     if (!pool.length) {
+      usadasSet.clear();
       pool = PERGUNTAS_QUEM_FAMILIA.filter((p) => filtro !== "familia" || p.modo === "familia");
+      reiniciou = true;
     }
     const escolhida = pool[Math.floor(Math.random() * pool.length)];
     usadasSet.add(escolhida.id);
+    registarFraseUsada("quem_familia", escolhida.id, { limparAntes: reiniciou }).catch(() => {});
     return escolhida;
   },
 

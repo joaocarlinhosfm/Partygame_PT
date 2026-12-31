@@ -11,7 +11,7 @@ import {
   cssEscape,
   paraLista
 } from "./motor-core.js";
-import { agoraServidor } from "./motor-firebase.js";
+import { agoraServidor, registarFraseUsada } from "./motor-firebase.js";
 import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 
 export const JOGO_MENTIRA_PEGADA = {
@@ -27,11 +27,15 @@ export const JOGO_MENTIRA_PEGADA = {
       if (filtro === "familia" && f.modo !== "familia") return false;
       return !usadasSet.has(f.id);
     });
+    let reiniciou = false;
     if (!pool.length) {
+      usadasSet.clear();
       pool = FACTOS_MENTIRA_PEGADA.filter((f) => filtro !== "familia" || f.modo === "familia");
+      reiniciou = true;
     }
     const escolhido = pool[Math.floor(Math.random() * pool.length)];
     usadasSet.add(escolhido.id);
+    registarFraseUsada("mentira_pegada", escolhido.id, { limparAntes: reiniciou }).catch(() => {});
     return escolhido;
   },
 

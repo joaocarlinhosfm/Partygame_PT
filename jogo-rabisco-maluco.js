@@ -12,7 +12,7 @@ import {
   prefereMovimentoReduzido,
   paraLista
 } from "./motor-core.js";
-import { agoraServidor } from "./motor-firebase.js";
+import { agoraServidor, registarFrasesUsadas } from "./motor-firebase.js";
 import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 
 const PARES_CORES = [
@@ -227,8 +227,11 @@ export const JOGO_RABISCO_MALUCO = {
       if (filtro === "familia" && e.modo !== "familia") return false;
       return !usadasSet.has(e.id);
     });
+    let reiniciou = false;
     if (pool.length < quantidade) {
+      usadasSet.clear();
       pool = EXPRESSOES_RABISCO_MALUCO.filter((e) => filtro !== "familia" || e.modo === "familia");
+      reiniciou = true;
     }
     const baralhado = embaralhar(pool);
     const selecionadas = [];
@@ -237,6 +240,7 @@ export const JOGO_RABISCO_MALUCO = {
       usadasSet.add(item.id);
       selecionadas.push(item);
     }
+    registarFrasesUsadas("rabisco_maluco", selecionadas.map((e) => e.id), { limparAntes: reiniciou }).catch(() => {});
     return selecionadas;
   },
 

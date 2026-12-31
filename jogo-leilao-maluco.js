@@ -4,15 +4,21 @@
 import { LOTES_LEILAO } from "./dados-perguntas.js";
 import { escaparHtml } from "./motor-core.js";
 import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
-import { agoraServidor } from "./motor-firebase.js";
+import { agoraServidor, registarFraseUsada } from "./motor-firebase.js";
 
 let seqLocalLeilao = 0;
 
 function escolherLote(usadasSet) {
   let pool = LOTES_LEILAO.filter((l) => !usadasSet.has(l.id));
-  if (!pool.length) pool = LOTES_LEILAO;
+  let reiniciou = false;
+  if (!pool.length) {
+    usadasSet.clear();
+    pool = [...LOTES_LEILAO];
+    reiniciou = true;
+  }
   const lote = pool[Math.floor(Math.random() * pool.length)];
   usadasSet.add(lote.id);
+  registarFraseUsada("leilao_maluco", lote.id, { limparAntes: reiniciou }).catch(() => {});
   return lote;
 }
 

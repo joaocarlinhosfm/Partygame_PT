@@ -3,7 +3,7 @@
 // ==========================================================================
 import { PERGUNTAS_RESPOSTA_TUGA, SIGLAS_FINAL_TUGA } from "./dados-perguntas.js";
 import { embaralhar, escaparHtml, cssEscape, paraLista } from "./motor-core.js";
-import { agoraServidor } from "./motor-firebase.js";
+import { agoraServidor, registarFraseUsada, registarFrasesUsadas } from "./motor-firebase.js";
 import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 
 export const JOGO_RESPOSTA_TUGA = {
@@ -23,8 +23,13 @@ export const JOGO_RESPOSTA_TUGA = {
       if (filtro === "familia" && p.modo !== "familia") return false;
       return !usadasSet.has(p.id);
     });
+    let reiniciou = false;
     if (pool.length < qtd) {
+      for (const id of Array.from(usadasSet)) {
+        if (String(id).startsWith("rt")) usadasSet.delete(id);
+      }
       pool = PERGUNTAS_RESPOSTA_TUGA.filter((p) => filtro !== "familia" || p.modo === "familia");
+      reiniciou = true;
     }
     const baralhado = embaralhar(pool);
     const escolhidas = [];
@@ -33,6 +38,7 @@ export const JOGO_RESPOSTA_TUGA = {
       usadasSet.add(p.id);
       escolhidas.push(p);
     }
+    registarFrasesUsadas("resposta_tuga", escolhidas.map((p) => p.id), { limparAntes: reiniciou }).catch(() => {});
     return escolhidas;
   },
 
@@ -41,11 +47,17 @@ export const JOGO_RESPOSTA_TUGA = {
       if (filtro === "familia" && s.modo !== "familia") return false;
       return !usadasSet.has(s.id);
     });
+    let reiniciou = false;
     if (!pool.length) {
+      for (const id of Array.from(usadasSet)) {
+        if (String(id).startsWith("sf")) usadasSet.delete(id);
+      }
       pool = SIGLAS_FINAL_TUGA.filter((s) => filtro !== "familia" || s.modo === "familia");
+      reiniciou = true;
     }
     const esc = pool[Math.floor(Math.random() * pool.length)];
     usadasSet.add(esc.id);
+    registarFraseUsada("resposta_tuga_final", esc.id, { limparAntes: reiniciou }).catch(() => {});
     return esc;
   },
 
