@@ -306,6 +306,10 @@ export const JOGO_PATRAO_TUGA = {
     const st = ctx.estadoLocal;
     const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
+    const salaInicial = ctx.obterSala();
+    if (salaInicial?.ronda) {
+      this.renderTV(ctx.palcoJogo || document.getElementById("tv-palco-jogo"), salaInicial);
+    }
     ctx.toze.falarEvento("pt_inicio", { ronda: st.numero });
 
     ctx.timers.agendar(async () => {
@@ -811,8 +815,17 @@ export const JOGO_PATRAO_TUGA = {
 
   aoAtualizarTV(ctx, sala) {
     const st = ctx.estadoLocal;
-    if (!st || st.rondaConcluida || !sala?.ronda?.respostas) return;
+    if (!st || st.rondaConcluida || !sala?.ronda) return;
+
+    const pub = sala.ronda.dadosPublicos || {};
+    const chaveTV = `${sala.ronda.numero}|${sala.ronda.fase}|${pub.jogadorAtualUid || ""}|${pub.casaDestaqueId ?? -1}|${pub.poteAlgarve || 0}|${pub.avisoCentro || ""}|${(pub.dados || []).join(",")}|${pub.leilao?.lanceAtual || 0}|${JSON.stringify(pub.posicoes || {})}|${JSON.stringify(pub.propriedades || {})}|${JSON.stringify(pub.saldos || {})}`;
+    if (st.ultimaChaveTV !== chaveTV) {
+      st.ultimaChaveTV = chaveTV;
+      this.renderTV(ctx.palcoJogo || document.getElementById("tv-palco-jogo"), sala);
+    }
+
     const respostas = sala.ronda.respostas;
+    if (!respostas) return;
 
     for (const [uid, r] of Object.entries(respostas)) {
       if (!r || !r.seq || (st.ultimoSeqPorUid[uid] || 0) >= r.seq) continue;
