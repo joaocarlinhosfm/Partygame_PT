@@ -685,7 +685,8 @@ export const JOGO_PATRAO_TUGA = {
       await this.publicar(ctx, "PT_DECISAO", 15000);
       ctx.timers.agendar(() => {
         if (ctx.timers.geracao !== gen || st.fase !== "PT_DECISAO" || st.ordemTurnos[st.indiceTurno] !== uid) return;
-        this.iniciarLeilaoRelampago(ctx, casa);
+        st.avisoCentro = `${nome} deixou passar ${casa.nome}.`;
+        this.agendarProximoTurno(ctx, 400);
       }, 15200);
       return;
     }
@@ -823,9 +824,13 @@ export const JOGO_PATRAO_TUGA = {
           ctx.toze.falarEvento("pt_compra", { nome, casa: casa.nome });
           await this.publicar(ctx, "PT_MOVER", 2000);
           this.agendarProximoTurno(ctx, 2100);
-        } else {
+        } else if (acao === "LEILOAR") {
           st.aProcessar = false;
           await this.iniciarLeilaoRelampago(ctx, casa);
+        } else {
+          st.avisoCentro = `${nome} deixou passar ${casa.nome}.`;
+          await this.publicar(ctx, "PT_MOVER", 1200);
+          this.agendarProximoTurno(ctx, 1300);
         }
         return;
       }
@@ -1483,12 +1488,14 @@ export const JOGO_PATRAO_TUGA = {
             <p class="texto-apoio">Preço: <strong>${fmtEur(casa.preco)}</strong> · Renda base: ${fmtEur(casa.renda)}</p>
             <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-pt-comprar" ${meuSaldo < casa.preco ? "disabled" : ""}>Comprar (${fmtEur(casa.preco)})</button>
             <button type="button" class="btn btn-secundario btn-full" id="btn-pt-leiloar">Mandar a leilão</button>
+            <button type="button" class="btn btn-ghost btn-full" id="btn-pt-passar">Passar (não comprar)</button>
             ${painelPropsHtml(false)}
           </div>
         `;
         ligarToggleProps();
         container.querySelector("#btn-pt-comprar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "COMPRAR" }));
         container.querySelector("#btn-pt-leiloar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "LEILOAR" }));
+        container.querySelector("#btn-pt-passar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "PASSAR" }));
         return;
       }
 
