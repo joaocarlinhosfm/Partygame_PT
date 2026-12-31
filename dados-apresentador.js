@@ -1,8 +1,17 @@
 // ==========================================================================
-// GUIÃO PT-PT DA APRESENTADORA 3D MILA (POOL UNIFICADO SEM RESTRIÇÕES)
+// GUIÃO PT-PT DA APRESENTADORA 3D CRISTINA FERREIRA (POOL UNIFICADO SEM RESTRIÇÕES)
 // ==========================================================================
 
-export const FALAS_TOZE = {
+export const FALAS_CRISTINA = {
+  apresentacao: {
+    emocao: "festa",
+    falas: [
+      "Boa noite, família! Eu sou a Cristina Ferreira e hoje o serão vai ser inesquecível!",
+      "Olá a todos aí em casa! A Cristina Ferreira está no ar e pronta para pôr esta sala a rir!",
+      "Chegou a hora do espetáculo! Sou a Cristina Ferreira e hoje ninguém sai deste sofá sem emoções!"
+    ]
+  },
+
   menu: {
     emocao: "acenar",
     falas: [
@@ -90,6 +99,69 @@ export const FALAS_TOZE = {
       "Leiam lá isto antes de dizerem que o jogo está estragado!",
       "Dois minutos de atenção que a seguir é só caos organizado!",
       "Quem não ler isto agora que não venha chorar depois, combinado?"
+    ]
+  },
+
+  regras_quem_familia: {
+    emocao: "idle",
+    falas: [
+      "Em Quem na Família, lê a pergunta na TV e vota em segredo no familiar que encaixa melhor. Acertar na maioria vale quinhentos pontos!"
+    ]
+  },
+
+  regras_mentira_pegada: {
+    emocao: "idle",
+    falas: [
+      "No Mentira Pegada, inventa uma mentira credível para o facto na TV e depois tenta descobrir a verdade. Enganar a família dá pontos extra!"
+    ]
+  },
+
+  regras_roda_sorte: {
+    emocao: "idle",
+    falas: [
+      "Na Roda da Sorte, desliza no telemóvel para rodar, escolhe letras e tenta resolver o painel. Cuidado com a bancarrota!"
+    ]
+  },
+
+  regras_rabisco_maluco: {
+    emocao: "idle",
+    falas: [
+      "No Rabisco Maluco, desenha no telemóvel com duas cores sem borracha. Depois todos inventam títulos falsos para enganar a sala!"
+    ]
+  },
+
+  regras_resposta_tuga: {
+    emocao: "idle",
+    falas: [
+      "No Resposta à Tuga, há duelos um contra um com perguntas absurdas. A família vota na melhor resposta e na final é tudo a dobrar!"
+    ]
+  },
+
+  regras_trivia_tuga: {
+    emocao: "idle",
+    falas: [
+      "Na Trívia à Portuguesa, responde rápido entre A, B, C ou D. Tens uma ajuda cinquenta cinquenta e no fim decides tudo na aposta final!"
+    ]
+  },
+
+  regras_bomba_tuga: {
+    emocao: "idle",
+    falas: [
+      "Na Bomba à Tuga, quem tem a bomba resolve o desafio e passa logo a outro familiar. Os outros podem agitar o pavio para aumentar a pressão!"
+    ]
+  },
+
+  regras_leilao_maluco: {
+    emocao: "idle",
+    falas: [
+      "No Leilão Maluco, licita nos lotes antes que o martelo baixe. Compra abaixo do valor real para lucrar e foge dos barretes!"
+    ]
+  },
+
+  regras_patrao_tuga: {
+    emocao: "idle",
+    falas: [
+      "No Patrão à Tuga, abana o telemóvel para lançar os dados, compra propriedades, cobra rendas e tenta construir o teu império sem ir à falência!"
     ]
   },
 

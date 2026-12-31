@@ -1,7 +1,7 @@
 // ==========================================================================
 // MOTOR APRESENTADOR 3D — TÓ-ZÉ (Three.js + Fallback SVG + Voz Híbrida PT-PT)
 // ==========================================================================
-import { FALAS_TOZE } from "./dados-apresentador.js";
+import { FALAS_CRISTINA } from "./dados-apresentador.js";
 import { audio } from "./motor-core.js";
 
 const CORES_EMOCAO = {
@@ -194,7 +194,7 @@ export class ApresentadorToZe {
   }
 
   definirPalco(modo) {
-    // Estúdio dedicado à esquerda (280px): orienta o olhar da Mila para o palco à direita
+    // Estúdio dedicado à esquerda (280px): orienta o olhar da Cristina Ferreira para o palco à direita
     if (modo === "lobby") this.olharPara(0.42, 0.12);
     else if (modo === "ronda" || modo === "tabela") this.olharPara(0.36, 0.16);
     else if (modo === "podio") this.olharPara(0.28, 0.08);
@@ -249,7 +249,7 @@ export class ApresentadorToZe {
   }
 
   falarEvento(evento, variaveis = {}, duracaoBalaoMs = 6800) {
-    const bloco = FALAS_TOZE[evento];
+    const bloco = FALAS_CRISTINA[evento] || (String(evento || "").startsWith("regras_") ? FALAS_CRISTINA.regras : null);
     if (!bloco) return;
     const pool = Array.isArray(bloco.falas) && bloco.falas.length
       ? bloco.falas
@@ -616,7 +616,7 @@ export class ApresentadorToZe {
       this.construirCena3D(THREE);
       this.usando3D = true;
     } catch (e) {
-      console.warn("WebGL/Three.js indisponível, a ativar Mila SVG:", e);
+      console.warn("WebGL/Three.js indisponível, a ativar Cristina Ferreira SVG:", e);
       this.ativarSvgFallback();
     }
   }
@@ -645,13 +645,13 @@ export class ApresentadorToZe {
     rimLight.position.set(-3.5, 2, -2);
     scene.add(rimLight);
 
-    // Grupo raiz da Mila
+    // Grupo raiz da Cristina Ferreira
     const boneco = new THREE.Group();
     boneco.position.y = -0.35;
     boneco.scale.setScalar(1.04);
     scene.add(boneco);
 
-    // Materiais estilo vinyl toy premium — Visual da Mila
+    // Materiais estilo vinyl toy premium — Visual da Cristina Ferreira
     const matPele = new THREE.MeshStandardMaterial({ color: 0xffd2b3, roughness: 0.38, metalness: 0.04 });
     const matPeleInt = new THREE.MeshStandardMaterial({ color: 0xf4a889, roughness: 0.45, metalness: 0.02 });
     const matCabelo = new THREE.MeshStandardMaterial({ color: 0x3b2314, roughness: 0.42, metalness: 0.08 });
@@ -666,7 +666,7 @@ export class ApresentadorToZe {
     const matLed = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.4 });
     const matBochecha = new THREE.MeshStandardMaterial({ color: 0xff8fab, roughness: 0.55, transparent: true, opacity: 0.58 });
 
-    // Corpo / Blazer de gala rubi da Mila
+    // Corpo / Blazer de gala rubi da Cristina Ferreira
     const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 1.05, 32), matFato);
     torso.position.y = 0.05;
     boneco.add(torso);
@@ -749,7 +749,7 @@ export class ApresentadorToZe {
       cabecaGrupo.add(o, oInt, brinco);
     }
 
-    // Cabelo comprido ondulado da Mila (coroa + ondas laterais + franja lateral + volume atrás)
+    // Cabelo comprido ondulado da Cristina Ferreira (coroa + ondas laterais + franja lateral + volume atrás)
     const cabeloBase = new THREE.Mesh(new THREE.SphereGeometry(0.71, 32, 32, 0, Math.PI * 2, 0, Math.PI * 0.56), matCabelo);
     cabeloBase.position.y = 0.08;
     cabeloBase.rotation.x = -0.16;

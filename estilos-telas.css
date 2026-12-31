@@ -4061,7 +4061,150 @@ body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
   }
 }
 
+/* ==========================================================================
+   ABERTURA DE PROGRAMA DE TV — CRISTINA FERREIRA
+   ========================================================================== */
+.tv-estudio-sidebar.is-intro-show {
+  box-shadow: inset 0 0 90px rgba(250, 204, 21, 0.28), 0 0 42px rgba(244, 63, 94, 0.35);
+  transition: box-shadow 0.5s ease;
+}
+
+.tv-intro-cristina {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 280px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+  background: radial-gradient(circle at 50% 42%, rgba(244, 63, 94, 0.26), rgba(15, 23, 42, 0.92) 68%);
+  backdrop-filter: blur(8px);
+  animation: tvIntroFadeIn 0.45s ease both;
+}
+
+.tv-intro-cristina.is-oculto {
+  display: none;
+}
+
+.tv-intro-cristina.is-a-sair {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.tv-intro-holofotes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 36% 70% at 22% 0%, rgba(250, 204, 21, 0.22), transparent 65%),
+    radial-gradient(ellipse 36% 70% at 78% 0%, rgba(244, 63, 94, 0.22), transparent 65%);
+}
+
+.tv-intro-cartao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  max-width: 680px;
+  width: 100%;
+  padding: 2.8rem 2.6rem 2.2rem;
+  border-radius: 28px;
+  border: 2px solid rgba(250, 204, 21, 0.45);
+  background: linear-gradient(155deg, rgba(30, 27, 75, 0.94), rgba(15, 23, 42, 0.96));
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  text-align: center;
+  animation: tvIntroPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tv-intro-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #fef08a;
+  background: rgba(220, 38, 38, 0.28);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+}
+
+.tv-intro-titulo {
+  margin: 0;
+  font-size: clamp(2.1rem, 4.4vw, 3.4rem);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #f8fafc;
+}
+
+.tv-intro-subtitulo {
+  margin: 0;
+  font-size: clamp(1.2rem, 2.2vw, 1.75rem);
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.tv-intro-subtitulo strong {
+  color: #facc15;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.tv-intro-barra {
+  width: 100%;
+  max-width: 360px;
+  height: 6px;
+  margin-top: 0.5rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.tv-intro-barra span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, #f43f5e, #facc15);
+  animation: tvIntroProgresso 5.2s linear forwards;
+}
+
+.tv-intro-saltar {
+  margin-top: 0.7rem;
+}
+
+@keyframes tvIntroFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tvIntroPop {
+  from { opacity: 0; transform: scale(0.92) translateY(18px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes tvIntroProgresso {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (max-width: 960px) {
+  .tv-intro-cristina {
+    left: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .tv-intro-cristina,
+  .tv-intro-cartao,
+  .tv-intro-barra span,
   .tv-palco-principal::before,
   .tv-palco-principal::after,
   .bt-bomba-icone,

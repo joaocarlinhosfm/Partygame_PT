@@ -122,7 +122,7 @@ def sintetizar(texto: str, voice_id: str, model_id: str, destino: Path, stabilit
                 detalhe = exc.read().decode("utf-8", errors="ignore")[:300]
             except Exception:
                 pass
-            if exc.code == 429 and tentativa < 3:
+            if exc.code in (409, 429) and tentativa < 3:
                 time.sleep(2.0 * (tentativa + 1))
                 continue
             print(f"[ERRO HTTP {exc.code}] {destino.name}: {detalhe}", file=sys.stderr)

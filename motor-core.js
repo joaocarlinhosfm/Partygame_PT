@@ -250,7 +250,7 @@ export function renderizarQrCode(container, urlDestino) {
 }
 
 // ==========================================================================
-// SINTETIZADOR DE ÁUDIO WEB AUDIO API (PARTILHADO COM A MILA)
+// SINTETIZADOR DE ÁUDIO WEB AUDIO API (PARTILHADO COM A CRISTINA FERREIRA)
 // ==========================================================================
 class MotorAudio {
   constructor() {

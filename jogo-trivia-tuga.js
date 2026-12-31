@@ -632,7 +632,7 @@ export const JOGO_TRIVIA_TUGA = {
 
         ${!eFinal ? `
           <button type="button" class="btn btn-secundario btn-full" id="btn-tr-5050" ${(jaUsou5050Partida || ativou5050Nesta) ? "disabled" : ""}>
-            ${(jaUsou5050Partida || ativou5050Nesta) ? "50/50 já utilizado" : "50/50 da Mila (1 restante)"}
+            ${(jaUsou5050Partida || ativou5050Nesta) ? "50/50 já utilizado" : "50/50 da Cristina Ferreira (1 restante)"}
           </button>
         ` : ""}
       `;

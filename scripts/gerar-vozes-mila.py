@@ -228,8 +228,8 @@ def carregar_eventos_js():
         "--input-type=module",
         "-e",
         (
-            "import { FALAS_TOZE } from './dados-apresentador.js';"
-            "console.log(JSON.stringify(FALAS_TOZE));"
+            "import { FALAS_CRISTINA } from './dados-apresentador.js';"
+            "console.log(JSON.stringify(FALAS_CRISTINA));"
         ),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True, check=True)

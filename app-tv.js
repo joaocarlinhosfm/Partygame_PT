@@ -228,6 +228,7 @@ const app = {
   retomandoSala: false,
   iniciandoPartida: false,
   iniciandoRonda: false,
+  apresentacaoFeita: false,
   config: carregarConfigLocalTV(),
   usadasPorJogo: {
     quem_familia: new Set(),
@@ -602,7 +603,7 @@ function aplicarConfigLocal(cfg) {
   document.documentElement.dataset.tema = app.config.tema;
   audio.definirAtivo(app.config.somAtivo);
   audio.definirMusicaAtiva(app.config.musicaAtiva);
-  toze.definirSomGlobal(app.config.somAtivo); // Sincroniza mute global com a Mila
+  toze.definirSomGlobal(app.config.somAtivo); // Sincroniza mute global com a Cristina Ferreira
   dom.btnSom.setAttribute("aria-pressed", String(Boolean(app.config.somAtivo)));
   dom.btnSom.querySelector(".ico-som-on")?.classList.toggle("is-oculto", !app.config.somAtivo);
   dom.btnSom.querySelector(".ico-som-off")?.classList.toggle("is-oculto", Boolean(app.config.somAtivo));
@@ -1000,6 +1001,54 @@ async function abrirNovaSala(jogoId = null) {
       if (!b.classList.contains("is-breve")) b.disabled = false;
     });
   }
+}
+
+function reproduzirIntroCristina() {
+  if (app.apresentacaoFeita) return Promise.resolve();
+  app.apresentacaoFeita = true;
+
+  const overlay = document.getElementById("tv-intro-cristina");
+  const btnSaltar = document.getElementById("btn-intro-saltar");
+  const sidebar = document.getElementById("tv-estudio-sidebar");
+
+  toze.falarEvento("apresentacao", {}, 6200);
+  if (!overlay) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    let fechada = false;
+    let timerAuto = 0;
+
+    const fechar = () => {
+      if (fechada) return;
+      fechada = true;
+      if (timerAuto) clearTimeout(timerAuto);
+      document.removeEventListener("keydown", aoTecla);
+      btnSaltar?.removeEventListener("click", fechar);
+      sidebar?.classList.remove("is-intro-show");
+      overlay.classList.add("is-a-sair");
+      setTimeout(() => {
+        overlay.classList.add("is-oculto");
+        overlay.classList.remove("is-a-sair");
+        const primeiro = document.querySelector(".tela.is-active button:not(:disabled)");
+        primeiro?.focus?.({ preventScroll: true });
+        resolve();
+      }, 420);
+    };
+
+    const aoTecla = (e) => {
+      if (e.key === "Escape") fechar();
+    };
+
+    overlay.classList.remove("is-oculto", "is-a-sair");
+    sidebar?.classList.add("is-intro-show");
+    audio.tocar("podio");
+    fx.lancarConfetis(90);
+
+    btnSaltar?.addEventListener("click", fechar);
+    document.addEventListener("keydown", aoTecla);
+    setTimeout(() => btnSaltar?.focus?.({ preventScroll: true }), 80);
+    timerAuto = window.setTimeout(fechar, 5200);
+  });
 }
 
 async function retomarSalaExistente(codigo) {
@@ -1488,7 +1537,10 @@ async function iniciarPartida() {
 
     await atualizarMeta(app.codigoSala, { estado: "REGRAS", pausado: false });
     mostrarTelaTV("REGRAS");
-    toze.falarEvento("regras");
+    dom.regrasBarra.style.setProperty("--prog", "0");
+    await reproduzirIntroCristina();
+    if (document.body.dataset.estado !== "REGRAS") return;
+    toze.falarEvento(`regras_${jogoInfo.id}`, {}, 10500);
 
     const duracaoRegrasMs = app.config.modoJogo === "turbo"
       ? 10000

@@ -5,6 +5,20 @@
       "texto": "Boa noite, família! Quem está pronto para começar o serão?"
     }
   ],
+  "apresentacao": [
+    {
+      "file": "apresentacao_0.mp3",
+      "texto": "Boa noite, família! Eu sou a Cristina Ferreira e hoje o serão vai ser inesquecível!"
+    },
+    {
+      "file": "apresentacao_1.mp3",
+      "texto": "Olá a todos aí em casa! A Cristina Ferreira está no ar e pronta para pôr esta sala a rir!"
+    },
+    {
+      "file": "apresentacao_2.mp3",
+      "texto": "Chegou a hora do espetáculo! Sou a Cristina Ferreira e hoje ninguém sai deste sofá sem emoções!"
+    }
+  ],
   "menu": [
     {
       "file": "menu_0.mp3",
@@ -187,6 +201,60 @@
     {
       "file": "regras_7.mp3",
       "texto": "Quem não ler isto agora que não venha chorar depois, combinado?"
+    }
+  ],
+  "regras_quem_familia": [
+    {
+      "file": "regras_quem_familia_0.mp3",
+      "texto": "Em Quem na Família, lê a pergunta na TV e vota em segredo no familiar que encaixa melhor. Acertar na maioria vale quinhentos pontos!"
+    }
+  ],
+  "regras_mentira_pegada": [
+    {
+      "file": "regras_mentira_pegada_0.mp3",
+      "texto": "No Mentira Pegada, inventa uma mentira credível para o facto na TV e depois tenta descobrir a verdade. Enganar a família dá pontos extra!"
+    }
+  ],
+  "regras_roda_sorte": [
+    {
+      "file": "regras_roda_sorte_0.mp3",
+      "texto": "Na Roda da Sorte, desliza no telemóvel para rodar, escolhe letras e tenta resolver o painel. Cuidado com a bancarrota!"
+    }
+  ],
+  "regras_rabisco_maluco": [
+    {
+      "file": "regras_rabisco_maluco_0.mp3",
+      "texto": "No Rabisco Maluco, desenha no telemóvel com duas cores sem borracha. Depois todos inventam títulos falsos para enganar a sala!"
+    }
+  ],
+  "regras_resposta_tuga": [
+    {
+      "file": "regras_resposta_tuga_0.mp3",
+      "texto": "No Resposta à Tuga, há duelos um contra um com perguntas absurdas. A família vota na melhor resposta e na final é tudo a dobrar!"
+    }
+  ],
+  "regras_trivia_tuga": [
+    {
+      "file": "regras_trivia_tuga_0.mp3",
+      "texto": "Na Trívia à Portuguesa, responde rápido entre A, B, C ou D. Tens uma ajuda cinquenta cinquenta e no fim decides tudo na aposta final!"
+    }
+  ],
+  "regras_bomba_tuga": [
+    {
+      "file": "regras_bomba_tuga_0.mp3",
+      "texto": "Na Bomba à Tuga, quem tem a bomba resolve o desafio e passa logo a outro familiar. Os outros podem agitar o pavio para aumentar a pressão!"
+    }
+  ],
+  "regras_leilao_maluco": [
+    {
+      "file": "regras_leilao_maluco_0.mp3",
+      "texto": "No Leilão Maluco, licita nos lotes antes que o martelo baixe. Compra abaixo do valor real para lucrar e foge dos barretes!"
+    }
+  ],
+  "regras_patrao_tuga": [
+    {
+      "file": "regras_patrao_tuga_0.mp3",
+      "texto": "No Patrão à Tuga, abana o telemóvel para lançar os dados, compra propriedades, cobra rendas e tenta construir o teu império sem ir à falência!"
     }
   ],
   "resposta_rapida": [

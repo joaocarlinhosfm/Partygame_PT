@@ -68,7 +68,7 @@
     </nav>
   </header>
 
-  <!-- Shell Permanente em 2 Zonas: Estúdio Mila (280px) + Palco dos Jogos (1fr) -->
+  <!-- Shell Permanente em 2 Zonas: Estúdio Cristina Ferreira (280px) + Palco dos Jogos (1fr) -->
   <div class="tv-shell">
 
     <!-- ZONA 1: BARRA LATERAL DEDICADA DE ESTÚDIO (280px fixa à esquerda) -->
@@ -81,11 +81,11 @@
 
       <div class="toze-estudio-base" aria-live="polite">
         <div class="toze-balao" id="toze-balao">
-          <span class="toze-nome-tag">Mila</span>
+          <span class="toze-nome-tag">Cristina Ferreira</span>
           <p class="toze-texto" id="toze-texto"></p>
         </div>
         <div class="toze-viewport">
-          <canvas id="host-canvas" aria-label="Apresentadora 3D Mila"></canvas>
+          <canvas id="host-canvas" aria-label="Apresentadora 3D Cristina Ferreira"></canvas>
           <div id="host-svg-fallback" class="host-svg-fallback" aria-hidden="true"></div>
         </div>
       </div>
@@ -401,6 +401,18 @@
           <button type="button" class="btn btn-perigo btn-full" id="btn-pausa-lobby">Voltar ao lobby</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ABERTURA DE PROGRAMA DE TV — CRISTINA FERREIRA -->
+  <div class="tv-intro-cristina is-oculto" id="tv-intro-cristina" role="dialog" aria-modal="true" aria-label="Apresentação de Cristina Ferreira">
+    <div class="tv-intro-holofotes" aria-hidden="true"></div>
+    <div class="tv-intro-cartao">
+      <span class="tv-intro-kicker">EM DIRETO NO SERÃO</span>
+      <h2 class="tv-intro-titulo">Serão em Família</h2>
+      <p class="tv-intro-subtitulo">com <strong>Cristina Ferreira</strong></p>
+      <div class="tv-intro-barra" aria-hidden="true"><span></span></div>
+      <button type="button" class="btn btn-secundario tv-intro-saltar" id="btn-intro-saltar">Saltar introdução</button>
     </div>
   </div>
 
