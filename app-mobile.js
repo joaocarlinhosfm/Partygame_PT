@@ -634,7 +634,7 @@ function aoAtualizarSalaMobile(sala) {
       rabisco_maluco: ["DESENHAR", "INVENTAR_TITULO", "VOTAR_TITULO"],
       resposta_tuga: ["ESCREVER", "VOTAR_DUELO", "ESCREVER_FINAL", "VOTAR_FINAL"],
       trivia_tuga: ["APOSTAR", "RESPONDER", "RESPONDER_FINAL"],
-      bomba_tuga: ["BOMBA_ATIVA"],
+      bomba_tuga: ["BOMBA_ATIVA", "BOMBA_EXPLOSAO"],
       leilao_maluco: ["LM_LICITACAO"]
     };
     const fasesAtivas = fasesAtivasPorJogo[jogoId] || ["MENTIR", "VOTAR"];

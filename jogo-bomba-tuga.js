@@ -8,6 +8,7 @@ import { agoraServidor } from "./motor-firebase.js";
 let seqLocalBomba = 0;
 let ultimoCooldownAgitarMs = 0;
 let estadoDesafioLocal = { id: "", seqProximo: 1, bloqueadoAte: 0, resolvidoId: "" };
+let ultimaExplosaoVibradaKey = "";
 
 const SIMBOLOS_POOL = ["🔥", "⚡", "🎯", "🍋", "🚀", "🎲", "🐸", "💎", "🍕", "🎸", "🌈", "🐙"];
 
@@ -578,6 +579,37 @@ export const JOGO_BOMBA_TUGA = {
     const pub = sala.ronda?.dadosPublicos || {};
     const jogadores = sala.jogadores || {};
     const ativos = Object.values(jogadores).filter((j) => j.conectado !== false);
+
+    if (sala.ronda?.fase === "BOMBA_EXPLOSAO") {
+      clearInterval(window.__btCooldownTimer);
+      window.__btCooldownTimer = 0;
+      const vitimaUid = pub.vitimaUid || pub.portadorUid;
+      const euPerdi = vitimaUid === meuUid;
+      const vitima = jogadores[vitimaUid] || { nome: "Alguém" };
+      if (euPerdi) {
+        const chaveExplosao = `${sala.ronda.numero || 1}-${vitimaUid}`;
+        if (ultimaExplosaoVibradaKey !== chaveExplosao) {
+          ultimaExplosaoVibradaKey = chaveExplosao;
+          navigator.vibrate?.([220, 70, 220, 70, 450]);
+        }
+        container.innerHTML = `
+          <div class="bt-mob-explodiu-tela" role="alert" aria-live="assertive">
+            <div class="bt-mob-explodiu-icone" aria-hidden="true">💥</div>
+            <div class="bt-mob-explodiu-titulo">BOOM!</div>
+            <p class="bt-mob-explodiu-sub">A bomba explodiu na tua mão. Perdeste esta ronda!</p>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="bt-mob-salvo-final">
+            <div class="bt-mob-status">Sobreviveste!</div>
+            <p class="texto-apoio">Explodiu nas mãos de <strong>${escaparHtml(vitima.nome)}</strong>.</p>
+          </div>
+        `;
+      }
+      return;
+    }
+
     const tenhoBomba = pub.portadorUid === meuUid;
     const desafio = pub.desafioAtual;
 
