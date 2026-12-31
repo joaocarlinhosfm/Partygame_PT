@@ -1582,6 +1582,7 @@ async function comecarRonda(numero) {
     timers.limparTudo();
     resetarMotorRoda();
     resetarReplayDesenho();
+    destruirPatrao3D();
     app.ultimaChaveRondaRender = "";
     app.avisoFaltaUm = false;
     app.avisoRapido = false;
@@ -1808,7 +1809,10 @@ async function mostrarTabelaIntermedia() {
   } catch (e) {
     console.error("Erro ao abrir tabela intermédia:", e);
   }
+  destruirPatrao3D();
+  destruirRoda3D();
   mostrarTelaTV("TABELA");
+  toze.definirVisivel3D(true);
   dom.tabelaSubtitulo.textContent = `Ronda ${rondaNum} de ${total}`;
 
   const ordenados = Object.values(app.sala.jogadores || {})
@@ -1846,11 +1850,13 @@ async function mostrarTabelaIntermedia() {
     toze.falarEvento("tabela", { nome: ordenados[0].nome, pontos: ordenados[0].pontos || 0 });
   }
 
-  timers.agendar(() => comecarRonda(rondaNum + 1), 7500);
+  timers.agendar(() => comecarRonda(rondaNum + 1), 8500);
 }
 
 async function mostrarPodioFinal() {
   timers.limparTudo();
+  destruirPatrao3D();
+  destruirRoda3D();
   limparPalcosPodio3d();
   try {
     await atualizarMeta(app.codigoSala, { estado: "PODIO" });

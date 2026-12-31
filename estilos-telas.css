@@ -193,6 +193,10 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
   display: block;
 }
 
+.canvas-oculto {
+  display: none !important;
+}
+
 .host-svg-fallback {
   position: absolute;
   inset: 0;

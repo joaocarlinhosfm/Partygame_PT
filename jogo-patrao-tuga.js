@@ -310,7 +310,9 @@ export const JOGO_PATRAO_TUGA = {
       fase: "PT_INTRO",
       leilaoRestanteMs: 0,
       leilaoUltimoTickMs: 0,
-      passouLeilaoSet: new Set()
+      passouLeilaoSet: new Set(),
+      duplosSeguidos: 0,
+      jogaOutraVez: false
     };
 
     return {
@@ -987,6 +989,7 @@ export const JOGO_PATRAO_TUGA = {
       console.error("Erro ao aplicar pontos Patrão à Tuga:", e);
     }
 
+    estadoFxAnteriorTV = null;
     ctx.mostrarTabelaIntermedia();
   },
 
