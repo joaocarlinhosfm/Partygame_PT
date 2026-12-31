@@ -46,6 +46,7 @@ import { JOGO_BOMBA_TUGA } from "./jogo-bomba-tuga.js";
 import { JOGO_LEILAO_MALUCO } from "./jogo-leilao-maluco.js";
 import { JOGO_PATRAO_TUGA } from "./jogo-patrao-tuga.js";
 import { destruirPatrao3D } from "./motor-patrao-3d.js";
+import { destruirRoda3D } from "./motor-roda-3d.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
@@ -1950,6 +1951,7 @@ async function voltarAoLobby(irParaMenu = false) {
   resetarMotorRoda();
   resetarReplayDesenho();
   destruirPatrao3D();
+  destruirRoda3D();
   fecharModalAcessivel(dom.modalPausa);
   const destino = irParaMenu ? "MENU" : "LOBBY";
   await atualizarMeta(app.codigoSala, { estado: destino, pausado: false });

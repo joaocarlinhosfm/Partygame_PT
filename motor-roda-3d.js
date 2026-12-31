@@ -23,8 +23,14 @@ let ponteiroGrupo = null;
 let texturaFace = null;
 let canvasFace = null;
 let malhaPinosGrupo = null;
+let pinosInst = null;
+let bolasInst = null;
 let ledsGrupo = null;
-let ledMateriais = [];
+let ledsInst = null;
+let ledCount = 0;
+let ledCorTmp = null;
+let destaqueMesh = null;
+let destaqueTotalFatias = 0;
 let texturaHub = null;
 let envRT = null;
 let ultimaAssinaturaFatias = "";
@@ -155,12 +161,14 @@ function desenharCartaoEspecialFatia(ctx, raioExt, raioInt, larguraTop, larguraB
   ctx.lineTo(-ht + 1, yTop + r);
   ctx.quadraticCurveTo(-ht, yTop, -ht + r, yTop);
   ctx.closePath();
-  ctx.fillStyle = corFundo;
-  ctx.shadowColor = "rgba(0, 0, 0, 0.48)";
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetY = 5;
+  // Sombra sólida deslocada (muito mais rápida que shadowBlur em TV boxes)
+  ctx.save();
+  ctx.translate(2, 6);
+  ctx.fillStyle = "rgba(0, 0, 0, 0.38)";
   ctx.fill();
-  ctx.shadowColor = "transparent";
+  ctx.restore();
+  ctx.fillStyle = corFundo;
+  ctx.fill();
   ctx.lineWidth = 6;
   ctx.strokeStyle = corBorda;
   ctx.stroke();
@@ -177,16 +185,11 @@ function desenharCaractereTV(ctx, char, x, y, fontStr, fill, stroke, strokeW = 7
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
 
-  // Sombra projetada nítida para destacar o número/letra da fatia
-  ctx.shadowColor = "rgba(0, 0, 0, 0.58)";
-  ctx.shadowBlur = 8;
-  ctx.shadowOffsetX = 3;
-  ctx.shadowOffsetY = 5;
-  ctx.fillStyle = fill;
-  ctx.fillText(char, x, y);
+  // Sombra projetada sólida (sem blur pesado no CPU da TV)
+  ctx.fillStyle = "rgba(0, 0, 0, 0.56)";
+  ctx.fillText(char, x + 3, y + 5);
 
-  // Contorno brilhante tipo estúdio de TV (sem sombra dupla)
-  ctx.shadowColor = "transparent";
+  // Contorno brilhante tipo estúdio de TV
   ctx.lineWidth = strokeW;
   ctx.strokeStyle = stroke;
   ctx.strokeText(char, x, y);
@@ -379,10 +382,8 @@ function desenharTexturaFace(fatias, indiceDestaque = -1) {
       ctx.font = `800 ${fonteSize}px "Plus Jakarta Sans", system-ui, sans-serif`;
       ctx.lineJoin = "round";
       ctx.lineWidth = 6;
-      ctx.strokeStyle = "rgba(2, 6, 23, 0.65)";
+      ctx.strokeStyle = "rgba(2, 6, 23, 0.7)";
       ctx.strokeText(f.rotulo, raio - 46, 0);
-      ctx.shadowColor = "rgba(0, 0, 0, 0.5)";
-      ctx.shadowBlur = 10;
       ctx.fillStyle = f.texto || "#ffffff";
       ctx.fillText(f.rotulo, raio - 46, 0);
       ctx.restore();
@@ -474,88 +475,110 @@ function criarTexturaHub() {
 
 function reconstruirPinos(quantidade) {
   if (!malhaPinosGrupo) return;
-  while (malhaPinosGrupo.children.length) {
-    const child = malhaPinosGrupo.children.pop();
-    child.geometry?.dispose();
-    child.material?.dispose();
+  if (pinosInst) {
+    malhaPinosGrupo.remove(pinosInst);
+    pinosInst.geometry?.dispose();
+    pinosInst.material?.dispose();
+    pinosInst = null;
+  }
+  if (bolasInst) {
+    malhaPinosGrupo.remove(bolasInst);
+    bolasInst.geometry?.dispose();
+    bolasInst = null;
   }
 
   const matPino = new THREE.MeshStandardMaterial({
     color: 0xffe596,
-    roughness: 0.14,
-    metalness: 0.92,
-    envMapIntensity: 1.4
+    roughness: 0.16,
+    metalness: 0.9,
+    envMapIntensity: 1.3
   });
-  const pinoGeo = new THREE.CylinderGeometry(0.045, 0.048, 0.22, 12);
-  const cabecaGeo = new THREE.SphereGeometry(0.064, 14, 14);
+  const pinoGeo = new THREE.CylinderGeometry(0.045, 0.048, 0.22, 8);
+  const cabecaGeo = new THREE.SphereGeometry(0.064, 8, 8);
   const raioPino = 1.96;
   const passo = (Math.PI * 2) / quantidade;
 
+  pinosInst = new THREE.InstancedMesh(pinoGeo, matPino, quantidade);
+  bolasInst = new THREE.InstancedMesh(cabecaGeo, matPino, quantidade);
+  const dummy = new THREE.Object3D();
+
   for (let i = 0; i < quantidade; i++) {
     const ang = -i * passo;
-    const pino = new THREE.Mesh(pinoGeo, matPino);
-    pino.rotation.x = Math.PI / 2;
-    pino.position.set(Math.cos(ang) * raioPino, Math.sin(ang) * raioPino, 0.24);
-    const bola = new THREE.Mesh(cabecaGeo, matPino);
-    bola.position.set(Math.cos(ang) * raioPino, Math.sin(ang) * raioPino, 0.35);
-    malhaPinosGrupo.add(pino, bola);
+    const x = Math.cos(ang) * raioPino;
+    const y = Math.sin(ang) * raioPino;
+
+    dummy.position.set(x, y, 0.24);
+    dummy.rotation.set(Math.PI / 2, 0, 0);
+    dummy.updateMatrix();
+    pinosInst.setMatrixAt(i, dummy.matrix);
+
+    dummy.position.set(x, y, 0.35);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    bolasInst.setMatrixAt(i, dummy.matrix);
   }
+  pinosInst.instanceMatrix.needsUpdate = true;
+  bolasInst.instanceMatrix.needsUpdate = true;
+  malhaPinosGrupo.add(pinosInst, bolasInst);
 }
 
 function reconstruirLeds(quantidade) {
   if (!ledsGrupo) return;
-  while (ledsGrupo.children.length) {
-    const child = ledsGrupo.children.pop();
-    child.geometry?.dispose();
-    child.material?.dispose();
+  if (ledsInst) {
+    ledsGrupo.remove(ledsInst);
+    ledsInst.geometry?.dispose();
+    ledsInst.material?.dispose();
+    ledsInst = null;
   }
-  ledMateriais = [];
 
   const total = Math.max(18, quantidade);
-  const geo = new THREE.SphereGeometry(0.042, 10, 10);
+  ledCount = total;
+  const geo = new THREE.SphereGeometry(0.044, 8, 8);
+  // MeshBasicMaterial com vertex/instanceColor: 1 único draw call sem shader PBR
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  ledsInst = new THREE.InstancedMesh(geo, mat, total);
+  if (!ledCorTmp) ledCorTmp = new THREE.Color();
+
   const raioLed = 2.09;
   const passo = (Math.PI * 2) / total;
+  const dummy = new THREE.Object3D();
 
   for (let i = 0; i < total; i++) {
-    const mat = new THREE.MeshStandardMaterial({
-      color: 0xfff8dc,
-      emissive: new THREE.Color(0xfbbf24),
-      emissiveIntensity: 0.45,
-      roughness: 0.15,
-      metalness: 0.1
-    });
-    const led = new THREE.Mesh(geo, mat);
     const ang = i * passo;
-    led.position.set(Math.cos(ang) * raioLed, Math.sin(ang) * raioLed, 0.255);
-    ledsGrupo.add(led);
-    ledMateriais.push(mat);
+    dummy.position.set(Math.cos(ang) * raioLed, Math.sin(ang) * raioLed, 0.255);
+    dummy.updateMatrix();
+    ledsInst.setMatrixAt(i, dummy.matrix);
+    ledCorTmp.setHex(i % 2 === 0 ? 0xfde047 : 0xf59e0b);
+    ledsInst.setColorAt(i, ledCorTmp);
   }
+  ledsInst.instanceMatrix.needsUpdate = true;
+  if (ledsInst.instanceColor) ledsInst.instanceColor.needsUpdate = true;
+  ledsGrupo.add(ledsInst);
 }
 
 function atualizarLeds(emGiro, progresso) {
-  const n = ledMateriais.length;
-  if (!n) return;
+  if (!ledsInst || !ledCount || !ledCorTmp) return;
   const agora = performance.now() * 0.001;
 
   if (emGiro && progresso < 0.995) {
-    // Efeito chase rápido que acompanha a tensão até à paragem
     const vel = 14 - progresso * 9;
     const fase = agora * vel;
-    for (let i = 0; i < n; i++) {
-      const onda = Math.sin((i * 0.95) - fase);
-      const ativo = onda > 0.35;
-      ledMateriais[i].emissiveIntensity = ativo ? 1.85 : 0.28;
-      ledMateriais[i].emissive.setHex(i % 2 === 0 ? 0xfacc15 : 0x38bdf8);
+    for (let i = 0; i < ledCount; i++) {
+      const ativo = Math.sin((i * 0.95) - fase) > 0.35;
+      if (ativo) ledCorTmp.setHex(i % 2 === 0 ? 0xfef08a : 0x38bdf8);
+      else ledCorTmp.setHex(0x475569);
+      ledsInst.setColorAt(i, ledCorTmp);
     }
   } else {
-    // Pulso festivo dourado quando parada ou pronta
     const pulso = 0.5 + 0.5 * Math.sin(agora * 4.5);
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < ledCount; i++) {
       const par = i % 2 === 0;
-      ledMateriais[i].emissive.setHex(par ? 0xfde047 : 0xf59e0b);
-      ledMateriais[i].emissiveIntensity = par ? 0.95 + pulso * 1.15 : 0.55 + (1 - pulso) * 1.0;
+      const brilho = par ? 0.65 + pulso * 0.35 : 0.5 + (1 - pulso) * 0.5;
+      ledCorTmp.setRGB(brilho, brilho * (par ? 0.9 : 0.72), brilho * 0.25);
+      ledsInst.setColorAt(i, ledCorTmp);
     }
   }
+  if (ledsInst.instanceColor) ledsInst.instanceColor.needsUpdate = true;
 }
 
 function criarPonteiroEsculpido() {
@@ -659,7 +682,8 @@ function montarCenaRoda(canvas) {
       powerPreference: "high-performance"
     });
     canvasVinculado = canvas;
-    rendererRoda.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const eTV = typeof navigator !== "undefined" && navigator.userAgent.includes("SeraoTV-APK");
+    rendererRoda.setPixelRatio(Math.min(window.devicePixelRatio || 1, eTV ? 1.25 : 1.5));
     rendererRoda.outputColorSpace = THREE.SRGBColorSpace;
     rendererRoda.toneMapping = THREE.ACESFilmicToneMapping;
     rendererRoda.toneMappingExposure = 1.12;
@@ -678,20 +702,16 @@ function montarCenaRoda(canvas) {
     camera.position.set(0, -1.55, 8.15);
     camera.lookAt(0, 0.15, 0);
 
-    // Iluminação de estúdio balanceada
-    scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+    // Iluminação de estúdio otimizada (2 luzes direcionais sem PointLight cara por píxel)
+    scene.add(new THREE.AmbientLight(0xffffff, 0.62));
 
-    const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.5);
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 1.55);
     keyLight.position.set(3.4, 4.4, 5.8);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.0);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.85);
     rimLight.position.set(-4.2, -2.4, 3.2);
     scene.add(rimLight);
-
-    const spotTop = new THREE.PointLight(0xfde047, 1.2, 12);
-    spotTop.position.set(0, 2.7, 2.8);
-    scene.add(spotTop);
 
     // Grupo principal da roda (inclinação física suave)
     const conjunto = new THREE.Group();
@@ -706,15 +726,15 @@ function montarCenaRoda(canvas) {
       color: 0x111827,
       roughness: 0.32,
       metalness: 0.78,
-      envMapIntensity: 1.1
+      envMapIntensity: 1.05
     });
-    const discoBase = new THREE.Mesh(new THREE.CylinderGeometry(2.08, 2.10, 0.34, 64), matTitanio);
+    const discoBase = new THREE.Mesh(new THREE.CylinderGeometry(2.08, 2.10, 0.34, 48), matTitanio);
     discoBase.rotation.x = Math.PI / 2;
     discoBase.position.z = 0;
     rodaGrupo.add(discoBase);
 
     // Moldura exterior escura fixa para alojar os LEDs
-    const molduraExterna = new THREE.Mesh(new THREE.TorusGeometry(2.09, 0.062, 16, 72), matTitanio);
+    const molduraExterna = new THREE.Mesh(new THREE.TorusGeometry(2.09, 0.062, 10, 48), matTitanio);
     molduraExterna.position.z = 0.175;
     conjunto.add(molduraExterna);
 
@@ -723,11 +743,11 @@ function montarCenaRoda(canvas) {
       color: 0xfcd34d,
       roughness: 0.16,
       metalness: 0.92,
-      envMapIntensity: 1.35
+      envMapIntensity: 1.25
     });
-    const aroFrente = new THREE.Mesh(new THREE.TorusGeometry(2.01, 0.055, 16, 72), matOuro);
+    const aroFrente = new THREE.Mesh(new THREE.TorusGeometry(2.01, 0.055, 10, 48), matOuro);
     aroFrente.position.z = 0.185;
-    const aroTras = new THREE.Mesh(new THREE.TorusGeometry(2.04, 0.072, 12, 56), matOuro);
+    const aroTras = new THREE.Mesh(new THREE.TorusGeometry(2.04, 0.072, 8, 36), matOuro);
     aroTras.position.z = -0.165;
     conjunto.add(aroFrente);
     rodaGrupo.add(aroTras);
@@ -740,17 +760,30 @@ function montarCenaRoda(canvas) {
     }
     texturaFace = new THREE.CanvasTexture(canvasFace);
     texturaFace.colorSpace = THREE.SRGBColorSpace;
-    texturaFace.anisotropy = Math.min(8, rendererRoda.capabilities.getMaxAnisotropy?.() || 4);
+    texturaFace.anisotropy = Math.min(eTV ? 2 : 4, rendererRoda.capabilities.getMaxAnisotropy?.() || 2);
 
     const matFace = new THREE.MeshStandardMaterial({
       map: texturaFace,
       roughness: 0.24,
       metalness: 0.14,
-      envMapIntensity: 0.8
+      envMapIntensity: 0.75
     });
-    const faceMesh = new THREE.Mesh(new THREE.CircleGeometry(1.98, 72), matFace);
+    const faceMesh = new THREE.Mesh(new THREE.CircleGeometry(1.98, 48), matFace);
     faceMesh.position.z = 0.172;
     rodaGrupo.add(faceMesh);
+
+    // Cunha de destaque 3D leve (evita redesenhar textura 1024×1024 no fim do giro!)
+    const destaqueMat = new THREE.MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.3,
+      depthWrite: false
+    });
+    destaqueMesh = new THREE.Mesh(new THREE.RingGeometry(0.49, 1.98, 6, 1, 0, Math.PI / 9), destaqueMat);
+    destaqueMesh.position.z = 0.178;
+    destaqueMesh.visible = false;
+    rodaGrupo.add(destaqueMesh);
+    destaqueTotalFatias = 0;
 
     // Pinos 3D dourados (giram com a roda)
     malhaPinosGrupo = new THREE.Group();
@@ -765,27 +798,22 @@ function montarCenaRoda(canvas) {
     texturaHub = criarTexturaHub();
 
     const hubAnelNeon = new THREE.Mesh(
-      new THREE.TorusGeometry(0.49, 0.022, 12, 48),
-      new THREE.MeshStandardMaterial({
-        color: 0xe0f2fe,
-        emissive: new THREE.Color(0x38bdf8),
-        emissiveIntensity: 1.35,
-        roughness: 0.2
-      })
+      new THREE.TorusGeometry(0.49, 0.022, 8, 32),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
     );
     hubAnelNeon.position.z = 0.21;
 
-    const hubBase = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.50, 0.18, 40), matOuro);
+    const hubBase = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.50, 0.18, 28), matOuro);
     hubBase.rotation.x = Math.PI / 2;
     hubBase.position.z = 0.23;
 
     const hubTampa = new THREE.Mesh(
-      new THREE.CircleGeometry(0.405, 40),
+      new THREE.CircleGeometry(0.405, 28),
       new THREE.MeshStandardMaterial({
         map: texturaHub,
-        roughness: 0.18,
-        metalness: 0.3,
-        envMapIntensity: 1.15
+        roughness: 0.2,
+        metalness: 0.25,
+        envMapIntensity: 1.0
       })
     );
     hubTampa.position.z = 0.325;
@@ -809,6 +837,23 @@ function montarCenaRoda(canvas) {
 let ultimoTamanhoCss = 0;
 let ultimaAssinaturaPinos = "";
 
+function atualizarDestaque3D(totalFatias, indiceDestaque) {
+  if (!destaqueMesh || !THREE) return;
+  if (indiceDestaque < 0 || !totalFatias) {
+    destaqueMesh.visible = false;
+    return;
+  }
+  const passo = (Math.PI * 2) / totalFatias;
+  if (destaqueTotalFatias !== totalFatias) {
+    destaqueTotalFatias = totalFatias;
+    destaqueMesh.geometry?.dispose();
+    destaqueMesh.geometry = new THREE.RingGeometry(0.49, 1.98, 6, 1, 0, passo);
+  }
+  // Alinha com a convenção da face 2D (ângulo horário no canvas -> -Z em Three.js)
+  destaqueMesh.rotation.z = -(indiceDestaque + 1) * passo;
+  destaqueMesh.visible = true;
+}
+
 export async function prepararRoda3D(canvas, fatias, indiceDestaque = -1) {
   const ok = await garantirThree();
   if (!ok || !canvas || !fatias?.length) return false;
@@ -825,12 +870,14 @@ export async function prepararRoda3D(canvas, fatias, indiceDestaque = -1) {
     rendererRoda.setSize(tamanhoCss, tamanhoCss, false);
   }
 
+  // Redesenha a textura 1024×1024 APENAS quando as fatias mudam (destaque é feito em 3D!)
   const assinaturaFatias = fatias.map((f) => `${f.rotulo}|${f.cor}`).join(",");
-  const assinaturaTextura = `${assinaturaFatias}#${indiceDestaque}`;
-  if (assinaturaTextura !== ultimaAssinaturaFatias) {
-    ultimaAssinaturaFatias = assinaturaTextura;
-    desenharTexturaFace(fatias, indiceDestaque);
+  if (assinaturaFatias !== ultimaAssinaturaFatias) {
+    ultimaAssinaturaFatias = assinaturaFatias;
+    desenharTexturaFace(fatias, -1);
   }
+  atualizarDestaque3D(fatias.length, indiceDestaque);
+
   const assinaturaPinos = String(fatias.length);
   if (assinaturaPinos !== ultimaAssinaturaPinos) {
     ultimaAssinaturaPinos = assinaturaPinos;
@@ -862,37 +909,33 @@ function atualizarCamaraDinamica(progresso, deflexaoPonteiro, ativa) {
   let ly = CAMARA_BASE.ly;
 
   if (t < 0.18) {
-    // Arranque: inclina ligeiramente para um plano baixo de estúdio de TV
     const k = easeInOutCubic(t / 0.18);
     py = -1.55 + (-2.05 - -1.55) * k;
     pz = 8.15 + (8.05 - 8.15) * k;
     ly = 0.15 + (0.12 - 0.15) * k;
     px = Math.sin(t * Math.PI * 2.2) * 0.34 * k;
-  } else if (t < 0.54) {
-    // Cruzeiro rápido: ligeiro balanço lateral e profundidade estável
+  } else if (t < 0.52) {
     py = -2.05;
     pz = 8.05;
     ly = 0.12;
     px = Math.sin(t * Math.PI * 2.2) * 0.34;
   } else {
-    // Abrandamento final: zoom dramático focado no ponteiro e na fatia vencedora
-    const k = easeInOutCubic((t - 0.54) / 0.46);
-    const swayBase = Math.sin(0.54 * Math.PI * 2.2) * 0.34;
+    // Abrandamento final: zoom mais próximo e nítido focado no ponteiro e na fatia vencedora
+    const k = easeInOutCubic((t - 0.52) / 0.48);
+    const swayBase = Math.sin(0.52 * Math.PI * 2.2) * 0.34;
     px = swayBase * (1 - k);
-    py = -2.05 + (0.55 - -2.05) * k;
-    pz = 8.05 + (5.15 - 8.05) * k;
-    ly = 0.12 + (1.05 - 0.12) * k;
+    py = -2.05 + (0.85 - -2.05) * k;
+    pz = 8.05 + (3.95 - 8.05) * k;
+    ly = 0.12 + (1.25 - 0.12) * k;
   }
 
-  // Micro-impacto subtil na câmara quando a paleta bate num pino
-  const kick = deflexaoPonteiro * 0.06 * (1 - Math.max(0, (t - 0.85) / 0.15));
+  const kick = deflexaoPonteiro * 0.055 * (1 - Math.max(0, (t - 0.85) / 0.15));
   camera.position.set(px + kick * 0.5, py, pz);
   camera.lookAt(lx, ly, 0);
 }
 
 export function renderizarRoda3DFrame(anguloRad2D, deflexaoPonteiro = 0, progresso = 0, camaraDinamica = false) {
   if (!rendererRoda || !scene || !camera || !rodaGrupo) return false;
-  // Converte convenção 2D canvas (sentido horário positivo) para Three.js Z (anti-horário positivo)
   rodaGrupo.rotation.z = -anguloRad2D;
   if (ponteiroGrupo) {
     ponteiroGrupo.rotation.z = deflexaoPonteiro;
@@ -904,6 +947,54 @@ export function renderizarRoda3DFrame(anguloRad2D, deflexaoPonteiro = 0, progres
 }
 
 export function limparCacheTexturaRoda3D() {
+  ultimaAssinaturaFatias = "";
+  ultimaAssinaturaPinos = "";
+}
+
+export function destruirRoda3D() {
+  if (scene) {
+    const descartados = new Set();
+    scene.traverse((obj) => {
+      if (obj.geometry && !descartados.has(obj.geometry)) {
+        descartados.add(obj.geometry);
+        obj.geometry.dispose();
+      }
+      if (obj.material) {
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (const m of mats) {
+          if (!descartados.has(m)) {
+            descartados.add(m);
+            m.dispose();
+          }
+        }
+      }
+    });
+  }
+  texturaFace?.dispose();
+  texturaFace = null;
+  texturaHub?.dispose();
+  texturaHub = null;
+  envRT?.dispose();
+  envRT = null;
+  if (rendererRoda) {
+    rendererRoda.dispose();
+    rendererRoda = null;
+  }
+  canvasVinculado = null;
+  scene = null;
+  camera = null;
+  rodaGrupo = null;
+  hubGrupoFixo = null;
+  ponteiroGrupo = null;
+  malhaPinosGrupo = null;
+  pinosInst = null;
+  bolasInst = null;
+  ledsGrupo = null;
+  ledsInst = null;
+  ledCount = 0;
+  destaqueMesh = null;
+  destaqueTotalFatias = 0;
+  ultimoTamanhoCss = 0;
   ultimaAssinaturaFatias = "";
   ultimaAssinaturaPinos = "";
 }
