@@ -229,9 +229,13 @@ export const JOGO_PATRAO_TUGA = {
   gerenciaProprioFluxoTV: true,
 
   obterTotalRondas(config) {
-    if (config.modoJogo === "turbo") return 6;
     const r = Number(config.totalRondas || 8);
-    return Math.min(12, Math.max(6, r));
+    return Math.min(12, Math.max(8, r));
+  },
+
+  deveMostrarTabela(rondaNum) {
+    // Mostra a classificação apenas a meio (ronda 4); nas outras segue direto para manter a emoção no tabuleiro 3D
+    return rondaNum === 4;
   },
 
   prepararRonda({ numero, totalRondas, config, jogadoresLista, sessaoJogo }) {
@@ -535,13 +539,14 @@ export const JOGO_PATRAO_TUGA = {
     }
 
     const casa = CASAS_PATRAO[novaPos];
+    const tempoMovimentoMs = Math.max(4600, 2350 + passos * 260);
     st.avisoCentro = `${nome} tirou ${passos} e caiu em ${casa.nome}${msgExtra}`;
-    await this.publicar(ctx, "PT_MOVER", 1800);
+    await this.publicar(ctx, "PT_MOVER", tempoMovimentoMs);
 
     ctx.timers.agendar(async () => {
       if (ctx.timers.geracao !== gen || st.rondaConcluida) return;
       await this.resolverCasa(ctx, uid, casa);
-    }, 1850);
+    }, tempoMovimentoMs + 120);
   },
 
   async resolverCasa(ctx, uid, casa) {
@@ -698,8 +703,8 @@ export const JOGO_PATRAO_TUGA = {
     st.avisoCentro = `${carta.tipo === "sorte" ? "✨ Sorte" : "😬 Azar"}: ${carta.titulo}`;
     ctx.audio.tocar(carta.tipo === "sorte" ? "verdade" : "erro");
     ctx.toze.falarEvento(carta.tipo === "sorte" ? "pt_sorte" : "pt_azar", { nome, titulo: carta.titulo });
-    await this.publicar(ctx, "PT_CARTA", 4500);
-    this.agendarProximoTurno(ctx, 4600);
+    await this.publicar(ctx, "PT_CARTA", 5200);
+    this.agendarProximoTurno(ctx, 5400);
   },
 
   async processarDecisao(ctx, uid, acao) {
@@ -770,12 +775,12 @@ export const JOGO_PATRAO_TUGA = {
       licitadorUid: "",
       licitadorNome: ""
     };
-    st.leilaoRestanteMs = 8000;
+    st.leilaoRestanteMs = 10000;
     st.leilaoUltimoTickMs = performance.now();
     st.avisoCentro = `🔨 Leilão Relâmpago: ${casa.nome} (base ${fmtEur(base)})!`;
     ctx.audio.tocar("martelo");
     ctx.toze.falarEvento("pt_leilao", { casa: casa.nome });
-    await this.publicar(ctx, "PT_LEILAO", 8000);
+    await this.publicar(ctx, "PT_LEILAO", 10000);
     this.iniciarLoopLeilao(ctx);
   },
 
@@ -1038,20 +1043,24 @@ export const JOGO_PATRAO_TUGA = {
     }
 
     const sincronizarCena = () => {
-      sincronizarPatrao3D({
-        jogadores,
-        posicoes,
-        propriedades: props,
-        destaqueId: pub.casaDestaqueId ?? -1,
-        atualUid
-      });
+      let atrasoSaltoMs = 0;
       if (pub.dados && pub.dados.length === 2 && fase === "PT_MOVER") {
         const chaveDados = `${sala.ronda.numero}|${atualUid}|${pub.dados.join(",")}|${posicoes[atualUid] ?? 0}`;
         if (chaveDados !== ultimoDadosChaveTV) {
           ultimoDadosChaveTV = chaveDados;
           lancarDados3D(pub.dados[0], pub.dados[1]);
+          atrasoSaltoMs = 2150;
         }
-      } else if (fase === "PT_DECISAO" && pub.casaDestaqueId >= 0) {
+      }
+      sincronizarPatrao3D({
+        jogadores,
+        posicoes,
+        propriedades: props,
+        destaqueId: pub.casaDestaqueId ?? -1,
+        atualUid,
+        atrasoSaltoMs
+      });
+      if (fase === "PT_DECISAO" && pub.casaDestaqueId >= 0) {
         focarCasa3D(pub.casaDestaqueId);
       }
     };

@@ -364,6 +364,11 @@ function iniciarLoop() {
         const raiz = av.boneco.raiz;
         if (av.salto) {
           const s = av.salto;
+          if (s.atraso > 0) {
+            s.atraso = Math.max(0, s.atraso - dt);
+            raiz.position.y = TILE_Y_TOP + 0.04;
+            continue;
+          }
           s.t += dt;
           const stepDur = 0.24;
           const p = Math.min(1, s.t / stepDur);
@@ -562,7 +567,7 @@ export async function montarPatrao3D(canvas, casas) {
   return true;
 }
 
-export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedades = {}, destaqueId = -1, atualUid = "" }) {
+export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedades = {}, destaqueId = -1, atualUid = "", atrasoSaltoMs = 0 }) {
   if (!scene || !THREE || !casasListaRef.length) return;
 
   // 1. Atualizar bordas de dono e edifícios 3D (Tasca / Restaurante / Hotel)
@@ -646,7 +651,7 @@ export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedade
             const cStep = casasListaRef[idStep];
             passos.push(s === delta ? destino : tileCoords(cStep));
           }
-          av.salto = { passos, idx: 0, t: 0, aoPasso: null };
+          av.salto = { passos, idx: 0, t: 0, atraso: Math.max(0, atrasoSaltoMs / 1000), aoPasso: null };
         }
         av.posAtual = cid;
       }
