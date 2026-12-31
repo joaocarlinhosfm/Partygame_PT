@@ -299,6 +299,10 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
 
   await desenharFrame(angInicial, -1, 0);
 
+  // Pequena pausa visual antes do arranque para a roda não aparecer já a girar
+  await new Promise((resolve) => setTimeout(resolve, 380));
+  if (animacaoRodaAtiva.giroId !== giro.id) return;
+
   const duracaoMs = giro.duracaoMs || 6200;
   const suspense = giro.suspense === 2 ? 2 : giro.suspense === 1 ? 1 : 0;
   const expoenteEase = suspense === 2 ? 3.2 : suspense === 1 ? 2.85 : 2.2;
@@ -314,7 +318,10 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
     ultimoFrame = agora;
 
     const t = Math.min(1, (agora - inicio) / duracaoMs);
-    const ease = 1 - Math.pow(1 - t, expoenteEase);
+    const u = 1 - t;
+    const k = expoenteEase;
+    // Curva suave com velocidade 0 no arranque e no fim, com cauda longa de abrandamento
+    const ease = 1 - (k + 2) * Math.pow(u, k + 1) + (k + 1) * Math.pow(u, k + 2);
     const angAtual = angInicial + (angFinal - angInicial) * ease;
 
     const pinoAtual = Math.floor(((angAtual + Math.PI / 2) / passo) + 10000);
