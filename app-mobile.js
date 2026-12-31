@@ -43,6 +43,7 @@ import { JOGO_RESPOSTA_TUGA } from "./jogo-resposta-tuga.js";
 import { JOGO_TRIVIA_TUGA } from "./jogo-trivia-tuga.js";
 import { JOGO_BOMBA_TUGA } from "./jogo-bomba-tuga.js";
 import { JOGO_LEILAO_MALUCO } from "./jogo-leilao-maluco.js";
+import { JOGO_PATRAO_TUGA } from "./jogo-patrao-tuga.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
@@ -52,7 +53,8 @@ const MODULOS_JOGO = {
   resposta_tuga: JOGO_RESPOSTA_TUGA,
   trivia_tuga: JOGO_TRIVIA_TUGA,
   bomba_tuga: JOGO_BOMBA_TUGA,
-  leilao_maluco: JOGO_LEILAO_MALUCO
+  leilao_maluco: JOGO_LEILAO_MALUCO,
+  patrao_tuga: JOGO_PATRAO_TUGA
 };
 
 const dom = {
@@ -628,6 +630,7 @@ function aoAtualizarSalaMobile(sala) {
     const eTrivia = jogoId === "trivia_tuga";
     const eBomba = jogoId === "bomba_tuga";
     const eLeilao = jogoId === "leilao_maluco";
+    const ePatrao = jogoId === "patrao_tuga";
 
     const fasesAtivasPorJogo = {
       roda_sorte: ["DECISAO", "GIRAR", "CONSOANTE", "VOGAL", "RESOLVER", "RELAMPAGO_ABRIR", "RELAMPAGO_RESPONDER"],
@@ -635,7 +638,8 @@ function aoAtualizarSalaMobile(sala) {
       resposta_tuga: ["ESCREVER", "VOTAR_DUELO", "ESCREVER_FINAL", "VOTAR_FINAL"],
       trivia_tuga: ["APOSTAR", "RESPONDER", "RESPONDER_FINAL"],
       bomba_tuga: ["BOMBA_ATIVA", "BOMBA_EXPLOSAO"],
-      leilao_maluco: ["LM_LICITACAO"]
+      leilao_maluco: ["LM_LICITACAO"],
+      patrao_tuga: ["PT_INTRO", "PT_EVENTO", "PT_PRESO", "PT_LANCAR", "PT_MOVER", "PT_DECISAO", "PT_LEILAO", "PT_CARTA"]
     };
     const fasesAtivas = fasesAtivasPorJogo[jogoId] || ["MENTIR", "VOTAR"];
     const faseAtivaInput = fasesAtivas.includes(fase);
@@ -725,6 +729,12 @@ function aoAtualizarSalaMobile(sala) {
       const meuSaldo = (pub.saldosMoedas || {})[meuUid] ?? 2000;
       const privRonda = sala.meuPrivado?.rondaNum || 0;
       chaveRender = `lm|${sala.ronda.numero}|${fase}|${pub.lanceAtual || 0}|${pub.licitadorAtualUid || ""}|${meuSaldo}|${privRonda}|${sala.meuPrivado?.temPistaSecreta ? 1 : 0}`;
+    } else if (ePatrao) {
+      const meuSaldo = (pub.saldos || {})[meuUid] ?? 1500;
+      const minhaPos = (pub.posicoes || {})[meuUid] ?? 0;
+      const leilaoKey = pub.leilao ? `${pub.leilao.casaId}:${pub.leilao.lanceAtual}:${pub.leilao.licitadorUid}` : "";
+      const nProps = Object.values(pub.propriedades || {}).filter((p) => p && p.dono === meuUid).length;
+      chaveRender = `pt|${sala.ronda.numero}|${fase}|${pub.jogadorAtualUid || ""}|${meuSaldo}|${minhaPos}|${nProps}|${leilaoKey}|${pub.avisoCentro || ""}`;
     } else if (eRabisco) {
       const resp = sala.ronda.respostas?.[meuUid];
       const voto = sala.ronda.votos?.[meuUid];

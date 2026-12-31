@@ -44,6 +44,7 @@ import { JOGO_RESPOSTA_TUGA } from "./jogo-resposta-tuga.js";
 import { JOGO_TRIVIA_TUGA } from "./jogo-trivia-tuga.js";
 import { JOGO_BOMBA_TUGA } from "./jogo-bomba-tuga.js";
 import { JOGO_LEILAO_MALUCO } from "./jogo-leilao-maluco.js";
+import { JOGO_PATRAO_TUGA } from "./jogo-patrao-tuga.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
@@ -53,7 +54,8 @@ const MODULOS_JOGO = {
   resposta_tuga: JOGO_RESPOSTA_TUGA,
   trivia_tuga: JOGO_TRIVIA_TUGA,
   bomba_tuga: JOGO_BOMBA_TUGA,
-  leilao_maluco: JOGO_LEILAO_MALUCO
+  leilao_maluco: JOGO_LEILAO_MALUCO,
+  patrao_tuga: JOGO_PATRAO_TUGA
 };
 
 const dom = {
@@ -229,7 +231,8 @@ const app = {
     resposta_tuga: new Set(),
     trivia_tuga: new Set(),
     bomba_tuga: new Set(),
-    leilao_maluco: new Set()
+    leilao_maluco: new Set(),
+    patrao_tuga: new Set()
   },
   sessaoJogo: {},
   ctxRondaAtiva: null,

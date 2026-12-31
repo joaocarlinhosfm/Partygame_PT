@@ -134,6 +134,21 @@ export const CATALOGO_JOGOS = [
       "Alguns jogadores recebem uma pista secreta no telemóvel — cuidado com os blefes!",
       "Cada lance reinicia o martelo (5.5s). No fim ganham as moedas que sobram mais o valor real das caixas!"
     ]
+  },
+  {
+    id: "patrao_tuga",
+    nome: "Patrão à Tuga",
+    icone: "🎩",
+    ativo: true,
+    minJogadores: 2,
+    maxJogadores: 10,
+    etiqueta: "NOVO",
+    descricao: "Monopoly rápido de 20 casas em Portugal! Compra bairros, abre Tascas e Hotéis, foge da Esquadra e disputa leilões relâmpago.",
+    regras: [
+      "Começas com 1500 €. Na tua vez, lança os dados no telemóvel e avança pelo tabuleiro de 20 casas.",
+      "Se não comprares uma propriedade livre, abre um Leilão Relâmpago (8s) para todos os jogadores!",
+      "A cada 3 rondas entra um Evento Global. No fim vence quem tiver maior património total!"
+    ]
   }
 ];
 

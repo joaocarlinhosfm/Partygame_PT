@@ -651,5 +651,82 @@ export const FALAS_TOZE = {
       "Ninguém lhe pegou? Cobardes! Lá vai a caixa para o lixo!",
       "Zero lances! Esta sala está muito poupadinha hoje!"
     ]
+  },
+
+  pt_inicio: {
+    emocao: "boas_vindas",
+    falas: [
+      "Bem-vindos ao Patrão à Tuga! Vamos ver quem fica dono de Portugal inteiro!",
+      "Ronda {ronda}! Carteiras abertas, dados prontos e cuidado com as Finanças!",
+      "Começa mais uma ronda de negócios, rendas e confusão familiar!"
+    ]
+  },
+
+  pt_compra: {
+    emocao: "festa",
+    falas: [
+      "{nome} acabou de comprar {casa}! Já se sente magnata!",
+      "Negócio fechado! {casa} agora é propriedade de {nome}!",
+      "Mais um tijolo no império de {nome}! {casa} já tem dono!"
+    ]
+  },
+
+  pt_renda: {
+    emocao: "gargalhada",
+    falas: [
+      "Ai que doeu! {nome} deixou {valor} na carteira de {dono}!",
+      "Obrigado pela visita, {nome}! {dono} agradece os {valor}!",
+      "Renda paga sem chorar, {nome}! {valor} direitinhos para {dono}!"
+    ]
+  },
+
+  pt_leilao: {
+    emocao: "surpreso",
+    falas: [
+      "Leilão relâmpago por {casa}! Quem quer uma pechincha?",
+      "{nome} não quis {casa}! Alguém tem coragem de licitar?",
+      "Martelo no ar para {casa}! Oito segundos para agarrar este negócio!"
+    ]
+  },
+
+  pt_prisao: {
+    emocao: "provocar",
+    falas: [
+      "Bateu com o nariz na Esquadra! {nome} vai passar uma temporada atrás das grades!",
+      "Estacionou em segunda fila, {nome}? Direto para a Esquadra!",
+      "{nome} precisa de um primo na Câmara! Preso!"
+    ]
+  },
+
+  pt_sorte: {
+    emocao: "festa",
+    falas: [
+      "Que sorte, {nome}! {titulo}!",
+      "Hoje é o dia de sorte de {nome}: {titulo}!"
+    ]
+  },
+
+  pt_azar: {
+    emocao: "gargalhada",
+    falas: [
+      "Que azar, {nome}! {titulo}!",
+      "Respira fundo, {nome}... {titulo}!"
+    ]
+  },
+
+  pt_evento: {
+    emocao: "surpreso",
+    falas: [
+      "Atenção à sala! Evento global: {titulo}!",
+      "Mudam as regras! Chegou {titulo}!"
+    ]
+  },
+
+  pt_hotel: {
+    emocao: "festa",
+    falas: [
+      "Ninguém para {nome}! Acabou de abrir um Hotel em {casa}!",
+      "Luxo total! {nome} meteu um Hotel em {casa}! Fujam dali!"
+    ]
   }
 };
