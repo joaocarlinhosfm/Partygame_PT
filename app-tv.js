@@ -1011,8 +1011,10 @@ function reproduzirIntroCristina() {
   const btnSaltar = document.getElementById("btn-intro-saltar");
   const sidebar = document.getElementById("tv-estudio-sidebar");
 
-  toze.falarEvento("apresentacao", {}, 6200);
-  if (!overlay) return Promise.resolve();
+  if (!overlay) {
+    toze.falarEvento("apresentacao", {}, 9200);
+    return Promise.resolve();
+  }
 
   return new Promise((resolve) => {
     let fechada = false;
@@ -1044,10 +1046,17 @@ function reproduzirIntroCristina() {
     audio.tocar("podio");
     fx.lancarConfetis(90);
 
+    toze.falarEvento("apresentacao", {}, 9500, () => {
+      if (fechada) return;
+      clearTimeout(timerAuto);
+      timerAuto = window.setTimeout(fechar, 450);
+    });
+
     btnSaltar?.addEventListener("click", fechar);
     document.addEventListener("keydown", aoTecla);
     setTimeout(() => btnSaltar?.focus?.({ preventScroll: true }), 80);
-    timerAuto = window.setTimeout(fechar, 5200);
+    // Timeout de segurança caso o navegador/TTS não dispare evento de fim
+    timerAuto = window.setTimeout(fechar, 9500);
   });
 }
 
@@ -1540,10 +1549,10 @@ async function iniciarPartida() {
     dom.regrasBarra.style.setProperty("--prog", "0");
     await reproduzirIntroCristina();
     if (document.body.dataset.estado !== "REGRAS") return;
-    toze.falarEvento(`regras_${jogoInfo.id}`, {}, 10500);
+    toze.falarEvento(`regras_${jogoInfo.id}`, {}, 12000);
 
     const duracaoRegrasMs = app.config.modoJogo === "turbo"
-      ? 10000
+      ? 12000
       : app.config.modoJogo === "zen"
         ? 26000
         : (app.config.modoFamilia ? 22000 : 18000);

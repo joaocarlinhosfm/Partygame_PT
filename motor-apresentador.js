@@ -220,6 +220,7 @@ export class ApresentadorToZe {
 
   calar() {
     this.falaSeq = (this.falaSeq || 0) + 1;
+    this._aoTerminarFala = null;
     this.aFalar = false;
     this.bocaAberta = 0;
     audio.definirDuckMusica(false);
@@ -248,14 +249,20 @@ export class ApresentadorToZe {
     if (this.balaoEl) this.balaoEl.classList.remove("is-visivel");
   }
 
-  falarEvento(evento, variaveis = {}, duracaoBalaoMs = 6800) {
+  falarEvento(evento, variaveis = {}, duracaoBalaoMs = 6800, aoTerminar = null) {
     const bloco = FALAS_CRISTINA[evento] || (String(evento || "").startsWith("regras_") ? FALAS_CRISTINA.regras : null);
-    if (!bloco) return;
+    if (!bloco) {
+      aoTerminar?.();
+      return;
+    }
     const pool = Array.isArray(bloco.falas) && bloco.falas.length
       ? bloco.falas
       : [...(bloco.familia || []), ...(bloco.amigos || [])];
 
-    if (!pool.length) return;
+    if (!pool.length) {
+      aoTerminar?.();
+      return;
+    }
 
     // Anti-repetição das últimas 25 falas
     let candidatas = pool.filter((f) => !this.historicoFalas.includes(f));
@@ -271,13 +278,15 @@ export class ApresentadorToZe {
 
     this.falarTexto(textoFinal, bloco.emocao || "idle", duracaoBalaoMs, {
       evento,
-      textoOriginal: escolhida
+      textoOriginal: escolhida,
+      aoTerminar
     });
   }
 
   falarTexto(texto, emocao = "idle", duracaoBalaoMs = 6800, meta = {}) {
     this.calar();
     this._ultimoTextoFala = texto;
+    this._aoTerminarFala = typeof meta.aoTerminar === "function" ? meta.aoTerminar : null;
     this.definirEmocao(emocao, Math.max(2600, duracaoBalaoMs));
 
     if (this.textoEl && this.balaoEl) {
@@ -289,7 +298,7 @@ export class ApresentadorToZe {
     }
 
     if (this.modoVoz === "mudo" || !this.somGlobalAtivo) {
-      this.animarBocaSilenciosa(Math.min(2600, texto.length * 42));
+      this.animarBocaSilenciosa(Math.min(4800, Math.max(2600, texto.length * 46)));
       return;
     }
 
@@ -313,6 +322,12 @@ export class ApresentadorToZe {
     this.falarCartoon(texto);
   }
 
+  notificarFimFala() {
+    const cb = this._aoTerminarFala;
+    this._aoTerminarFala = null;
+    cb?.();
+  }
+
   reproduzirUrlAudio(url, seq, onFalha) {
     if (!this.audioPlayer) {
       this.audioPlayer = new Audio();
@@ -330,6 +345,7 @@ export class ApresentadorToZe {
       this.aFalar = false;
       this.bocaAberta = 0;
       audio.definirDuckMusica(false);
+      this.notificarFimFala();
     };
     player.onerror = () => {
       if (seq !== this.falaSeq) return;
@@ -501,6 +517,7 @@ export class ApresentadorToZe {
     this.cartoonTimer = setTimeout(() => {
       this.aFalar = false;
       this.bocaAberta = 0;
+      this.notificarFimFala();
     }, ms);
   }
 

@@ -4173,7 +4173,7 @@ body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
   height: 100%;
   transform-origin: left center;
   background: linear-gradient(90deg, #f43f5e, #facc15);
-  animation: tvIntroProgresso 5.2s linear forwards;
+  animation: tvIntroProgresso 8.5s linear forwards;
 }
 
 .tv-intro-saltar {
