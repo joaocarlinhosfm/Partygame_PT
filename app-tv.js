@@ -285,7 +285,9 @@ function elementosFocaveis(container) {
 function abrirModalAcessivel(modalEl) {
   app.focoAntesModal = document.activeElement;
   modalEl.classList.add("is-aberto");
-  const focaveis = elementosFocaveis(modalEl);
+  const corpo = modalEl.querySelector(".modal-corpo");
+  const focaveisCorpo = corpo ? elementosFocaveis(corpo) : [];
+  const focaveis = focaveisCorpo.length ? focaveisCorpo : elementosFocaveis(modalEl);
   if (focaveis[0]) focaveis[0].focus();
 }
 
@@ -367,10 +369,12 @@ function obterAlvosDpadTV() {
   if (modal) return elementosFocaveis(modal);
 
   const candidatos = [];
+  const topbar = document.querySelector(".app-tv .tv-topbar");
   const sidebar = document.querySelector(".app-tv .tv-estudio-sidebar");
   const telaAtiva = document.querySelector(".app-tv .tela.is-active");
-  if (sidebar) candidatos.push(...elementosFocaveis(sidebar));
   if (telaAtiva) candidatos.push(...elementosFocaveis(telaAtiva));
+  if (sidebar) candidatos.push(...elementosFocaveis(sidebar));
+  if (topbar) candidatos.push(...elementosFocaveis(topbar));
   return [...new Set(candidatos)];
 }
 
@@ -387,7 +391,7 @@ function focarPadraoTelaTV(nomeEstado) {
         alvo = dom.btnSplashIrModos || document.querySelector(".app-tv .splash-escolha-dupla button");
       }
     } else if (nomeEstado === "MENU") alvo = document.querySelector(".app-tv .tela.is-active .cartao-jogo:not(:disabled)");
-    else if (nomeEstado === "LOBBY") alvo = dom.btnLobbyComecar && !dom.btnLobbyComecar.disabled ? dom.btnLobbyComecar : dom.btnTrocarJogo;
+    else if (nomeEstado === "LOBBY") alvo = dom.btnLobbyComecar && !dom.btnLobbyComecar.disabled ? dom.btnLobbyComecar : dom.btnLobbyTrocar;
     else if (nomeEstado === "PODIO") alvo = dom.btnPodioRepetir;
     if (!alvo || alvo.offsetParent === null || alvo.disabled) {
       const lista = obterAlvosDpadTV();
@@ -414,7 +418,7 @@ function moverFocoEspacialDpad(tecla) {
 
   const atual = document.activeElement;
   if (!atual || !alvos.includes(atual)) {
-    alvos[0].focus();
+    alvos[0].focus({ preventScroll: true });
     alvos[0].scrollIntoView?.({ block: "nearest", inline: "nearest" });
     return true;
   }
@@ -422,47 +426,69 @@ function moverFocoEspacialDpad(tecla) {
   const rAtual = atual.getBoundingClientRect();
   const cx = rAtual.left + rAtual.width / 2;
   const cy = rAtual.top + rAtual.height / 2;
+  const tol = 4;
 
-  let melhor = null;
-  let melhorScore = Infinity;
+  let melhorAlinhado = null;
+  let scoreAlinhado = Infinity;
+  let melhorFallback = null;
+  let scoreFallback = Infinity;
 
   for (const el of alvos) {
     if (el === atual) continue;
     const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+
     const ex = r.left + r.width / 2;
     const ey = r.top + r.height / 2;
-    const dx = ex - cx;
-    const dy = ey - cy;
 
-    let primario = 0;
+    let naDirecao = false;
+    let gap = 0;
+    let alinhado = false;
     let ortogonal = 0;
+
     if (tecla === "ArrowRight") {
-      if (dx <= 6) continue;
-      primario = dx;
-      ortogonal = Math.abs(dy);
+      naDirecao = ex > cx + tol && r.left >= rAtual.left + tol;
+      gap = Math.max(0, r.left - rAtual.right);
+      alinhado = Math.min(rAtual.bottom, r.bottom) - Math.max(rAtual.top, r.top) > 6;
+      ortogonal = Math.abs(ey - cy);
     } else if (tecla === "ArrowLeft") {
-      if (dx >= -6) continue;
-      primario = -dx;
-      ortogonal = Math.abs(dy);
+      naDirecao = ex < cx - tol && r.right <= rAtual.right - tol;
+      gap = Math.max(0, rAtual.left - r.right);
+      alinhado = Math.min(rAtual.bottom, r.bottom) - Math.max(rAtual.top, r.top) > 6;
+      ortogonal = Math.abs(ey - cy);
     } else if (tecla === "ArrowDown") {
-      if (dy <= 6) continue;
-      primario = dy;
-      ortogonal = Math.abs(dx);
+      naDirecao = ey > cy + tol && r.top >= rAtual.top + tol;
+      gap = Math.max(0, r.top - rAtual.bottom);
+      alinhado = Math.min(rAtual.right, r.right) - Math.max(rAtual.left, r.left) > 6;
+      ortogonal = Math.abs(ex - cx);
     } else if (tecla === "ArrowUp") {
-      if (dy >= -6) continue;
-      primario = -dy;
-      ortogonal = Math.abs(dx);
+      naDirecao = ey < cy - tol && r.bottom <= rAtual.bottom - tol;
+      gap = Math.max(0, rAtual.top - r.bottom);
+      alinhado = Math.min(rAtual.right, r.right) - Math.max(rAtual.left, r.left) > 6;
+      ortogonal = Math.abs(ex - cx);
     }
 
-    const score = primario + ortogonal * 2.4;
-    if (score < melhorScore) {
-      melhorScore = score;
-      melhor = el;
+    if (!naDirecao) continue;
+
+    if (alinhado) {
+      // Mesma linha (Esq/Dir) ou mesma coluna (Cima/Baixo): prioridade absoluta ao vizinho direto
+      const score = gap + ortogonal * 0.35;
+      if (score < scoreAlinhado) {
+        scoreAlinhado = score;
+        melhorAlinhado = el;
+      }
+    } else {
+      const score = gap + ortogonal * 2.8;
+      if (score < scoreFallback) {
+        scoreFallback = score;
+        melhorFallback = el;
+      }
     }
   }
 
+  const melhor = melhorAlinhado || melhorFallback;
   if (!melhor) return false;
-  melhor.focus();
+  try { melhor.focus({ preventScroll: true }); } catch { melhor.focus(); }
   melhor.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   return true;
 }
@@ -829,9 +855,10 @@ function ligarEventosUI() {
     gerirFocusTrap(e);
     const tag = document.activeElement?.tagName;
     const emCampoTexto = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+    const emInputOuTextarea = tag === "INPUT" || tag === "TEXTAREA";
 
     if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
-      if (tag === "SELECT" || (emCampoTexto && (e.key === "ArrowLeft" || e.key === "ArrowRight"))) return;
+      if (emInputOuTextarea && (e.key === "ArrowLeft" || e.key === "ArrowRight")) return;
       if (moverFocoEspacialDpad(e.key)) {
         e.preventDefault();
       }
