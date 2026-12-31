@@ -1103,7 +1103,8 @@ export async function montarPatrao3D(canvas, casas) {
       new THREE.BoxGeometry(13.28, 0.16, 13.28),
       new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.68, metalness: 0.18 })
     );
-    aroOuro.position.y = 0.02;
+    // Topo em +0.05 (< FELT_Y = 0.08) para não tapar o feltro central, faixa e baralhos
+    aroOuro.position.y = -0.03;
     scene.add(aroOuro);
 
     // Feltro/papel central esmeralda mate (interior 9×9) onde os dados caem e quicam
