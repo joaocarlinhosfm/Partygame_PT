@@ -242,7 +242,7 @@
   "regras_quem_familia": [
     {
       "file": "regras_quem_familia_0.mp3",
-      "texto": "Em Quem na Família, lê a pergunta na TV e vota em segredo no familiar que encaixa melhor. Acertar na maioria vale quinhentos pontos!"
+      "texto": "Em Quem da Família, lê a pergunta na TV e vota em segredo no familiar que encaixa melhor. Acertar na maioria vale quinhentos pontos!"
     }
   ],
   "regras_mentira_pegada": [
@@ -254,7 +254,7 @@
   "regras_roda_sorte": [
     {
       "file": "regras_roda_sorte_0.mp3",
-      "texto": "Na Roda da Sorte, desliza no telemóvel para rodar, escolhe letras e tenta resolver o painel. Cuidado com a bancarrota!"
+      "texto": "Na Roda da Sorte, desliza no telemóvel para rodar, escolhe letras e tenta resolver o painel. Quem resolver leva tudo e cuidado com a bancarrota!"
     }
   ],
   "regras_rabisco_maluco": [
@@ -266,7 +266,7 @@
   "regras_resposta_tuga": [
     {
       "file": "regras_resposta_tuga_0.mp3",
-      "texto": "No Resposta à Tuga, há duelos um contra um com perguntas absurdas. A família vota na melhor resposta e na final é tudo a dobrar!"
+      "texto": "No Resposta à Tuga, há duelos um contra um com perguntas absurdas. A família vota na melhor resposta e na final distribuem-se medalhas de ouro, prata e bronze!"
     }
   ],
   "regras_trivia_tuga": [
@@ -278,7 +278,7 @@
   "regras_bomba_tuga": [
     {
       "file": "regras_bomba_tuga_0.mp3",
-      "texto": "Na Bomba à Tuga, quem tem a bomba resolve o desafio e passa logo a outro familiar. Os outros podem agitar o pavio para aumentar a pressão!"
+      "texto": "Na Bomba à Tuga, quem tem a bomba resolve o desafio e ela salta ao acaso para outro familiar. Os outros podem agitar o pavio para aumentar a pressão!"
     }
   ],
   "regras_leilao_maluco": [

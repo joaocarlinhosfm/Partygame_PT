@@ -483,6 +483,14 @@ export class ApresentadorToZe {
     this.historicoAudio.push(escolhida.file);
     if (this.historicoAudio.length > 25) this.historicoAudio.shift();
 
+    // Garante que o texto no balão coincide exatamente com o áudio MP3 reproduzido
+    if (escolhida.texto) {
+      this._ultimoTextoFala = escolhida.texto;
+      if (this.textoEl && this.textoEl.textContent !== escolhida.texto) {
+        this.textoEl.textContent = escolhida.texto;
+      }
+    }
+
     const seq = this.falaSeq || 0;
     const url = `./audio/mila/${escolhida.file}`;
     try {

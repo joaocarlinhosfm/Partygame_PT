@@ -1,7 +1,7 @@
 // ==========================================================================
 // SERVICE WORKER — SERÃO EM FAMÍLIA PWA (GitHub Pages Root — v19)
 // ==========================================================================
-const CACHE_NAME = "serao-familia-pwa-v65";
+const CACHE_NAME = "serao-familia-pwa-v66";
 
 const ASSETS_PRECACHE = [
   "./jogar.html",

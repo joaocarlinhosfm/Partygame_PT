@@ -47,7 +47,7 @@ export const CATALOGO_JOGOS = [
   },
   {
     id: "roda_sorte",
-    nome: "Roda da Família",
+    nome: "Roda da Sorte",
     icone: "🎡",
     ativo: true,
     minJogadores: 2,
@@ -57,7 +57,7 @@ export const CATALOGO_JOGOS = [
     regras: [
       "A roda sorteia quem começa. Na tua vez, desliza para rodar, compra uma vogal (-250 pts) ou resolve o painel.",
       "Acertar numa consoante soma o prémio por cada letra e mantém o turno. Cuidado com a Bancarrota!",
-      "Quem resolver ganha +1000 pts e a última ronda é um Painel Relâmpago com botão rápido para todos!"
+      "Quem resolver leva tudo (saldo da ronda + bónus: +1000 normal, +1500 Relâmpago) e os restantes ficam com 0 pts!"
     ]
   },
   {
@@ -85,9 +85,9 @@ export const CATALOGO_JOGOS = [
     etiqueta: "",
     descricao: "Duelos de comédia 1 contra 1 frente a frente! A família vota na resposta mais engraçada e decide tudo na Final com medalhas.",
     regras: [
-      "Nas Rondas 1 e 2 respondes a 2 perguntas absurdas em duelos 1 contra 1 (Ronda 2 vale o dobro).",
+      "Nas Rondas 1 a 4 respondes a perguntas absurdas em duelos 1 contra 1 (Ronda 4 vale o dobro).",
       "Os restantes familiares votam na melhor resposta. Conseguir 100% dos votos dá bónus de Goleada!",
-      "Na Ronda 3 (Final à Tuga) todos respondem à mesma sigla e distribuem Ouro, Prata e Bronze!"
+      "Na Ronda 5 (Final à Tuga) todos respondem à mesma sigla e distribuem Ouro, Prata e Bronze!"
     ]
   },
   {
@@ -102,7 +102,7 @@ export const CATALOGO_JOGOS = [
     regras: [
       "Lê a pergunta na TV e toca rápido em A, B, C ou D no telemóvel (quanto mais rápido, mais pontos).",
       "Tens 1 ajuda 50/50 por jogo para eliminar duas erradas e bónus por acertar várias seguidas!",
-      "Na 8.ª ronda (Aposta Final) vês só a categoria, apostas os teus pontos e decides tudo no fim!"
+      "Na 10.ª ronda (Aposta Final) vês só a categoria, apostas os teus pontos e decides tudo no fim!"
     ]
   },
   {
@@ -113,11 +113,11 @@ export const CATALOGO_JOGOS = [
     minJogadores: 2,
     maxJogadores: 10,
     etiqueta: "NOVO",
-    descricao: "Batata quente em tempo real! Resolve micro-desafios no telemóvel para passar a bomba antes que expluda enquanto a sala agita o pavio.",
+    descricao: "Batata quente em tempo real! Resolve micro-desafios no telemóvel para passar a bomba ao acaso antes que expluda enquanto a sala agita o pavio.",
     regras: [
-      "Quem tem a bomba resolve um micro-desafio rápido no telemóvel e atira-a logo para outro familiar.",
+      "Quem tem a bomba resolve um micro-desafio rápido no telemóvel e ela é atirada ao acaso para outro familiar.",
       "Quem não tem a bomba pode carregar em Agitar para acelerar ligeiramente o pavio e criar pressão!",
-      "Cada passe dá +150 pts e sobreviver à explosão dá +400 pts (quem rebenta perde metade da ronda)."
+      "Cada passe dá +150 pts e sobreviver à explosão dá +400 pts (quem rebenta fica com metade da ronda)."
     ]
   },
   {
@@ -132,7 +132,7 @@ export const CATALOGO_JOGOS = [
     regras: [
       "Todos começam com 2000 moedas. Cada ronda põe em leilão uma caixa mistério com pista na TV.",
       "Alguns jogadores recebem uma pista secreta no telemóvel — cuidado com os blefes!",
-      "Cada lance reinicia o martelo (5.5s). No fim ganham as moedas que sobram mais o valor real das caixas!"
+      "Cada lance reinicia o martelo (5.8s). O valor das caixas entra logo no saldo — vence quem tiver mais moedas!"
     ]
   },
   {
@@ -145,8 +145,8 @@ export const CATALOGO_JOGOS = [
     etiqueta: "NOVO",
     descricao: "Monopoly tradicional de 40 casas em Portugal! Compra bairros, abre Tascas e Hotéis, foge da Esquadra e disputa leilões relâmpago.",
     regras: [
-      "Começas com 1500 €. Na tua vez, lança os dados no telemóvel e avança pelo tabuleiro de 40 casas.",
-      "Se não comprares uma propriedade livre, abre um Leilão Relâmpago (10s) para todos os jogadores!",
+      "Começas com 500 €. Na tua vez, lança os dados no telemóvel e avança pelo tabuleiro de 40 casas.",
+      "Se caíres numa propriedade livre, podes comprar, abrir Leilão Relâmpago (10s) ou passar!",
       "A cada 3 rondas entra um Evento Global. No fim vence quem tiver maior património total!"
     ]
   }

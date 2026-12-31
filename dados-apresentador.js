@@ -114,7 +114,7 @@ export const FALAS_CRISTINA = {
   regras_quem_familia: {
     emocao: "idle",
     falas: [
-      "Em Quem na Família, lê a pergunta na TV e vota em segredo no familiar que encaixa melhor. Acertar na maioria vale quinhentos pontos!"
+      "Em Quem da Família, lê a pergunta na TV e vota em segredo no familiar que encaixa melhor. Acertar na maioria vale quinhentos pontos!"
     ]
   },
 
@@ -128,7 +128,7 @@ export const FALAS_CRISTINA = {
   regras_roda_sorte: {
     emocao: "idle",
     falas: [
-      "Na Roda da Sorte, desliza no telemóvel para rodar, escolhe letras e tenta resolver o painel. Cuidado com a bancarrota!"
+      "Na Roda da Sorte, desliza no telemóvel para rodar, escolhe letras e tenta resolver o painel. Quem resolver leva tudo e cuidado com a bancarrota!"
     ]
   },
 
@@ -142,7 +142,7 @@ export const FALAS_CRISTINA = {
   regras_resposta_tuga: {
     emocao: "idle",
     falas: [
-      "No Resposta à Tuga, há duelos um contra um com perguntas absurdas. A família vota na melhor resposta e na final é tudo a dobrar!"
+      "No Resposta à Tuga, há duelos um contra um com perguntas absurdas. A família vota na melhor resposta e na final distribuem-se medalhas de ouro, prata e bronze!"
     ]
   },
 
@@ -156,7 +156,7 @@ export const FALAS_CRISTINA = {
   regras_bomba_tuga: {
     emocao: "idle",
     falas: [
-      "Na Bomba à Tuga, quem tem a bomba resolve o desafio e passa logo a outro familiar. Os outros podem agitar o pavio para aumentar a pressão!"
+      "Na Bomba à Tuga, quem tem a bomba resolve o desafio e ela salta ao acaso para outro familiar. Os outros podem agitar o pavio para aumentar a pressão!"
     ]
   },
 
