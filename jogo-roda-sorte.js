@@ -904,6 +904,7 @@ export const JOGO_RODA_SORTE = {
       else valorTxt = `${fatia.valor} pts por letra`;
     }
 
+    const gen = ctx.timers.geracao;
     ctx.mostrarTimer();
     await this.sincronizarPublico(ctx, eVogal ? "VOGAL" : "CONSOANTE", {
       giro: null,
@@ -912,6 +913,7 @@ export const JOGO_RODA_SORTE = {
         ? `${nome} comprou uma vogal!`
         : `${nome} tirou ${valorTxt} — escolhe uma consoante!`
     }, seg);
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => {
       if (eVogal) {
@@ -929,6 +931,9 @@ export const JOGO_RODA_SORTE = {
     const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
 
     if (!letra || st.letrasUsadas.includes(letra)) {
+      if (eVogal) {
+        st.saldosRonda[uid] = (st.saldosRonda[uid] || 0) + 250;
+      }
       await this.iniciarTurno(ctx);
       return;
     }
@@ -1007,12 +1012,14 @@ export const JOGO_RODA_SORTE = {
     const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
     const seg = st.tempoResolver;
 
+    const gen = ctx.timers.geracao;
     ctx.mostrarTimer();
     await this.sincronizarPublico(ctx, "RESOLVER", {
       giro: null,
       valorAtual: null,
       avisoPainel: `${nome} está a tentar resolver o painel!`
     }, seg);
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     ctx.iniciarTemporizadorFase(seg * 1000, () => {
       this.passarTurno(ctx, `${nome} não enviou a solução a tempo!`);
@@ -1042,15 +1049,17 @@ export const JOGO_RODA_SORTE = {
     const st = ctx.estadoLocal;
     if (!st || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
+    const gen = ctx.timers.geracao;
     ctx.ocultarTimer();
     await this.sincronizarPublico(ctx, "RELAMPAGO_ABRIR", {
       relampagoResponderUid: "",
       avisoPainel: "⚡ A abrir letras! Carrega no botão mal saibas a frase!"
     });
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA" || ctx.obterSala()?.ronda?.fase !== "RELAMPAGO_ABRIR") return;
 
     const revelarProxima = async () => {
       const sala = ctx.obterSala();
-      if (sala?.meta?.estado !== "RONDA" || sala?.ronda?.fase !== "RELAMPAGO_ABRIR") return;
+      if (ctx.timers.geracao !== gen || sala?.meta?.estado !== "RONDA" || sala?.ronda?.fase !== "RELAMPAGO_ABRIR") return;
 
       const fechadas = [];
       st.matriz.forEach((linha, r) => {
@@ -1073,6 +1082,7 @@ export const JOGO_RODA_SORTE = {
         relampagoResponderUid: "",
         avisoPainel: "⚡ Quem sabe a resposta? Carrega no botão!"
       });
+      if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA" || ctx.obterSala()?.ronda?.fase !== "RELAMPAGO_ABRIR") return;
 
       if (fechadas.length <= 1) {
         ctx.timers.agendar(() => this.finalizarRelampagoSemVencedor(ctx), 2500);
@@ -1086,6 +1096,7 @@ export const JOGO_RODA_SORTE = {
 
   async ativarResponderRelampago(ctx, uid) {
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
     ctx.audio.tocar("buzzer");
 
@@ -1094,6 +1105,7 @@ export const JOGO_RODA_SORTE = {
       relampagoResponderUid: uid,
       avisoPainel: `⚡ ${nome} carregou no botão! Tem 12 segundos para resolver!`
     }, 12);
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
 
     ctx.iniciarTemporizadorFase(12000, async () => {
       ctx.estadoLocal.bloqueadosRelampago[uid] = agoraServidor() + 5000;
@@ -1105,6 +1117,7 @@ export const JOGO_RODA_SORTE = {
 
   async validarSolucaoRelampago(ctx, uid, texto) {
     ctx.timers.limparTudo();
+    const gen = ctx.timers.geracao;
     const st = ctx.estadoLocal;
     const nome = ctx.obterSala()?.jogadores?.[uid]?.nome || "Jogador";
 
@@ -1121,6 +1134,7 @@ export const JOGO_RODA_SORTE = {
           ? `${nome} disse "${tentativaTxt}" — não era! (bloqueado 5s)`
           : `${nome} falhou (bloqueado 5s)! O painel continua a abrir!`
       });
+      if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
       ctx.timers.agendar(() => this.iniciarPainelRelampago(ctx), 1500);
     }
   },
@@ -1688,7 +1702,16 @@ export const JOGO_RODA_SORTE = {
 
     if (ronda.fase === "RESOLVER") {
       this.renderFormResolver(container, pub, enviarAcao, "Confirmar solução");
+      return;
     }
+
+    container.innerHTML = `
+      <div class="m-pergunta-box">${escaparHtml(pub.tema || "")}</div>
+      <div class="cartao m-cartao-espera">
+        <h3 class="m-titulo-centro">Atenção à TV!</h3>
+        <p class="m-subtitulo-centro">${escaparHtml(pub.avisoPainel || "A preparar a próxima jogada...")}</p>
+      </div>
+    `;
   },
 
   renderFormResolver(container, pub, enviarAcao, textoBotao) {

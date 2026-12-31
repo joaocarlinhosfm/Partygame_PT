@@ -225,7 +225,7 @@ export const JOGO_TRIVIA_TUGA = {
 
   async revelar(ctx, eFinal) {
     const st = ctx.estadoLocal;
-    if (!st || st.revelacaoIniciada) return;
+    if (!st || st.revelacaoIniciada || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     st.revelacaoIniciada = true;
     ctx.timers.limparTudo();
     const gen = ctx.timers.geracao;
@@ -671,6 +671,7 @@ export const JOGO_TRIVIA_TUGA = {
           await aoEnviarResposta({ usou5050: true });
         } catch (e) {
           console.warn("Erro ao ativar 50/50:", e);
+          if (enviou) return;
           btn5050.disabled = false;
           btn5050.textContent = "Usar 50/50";
           paraLista(pub.eliminadas5050).forEach((elIdx) => {

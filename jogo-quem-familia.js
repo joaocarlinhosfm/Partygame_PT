@@ -88,7 +88,7 @@ export const JOGO_QUEM_FAMILIA = {
 
   async revelar(ctx) {
     const st = ctx.estadoLocal;
-    if (!st || st.revelacaoIniciada) return;
+    if (!st || st.revelacaoIniciada || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     st.revelacaoIniciada = true;
     ctx.timers.limparTudo();
     const gen = ctx.timers.geracao;

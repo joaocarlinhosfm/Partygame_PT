@@ -268,6 +268,7 @@ export const JOGO_BOMBA_TUGA = {
           intensidadePavio: 1
         }
       });
+      if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
       this.iniciarLoopPavio(ctx);
     }, 3500);
   },
@@ -308,6 +309,10 @@ export const JOGO_BOMBA_TUGA = {
         ctx.atualizarRonda({
           dadosPublicos: {
             ...(sala.ronda?.dadosPublicos || {}),
+            portadorUid: st.portadorUid,
+            totalPasses: st.totalPasses,
+            passesPorUid: { ...st.passesPorUid },
+            desafioAtual: st.desafioAtual,
             intensidadePavio: intensidade
           }
         }).catch(() => {});
@@ -352,8 +357,11 @@ export const JOGO_BOMBA_TUGA = {
       ctx.atualizarRonda({
         dadosPublicos: {
           ...pub,
-          portadorUid: novo,
+          portadorUid: st.portadorUid,
+          totalPasses: st.totalPasses,
+          passesPorUid: { ...st.passesPorUid },
           desafioAtual: st.desafioAtual,
+          intensidadePavio: st.intensidadeEnviada || 1,
           avisoCentro: `O jogador saiu — bomba passada a ${ativos[0].nome}!`
         }
       }).catch(() => {});
@@ -384,6 +392,11 @@ export const JOGO_BOMBA_TUGA = {
           ctx.atualizarRonda({
             dadosPublicos: {
               ...pub,
+              portadorUid: st.portadorUid,
+              totalPasses: st.totalPasses,
+              passesPorUid: { ...st.passesPorUid },
+              desafioAtual: st.desafioAtual,
+              intensidadePavio: st.intensidadeEnviada || 1,
               ultimoAgitou: { uid, nome, ts: agora },
               avisoCentro: `🫨 ${nome} agitou a bomba!`
             }
@@ -502,15 +515,20 @@ export const JOGO_BOMBA_TUGA = {
       console.error("Erro ao aplicar pontos Bomba à Tuga:", e);
     }
 
-    await ctx.atualizarRonda({
-      fase: "BOMBA_EXPLOSAO",
-      dadosPublicos: {
-        ...(sala.ronda?.dadosPublicos || {}),
-        vitimaUid,
-        mestrePassesUid: maxPasses >= 2 ? mestreUid : "",
-        avisoCentro: `💥 BOOM! Explodiu nas mãos de ${nomeVitima}!`
-      }
-    });
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+    try {
+      await ctx.atualizarRonda({
+        fase: "BOMBA_EXPLOSAO",
+        dadosPublicos: {
+          ...(ctx.obterSala()?.ronda?.dadosPublicos || {}),
+          vitimaUid,
+          mestrePassesUid: maxPasses >= 2 ? mestreUid : "",
+          avisoCentro: `💥 BOOM! Explodiu nas mãos de ${nomeVitima}!`
+        }
+      });
+    } catch (e) {
+      console.error("Erro ao atualizar fase BOMBA_EXPLOSAO:", e);
+    }
 
     if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     ctx.timers.agendar(() => {
@@ -614,7 +632,8 @@ export const JOGO_BOMBA_TUGA = {
     const desafio = pub.desafioAtual;
 
     const enviarCmd = (payload) => {
-      seqLocalBomba += 1;
+      const seqSala = sala.ronda?.respostas?.[meuUid]?.seq || 0;
+      seqLocalBomba = Math.max(seqLocalBomba, seqSala) + 1;
       aoEnviarResposta({ ...payload, seq: seqLocalBomba, ts: agoraServidor() });
     };
 

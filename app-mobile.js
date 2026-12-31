@@ -43,7 +43,7 @@ import { JOGO_RESPOSTA_TUGA } from "./jogo-resposta-tuga.js";
 import { JOGO_TRIVIA_TUGA } from "./jogo-trivia-tuga.js";
 import { JOGO_BOMBA_TUGA } from "./jogo-bomba-tuga.js";
 import { JOGO_LEILAO_MALUCO } from "./jogo-leilao-maluco.js";
-import { JOGO_PATRAO_TUGA } from "./jogo-patrao-tuga.js";
+import { JOGO_PATRAO_TUGA, desligarAbanarDados } from "./jogo-patrao-tuga.js";
 
 const MODULOS_JOGO = {
   quem_familia: JOGO_QUEM_FAMILIA,
@@ -168,6 +168,7 @@ async function inicializarMobile() {
 function mostrarTelaMobile(nome) {
   if (nome !== "JOGO") {
     limparTimerAutoDesenho();
+    desligarAbanarDados();
     clearInterval(estadoM.timerInterval);
   }
   document.body.dataset.estado = nome;

@@ -418,7 +418,8 @@ export const JOGO_RESPOSTA_TUGA = {
 
   calcularResultadoDuelo(sala, dueloPub, multiplicador) {
     const jogadores = sala.jogadores || {};
-    const votos = sala.ronda?.votos || {};
+    const ehWalkover = !dueloPub.temA || !dueloPub.temB;
+    const votos = ehWalkover ? {} : (sala.ronda?.votos || {});
     const votantesA = [];
     const votantesB = [];
 
@@ -455,19 +456,30 @@ export const JOGO_RESPOSTA_TUGA = {
       estatisticasDelta[uid] = { melhorDuelo: 0, goleadas: 0 };
     }
 
-    pontosGanhos[dueloPub.uidA] = ptsA;
-    pontosGanhos[dueloPub.uidB] = ptsB;
-    if (estatisticasDelta[dueloPub.uidA]) {
-      estatisticasDelta[dueloPub.uidA].melhorDuelo = ptsA;
-      if (goleadaA) estatisticasDelta[dueloPub.uidA].goleadas = 1;
-    }
-    if (estatisticasDelta[dueloPub.uidB]) {
-      estatisticasDelta[dueloPub.uidB].melhorDuelo = ptsB;
-      if (goleadaB) estatisticasDelta[dueloPub.uidB].goleadas = 1;
-    }
+    if (dueloPub.uidA === dueloPub.uidB) {
+      pontosGanhos[dueloPub.uidA] = ptsA + ptsB;
+      if (estatisticasDelta[dueloPub.uidA]) {
+        estatisticasDelta[dueloPub.uidA].melhorDuelo = Math.max(ptsA, ptsB);
+        if (goleadaA || goleadaB) estatisticasDelta[dueloPub.uidA].goleadas = 1;
+      }
+      resumos[dueloPub.uidA] = (goleadaA || goleadaB)
+        ? `GOLEADA! +${ptsA + ptsB} pts`
+        : `Ganhaste +${ptsA + ptsB} pts neste duelo`;
+    } else {
+      pontosGanhos[dueloPub.uidA] = ptsA;
+      pontosGanhos[dueloPub.uidB] = ptsB;
+      if (estatisticasDelta[dueloPub.uidA]) {
+        estatisticasDelta[dueloPub.uidA].melhorDuelo = ptsA;
+        if (goleadaA) estatisticasDelta[dueloPub.uidA].goleadas = 1;
+      }
+      if (estatisticasDelta[dueloPub.uidB]) {
+        estatisticasDelta[dueloPub.uidB].melhorDuelo = ptsB;
+        if (goleadaB) estatisticasDelta[dueloPub.uidB].goleadas = 1;
+      }
 
-    resumos[dueloPub.uidA] = goleadaA ? `GOLEADA! +${ptsA} pts` : `Ganhaste +${ptsA} pts neste duelo`;
-    resumos[dueloPub.uidB] = goleadaB ? `GOLEADA! +${ptsB} pts` : `Ganhaste +${ptsB} pts neste duelo`;
+      resumos[dueloPub.uidA] = goleadaA ? `GOLEADA! +${ptsA} pts` : `Ganhaste +${ptsA} pts neste duelo`;
+      resumos[dueloPub.uidB] = goleadaB ? `GOLEADA! +${ptsB} pts` : `Ganhaste +${ptsB} pts neste duelo`;
+    }
 
     const jA = jogadores[dueloPub.uidA] || { nome: "?", avatar: "🙂" };
     const jB = jogadores[dueloPub.uidB] || { nome: "?", avatar: "🙂" };

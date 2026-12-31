@@ -186,6 +186,7 @@ function renderizarCanvasTV(canvas, tracos, cores, animarReplay, chaveUnica) {
   const listaTracos = desserializarTracos(tracos);
   const totalPts = Math.max(1, contarPontosTracos(listaTracos));
   if (!animarReplay || prefereMovimentoReduzido()) {
+    resetarReplayDesenho();
     desenharTracosAte(ctx, listaTracos, cores, totalPts, false);
     return;
   }
@@ -486,7 +487,7 @@ export const JOGO_RABISCO_MALUCO = {
   async revelarObra(ctx) {
     const st = ctx.estadoLocal;
     const chaveRevObra = `${st?.indiceObra}`;
-    if (!st || st.revelacaoObraChave === chaveRevObra) return;
+    if (!st || st.revelacaoObraChave === chaveRevObra || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     st.revelacaoObraChave = chaveRevObra;
     ctx.timers.limparTudo();
     const gen = ctx.timers.geracao;

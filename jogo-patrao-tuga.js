@@ -28,7 +28,7 @@ const SALDO_INICIAL = 500;
 let listenerAbanarAtivo = null;
 let ultimoAbanarMs = 0;
 
-function desligarAbanarDados() {
+export function desligarAbanarDados() {
   if (listenerAbanarAtivo) {
     window.removeEventListener("devicemotion", listenerAbanarAtivo);
     listenerAbanarAtivo = null;
@@ -898,6 +898,7 @@ export const JOGO_PATRAO_TUGA = {
     ctx.audio.tocar("martelo");
     ctx.toze.falarEvento("pt_leilao", { casa: casa.nome });
     await this.publicar(ctx, "PT_LEILAO", 10000);
+    if (st.rondaConcluida || st.fase !== "PT_LEILAO" || !st.leilao) return;
     this.iniciarLoopLeilao(ctx);
   },
 
@@ -907,6 +908,11 @@ export const JOGO_PATRAO_TUGA = {
 
     const tick = async () => {
       if (ctx.timers.geracao !== gen || st.fase !== "PT_LEILAO" || !st.leilao || st.rondaConcluida) return;
+      if (ctx.obterSala()?.meta?.pausado) {
+        st.leilaoUltimoTickMs = performance.now();
+        ctx.timers.agendar(tick, 200);
+        return;
+      }
       const agora = performance.now();
       const dt = Math.min(400, Math.max(0, agora - st.leilaoUltimoTickMs));
       st.leilaoUltimoTickMs = agora;
@@ -957,6 +963,33 @@ export const JOGO_PATRAO_TUGA = {
       st.indiceTurno += 1;
       await this.iniciarTurnoAtual(ctx);
     }, delayMs);
+  },
+
+  async aoSaltarFase(ctx) {
+    const st = ctx.estadoLocal;
+    if (!st || st.rondaConcluida) return false;
+    ctx.timers.limparTudo();
+
+    if (st.fase === "PT_LEILAO" && st.leilao) {
+      await this.fecharLeilaoRelampago(ctx);
+      return true;
+    }
+
+    if (st.fase === "PT_INTRO" || st.fase === "PT_EVENTO") {
+      await this.iniciarTurnoAtual(ctx);
+      return true;
+    }
+
+    if (st.indiceTurno >= st.ordemTurnos.length - 1) {
+      await this.concluirRonda(ctx);
+      return true;
+    }
+
+    st.duplosSeguidos = 0;
+    st.jogaOutraVez = false;
+    st.indiceTurno += 1;
+    await this.iniciarTurnoAtual(ctx);
+    return true;
   },
 
   async concluirRonda(ctx) {
@@ -1018,6 +1051,7 @@ export const JOGO_PATRAO_TUGA = {
       } else if (r.tipo === "DECISAO" && st.fase === "PT_DECISAO" && uid === st.ordemTurnos[st.indiceTurno]) {
         this.processarDecisao(ctx, uid, r.acao);
       } else if (r.tipo === "LEILAO_LANCE" && st.fase === "PT_LEILAO" && st.leilao) {
+        if (st.leilao.licitadorUid === uid) continue;
         const inc = Math.max(20, Number(r.incremento) || 20);
         const novoLance = st.leilao.lanceAtual === 0 ? st.leilao.lanceMin : st.leilao.lanceAtual + inc;
         if ((st.saldos[uid] || 0) >= novoLance) {
@@ -1026,7 +1060,7 @@ export const JOGO_PATRAO_TUGA = {
           st.leilao.licitadorNome = sala.jogadores?.[uid]?.nome || "Jogador";
           if (st.leilaoRestanteMs < 2000) st.leilaoRestanteMs = 2800;
           ctx.audio.tocar("moeda");
-          this.publicar(ctx, "PT_LEILAO", Math.ceil(st.leilaoRestanteMs));
+          this.publicar(ctx, "PT_LEILAO", Math.ceil(st.leilaoRestanteMs)).catch(() => {});
         }
       }
     }
@@ -1305,7 +1339,8 @@ export const JOGO_PATRAO_TUGA = {
 
     const enviarCmd = (payload) => {
       desligarAbanarDados();
-      seqLocalPatrao += 1;
+      const seqSala = sala.ronda?.respostas?.[meuUid]?.seq || 0;
+      seqLocalPatrao = Math.max(seqLocalPatrao, seqSala) + 1;
       aoEnviarResposta({ ...payload, seq: seqLocalPatrao, ts: agoraServidor() });
     };
 
@@ -1326,7 +1361,7 @@ export const JOGO_PATRAO_TUGA = {
       verde: "Verde",
       azul_escuro: "Azul Escuro",
       transp: "Transportes",
-      serv: "Serviços"
+      servicos: "Serviços"
     };
 
     const gavetaPropsHtml = minhasProps.length
@@ -1348,7 +1383,7 @@ export const JOGO_PATRAO_TUGA = {
                     <span class="pt-grupo-item-nome">${escaparHtml(c.nome)}</span>
                     <span class="pt-grupo-item-meta mono-tabular">
                       ${nv > 0 ? `<span class="pt-nivel-tag">${escaparHtml(NIVEIS_INFO[nv]?.nome || `Nv.${nv}`)}</span>` : ""}
-                      <span>${c.tipo === "serv" ? "Dados×" : fmtEur(rendaAtual)}</span>
+                      <span>${c.grupo === "servicos" ? "Dados×" : fmtEur(rendaAtual)}</span>
                     </span>
                   </div>
                 `;

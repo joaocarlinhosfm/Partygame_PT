@@ -159,6 +159,7 @@ export const JOGO_LEILAO_MALUCO = {
           avisoCentro: "Leilão aberto! Façam os vossos lances!"
         }
       });
+      if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
       this.iniciarLoopMartelo(ctx);
     }, 4500);
   },
@@ -244,16 +245,29 @@ export const JOGO_LEILAO_MALUCO = {
       this.renderTV(ctx.palcoJogo || document.getElementById("tv-palco-jogo"), sala);
     });
 
-    if (ronda.fase !== "LM_LICITACAO" || st.finalizado || st.aProcessarLance) return;
+    if (st.finalizado || st.aProcessarLance) return;
 
     const resps = ronda.respostas || {};
+    if (ronda.fase !== "LM_LICITACAO") {
+      // Descarta seq enviados fora de LM_LICITACAO (ex.: pré-leilão em LM_INTRO)
+      for (const [uid, cmd] of Object.entries(resps)) {
+        if (cmd?.seq && (st.ultimoSeqPorUid[uid] || 0) < cmd.seq) {
+          st.ultimoSeqPorUid[uid] = cmd.seq;
+        }
+      }
+      return;
+    }
+
     for (const [uid, cmd] of Object.entries(resps)) {
       if (!cmd || !cmd.seq) continue;
       if ((st.ultimoSeqPorUid[uid] || 0) >= cmd.seq) continue;
       st.ultimoSeqPorUid[uid] = cmd.seq;
 
       if (cmd.tipo === "LANCE") {
-        this.processarLance(ctx, uid, Number(cmd.valor) || 0);
+        const saldo = st.saldosMoedas[uid] ?? 0;
+        const val = Math.min(saldo, Math.round(Number(cmd.valor) || 0));
+        if (val <= st.lanceAtual || val <= 0) continue;
+        this.processarLance(ctx, uid, val);
         break;
       }
     }
@@ -430,10 +444,11 @@ export const JOGO_LEILAO_MALUCO = {
       console.error("Erro ao aplicar pontos Leilão Maluco:", e);
     }
 
+    if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     await ctx.atualizarRonda({
       fase: "LM_REVELACAO",
       dadosPublicos: {
-        ...(sala.ronda?.dadosPublicos || {}),
+        ...(ctx.obterSala()?.ronda?.dadosPublicos || sala.ronda?.dadosPublicos || {}),
         saldosMoedas: { ...st.saldosMoedas },
         caixasGanhas: { ...st.caixasGanhas },
         faseMartelo: vencedorUid ? "VENDIDO" : "SEM_LANCES",
@@ -508,21 +523,30 @@ export const JOGO_LEILAO_MALUCO = {
 
   renderMobile(container, { sala, meuUid, aoEnviarResposta }) {
     const pub = sala.ronda?.dadosPublicos || {};
+    const rondaNum = sala.ronda?.numero || 0;
+    const fase = sala.ronda?.fase || "";
+    const licitacaoAberta = fase === "LM_LICITACAO";
     const meuSaldo = (pub.saldosMoedas || {})[meuUid] ?? 2000;
     const lanceAtual = pub.lanceAtual || 0;
     const souMaior = pub.licitadorAtualUid === meuUid;
     const priv = sala.meuPrivado || {};
     const temPista = Boolean(priv.temPistaSecreta && priv.textoPista);
 
-    // Aviso tátil quando alguém cobre o teu lance
-    const foiUltrapassado = Boolean(window.__lmEraMaior && !souMaior && lanceAtual > 0 && sala.ronda?.fase === "LM_LICITACAO");
+    // Repõe estado de ultrapassagem ao mudar de ronda ou sem lances
+    if (window.__lmUltimaRonda !== rondaNum || lanceAtual === 0) {
+      window.__lmUltimaRonda = rondaNum;
+      window.__lmEraMaior = false;
+    }
+    const foiUltrapassado = Boolean(window.__lmEraMaior && !souMaior && lanceAtual > 0 && licitacaoAberta);
     window.__lmEraMaior = souMaior;
     if (foiUltrapassado) {
       navigator.vibrate?.([70, 40, 70]);
     }
 
     const enviarLance = (valor) => {
-      seqLocalLeilao += 1;
+      if (!licitacaoAberta) return;
+      const seqSala = sala.ronda?.respostas?.[meuUid]?.seq || 0;
+      seqLocalLeilao = Math.max(seqLocalLeilao, seqSala) + 1;
       navigator.vibrate?.(45);
       aoEnviarResposta({ tipo: "LANCE", valor, seq: seqLocalLeilao, ts: agoraServidor() });
     };
@@ -559,7 +583,7 @@ export const JOGO_LEILAO_MALUCO = {
 
         <div class="lm-botoes-lance">
           ${opcoes.map((o) => {
-            const invalido = o.valor <= lanceAtual || o.valor > meuSaldo || souMaior;
+            const invalido = !licitacaoAberta || o.valor <= lanceAtual || o.valor > meuSaldo || souMaior;
             return `
               <button type="button" class="btn ${o.label === "ALL-IN" ? "btn-primario" : "btn-secundario"} lm-btn-lance" data-valor="${o.valor}" ${invalido ? "disabled" : ""}>
                 <span>${o.label}</span>
