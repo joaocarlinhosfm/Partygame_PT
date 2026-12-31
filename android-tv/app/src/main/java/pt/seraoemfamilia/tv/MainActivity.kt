@@ -1,9 +1,12 @@
 package pt.seraoemfamilia.tv
 
 import android.annotation.SuppressLint
+import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import android.util.DisplayMetrics
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
@@ -24,6 +27,22 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val GAME_URL = "https://joaocarlinhosfm.github.io/Partygame_PT/index.html"
+        private const val TARGET_LOGICAL_WIDTH_PX = 1280f
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        val metrics = newBase.resources.displayMetrics
+        val larguraPx = maxOf(metrics.widthPixels, metrics.heightPixels)
+        val config = Configuration(newBase.resources.configuration)
+        // Normaliza qualquer Android TV (720p / 1080p / 4K) para um viewport lógico 16:9 de ~1280×720
+        // Evita que TVs 1080p a 2x DPI (960×540 CSS) caiam no modo tablet/mobile e ampliem tudo
+        if (larguraPx > 0) {
+            config.densityDpi = ((larguraPx / TARGET_LOGICAL_WIDTH_PX) * DisplayMetrics.DENSITY_DEFAULT)
+                .toInt()
+                .coerceAtLeast(120)
+        }
+        config.fontScale = 1.0f
+        super.attachBaseContext(newBase.createConfigurationContext(config))
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -49,7 +68,11 @@ class MainActivity : AppCompatActivity() {
                 allowContentAccess = false
                 cacheMode = WebSettings.LOAD_DEFAULT
                 useWideViewPort = true
-                loadWithOverviewMode = true
+                loadWithOverviewMode = false
+                textZoom = 100
+                setSupportZoom(false)
+                builtInZoomControls = false
+                displayZoomControls = false
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             }
 
