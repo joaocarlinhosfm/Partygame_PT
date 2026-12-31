@@ -138,6 +138,7 @@ function obterTextoMascarado(matriz) {
 let animacaoRodaAtiva = { id: 0, giroId: "" };
 let aoTerminarSorteio = null;
 let aoIniciarSorteio = null;
+let girosConcluidos = new Set();
 let ultimoAnguloPorTipo = { jogadores: 0, premios: 0 };
 let seqLocalMobile = 0;
 
@@ -151,6 +152,7 @@ export function resetarMotorRoda() {
   animacaoRodaAtiva = { id: 0, giroId: "" };
   aoTerminarSorteio = null;
   aoIniciarSorteio = null;
+  girosConcluidos.clear();
 }
 
 function desenharRodaCanvas(canvas, fatias, anguloRad, indiceDestaque = -1) {
@@ -250,7 +252,7 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
   const passo = (Math.PI * 2) / n;
   const tipo = giro.tipo === "jogadores" ? "jogadores" : "premios";
 
-  if (animacaoRodaAtiva.giroId === giro.id) return;
+  if (animacaoRodaAtiva.giroId === giro.id || girosConcluidos.has(giro.id)) return;
   cancelAnimationFrame(animacaoRodaAtiva.id);
   animacaoRodaAtiva.giroId = giro.id;
 
@@ -281,6 +283,7 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
 
   if (prefereMovimentoReduzido()) {
     ultimoAnguloPorTipo[tipo] = normalizarAngulo(angFinal);
+    girosConcluidos.add(giro.id);
     await desenharFrame(angFinal, giro.indiceAlvo, 0);
     if (resultadoEl) {
       resultadoEl.textContent = fatias[giro.indiceAlvo]?.rotulo || "";
@@ -361,6 +364,7 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
       animacaoRodaAtiva.id = requestAnimationFrame(step);
     } else {
       ultimoAnguloPorTipo[tipo] = normalizarAngulo(angFinal);
+      girosConcluidos.add(giro.id);
       if (modo3D) {
         prepararRoda3D(canvas, fatias, giro.indiceAlvo).then(() => {
           if (animacaoRodaAtiva.giroId === giro.id) {
@@ -521,11 +525,13 @@ export const JOGO_RODA_SORTE = {
   // ORQUESTRAÇÃO TV (Turnos, Swipe, Vogais, Painel Relâmpago + Lock H2)
   // ========================================================================
   iniciarRondaTV(ctx) {
-    resetarMotorRoda();
+    // app-tv.js já chama resetarMotorRoda() antes de gravar a ronda no Firebase.
+    // Chamar novamente aqui cancelava a animação da roda que já tinha começado pelo listener em tempo real.
     ctx.ocultarTimer();
 
     if (ctx.rondaFirebase.fase === "SORTEIO") {
       const gen = ctx.timers.geracao;
+      const giroIdSorteio = ctx.rondaFirebase.dadosPublicos?.giro?.id || "";
       let anuncioFeito = false;
       let timerFallback = 0;
 
@@ -540,6 +546,7 @@ export const JOGO_RODA_SORTE = {
         if (anuncioFeito) return;
         anuncioFeito = true;
         limparFallback();
+        if (giroIdSorteio) girosConcluidos.add(giroIdSorteio);
         aoTerminarSorteio = null;
         aoIniciarSorteio = null;
 
@@ -555,6 +562,11 @@ export const JOGO_RODA_SORTE = {
         if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
         ctx.timers.agendar(() => this.iniciarTurno(ctx), 4500);
       };
+
+      if (giroIdSorteio && girosConcluidos.has(giroIdSorteio)) {
+        ctx.timers.agendar(anunciarVencedorSorteio, 250);
+        return;
+      }
 
       // Só agenda o fallback real depois do 3D acabar de carregar e o giro começar de facto
       aoIniciarSorteio = (duracaoMs) => {
