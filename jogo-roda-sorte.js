@@ -137,6 +137,7 @@ function obterTextoMascarado(matriz) {
 // ==========================================================================
 let animacaoRodaAtiva = { id: 0, giroId: "" };
 let aoTerminarSorteio = null;
+let aoIniciarSorteio = null;
 let ultimoAnguloPorTipo = { jogadores: 0, premios: 0 };
 let seqLocalMobile = 0;
 
@@ -149,6 +150,7 @@ export function resetarMotorRoda() {
   cancelAnimationFrame(animacaoRodaAtiva.id);
   animacaoRodaAtiva = { id: 0, giroId: "" };
   aoTerminarSorteio = null;
+  aoIniciarSorteio = null;
 }
 
 function desenharRodaCanvas(canvas, fatias, anguloRad, indiceDestaque = -1) {
@@ -299,14 +301,21 @@ async function animarRodaParaAlvo(canvas, fatias, giro, { ponteiroEl = null, res
 
   await desenharFrame(angInicial, -1, 0);
 
-  // Pequena pausa visual antes do arranque para a roda não aparecer já a girar
-  await new Promise((resolve) => setTimeout(resolve, 380));
-  if (animacaoRodaAtiva.giroId !== giro.id) return;
+  // Pausa curta só nos giros de prémios (o sorteio inicial já aguarda o arranque do 3D)
+  if (tipo !== "jogadores") {
+    await new Promise((resolve) => setTimeout(resolve, 380));
+    if (animacaoRodaAtiva.giroId !== giro.id) return;
+  }
 
   const duracaoMs = giro.duracaoMs || 6200;
   const suspense = giro.suspense === 2 ? 2 : giro.suspense === 1 ? 1 : 0;
   const expoenteEase = suspense === 2 ? 3.2 : suspense === 1 ? 2.85 : 2.2;
   const inicio = performance.now();
+  if (tipo === "jogadores" && typeof aoIniciarSorteio === "function") {
+    const cbInicio = aoIniciarSorteio;
+    aoIniciarSorteio = null;
+    cbInicio(duracaoMs);
+  }
   let ultimoPino = Math.floor(((angInicial + Math.PI / 2) / passo) + 10000);
   let ultimoSomPinoMs = 0;
   let deflexaoPonteiro = 0;
@@ -493,7 +502,7 @@ export const JOGO_RODA_SORTE = {
                 indiceAlvo: indiceSorteado,
                 forca: 0.78,
                 desvio: (Math.random() - 0.5),
-                duracaoMs: 5200
+                duracaoMs: 4600
               }
             : null,
           avisoPainel: precisaSorteio
@@ -518,11 +527,21 @@ export const JOGO_RODA_SORTE = {
     if (ctx.rondaFirebase.fase === "SORTEIO") {
       const gen = ctx.timers.geracao;
       let anuncioFeito = false;
+      let timerFallback = 0;
+
+      const limparFallback = () => {
+        if (timerFallback) {
+          clearTimeout(timerFallback);
+          timerFallback = 0;
+        }
+      };
 
       const anunciarVencedorSorteio = async () => {
         if (anuncioFeito) return;
         anuncioFeito = true;
+        limparFallback();
         aoTerminarSorteio = null;
+        aoIniciarSorteio = null;
 
         const sala = ctx.obterSala();
         if (ctx.timers.geracao !== gen || sala?.meta?.estado !== "RONDA") return;
@@ -537,13 +556,20 @@ export const JOGO_RODA_SORTE = {
         ctx.timers.agendar(() => this.iniciarTurno(ctx), 4500);
       };
 
-      // Dispara exatamente quando a roda 3D/2D termina de girar (mesmo se WebGL demorar a arrancar)
+      // Só agenda o fallback real depois do 3D acabar de carregar e o giro começar de facto
+      aoIniciarSorteio = (duracaoMs) => {
+        limparFallback();
+        timerFallback = setTimeout(anunciarVencedorSorteio, (duracaoMs || 4600) + 3000);
+      };
+
+      // Dispara exatamente quando a roda 3D/2D termina de girar
       aoTerminarSorteio = () => {
+        limparFallback();
         ctx.timers.agendar(anunciarVencedorSorteio, 350);
       };
 
-      // Fallback de segurança caso o separador/rAF fique suspenso
-      ctx.timers.agendar(anunciarVencedorSorteio, 11500);
+      // Fallback amplo só para separador suspenso (nunca corta o giro durante carga do 3D)
+      timerFallback = setTimeout(anunciarVencedorSorteio, 20000);
     } else if (ctx.rondaFirebase.fase === "RELAMPAGO_INTRO") {
       ctx.toze.falarEvento("rs_relampago");
       ctx.timers.agendar(() => this.iniciarPainelRelampago(ctx), 5500);
