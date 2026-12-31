@@ -123,6 +123,8 @@ const dom = {
   defVoz: document.getElementById("def-voz"),
   defVozPtGrupo: document.getElementById("def-voz-pt-grupo"),
   defVozPt: document.getElementById("def-voz-pt"),
+  defTtsProxyGrupo: document.getElementById("def-tts-proxy-grupo"),
+  defTtsProxyUrl: document.getElementById("def-tts-proxy-url"),
   btnTestarVoz: document.getElementById("btn-def-testar-voz"),
   defModoFamilia: document.getElementById("def-modo-familia"),
   defSom: document.getElementById("def-som"),
@@ -189,6 +191,7 @@ function carregarConfigLocalTV() {
     modoFamilia: true,
     vozToze: "audio",
     vozPtUri: "",
+    ttsProxyUrl: "",
     somAtivo: true,
     musicaAtiva: false,
     modoTeste2: false,
@@ -204,6 +207,7 @@ function carregarConfigLocalTV() {
       if (typeof salvo.modoFamilia === "boolean") base.modoFamilia = salvo.modoFamilia;
       if (["audio", "pt", "cartoon", "mudo"].includes(salvo.vozToze)) base.vozToze = salvo.vozToze;
       if (typeof salvo.vozPtUri === "string") base.vozPtUri = salvo.vozPtUri;
+      if (typeof salvo.ttsProxyUrl === "string") base.ttsProxyUrl = salvo.ttsProxyUrl.trim();
       if (typeof salvo.somAtivo === "boolean") base.somAtivo = salvo.somAtivo;
       if (typeof salvo.musicaAtiva === "boolean") base.musicaAtiva = salvo.musicaAtiva;
       if (typeof salvo.modoTeste2 === "boolean") base.modoTeste2 = salvo.modoTeste2;
@@ -544,6 +548,7 @@ function atualizarListaVozesUI(vozes = []) {
 
 function atualizarVisibilidadeSeletorVoz(modo) {
   dom.defVozPtGrupo?.classList.toggle("is-oculto", modo !== "pt");
+  dom.defTtsProxyGrupo?.classList.toggle("is-oculto", modo !== "audio");
 }
 
 function sincronizarCamposDefinicoes() {
@@ -552,6 +557,7 @@ function sincronizarCamposDefinicoes() {
   dom.defRondas.value = String(app.config.totalRondas);
   dom.defFiltro.value = app.config.filtro;
   dom.defVoz.value = app.config.vozToze;
+  if (dom.defTtsProxyUrl) dom.defTtsProxyUrl.value = app.config.ttsProxyUrl || "";
   atualizarVisibilidadeSeletorVoz(app.config.vozToze);
   atualizarListaVozesUI(toze.obterVozesPt());
   dom.defModoFamilia.checked = Boolean(app.config.modoFamilia);
@@ -600,6 +606,7 @@ function aplicarConfigLocal(cfg) {
   dom.btnSom.querySelector(".ico-som-on")?.classList.toggle("is-oculto", !app.config.somAtivo);
   dom.btnSom.querySelector(".ico-som-off")?.classList.toggle("is-oculto", Boolean(app.config.somAtivo));
   toze.definirVozPt(app.config.vozPtUri);
+  toze.definirTtsProxyUrl(app.config.ttsProxyUrl);
   toze.definirModoVoz(app.config.vozToze);
   toze.definirFiltro(app.config.filtro);
   toze.onVozesAtualizadas = atualizarListaVozesUI;
@@ -751,6 +758,7 @@ function ligarEventosUI() {
       filtro: dom.defFiltro.value,
       vozToze: dom.defVoz.value,
       vozPtUri: dom.defVozPt ? dom.defVozPt.value : "",
+      ttsProxyUrl: dom.defTtsProxyUrl ? dom.defTtsProxyUrl.value.trim().replace(/\/+$/, "") : "",
       modoFamilia: dom.defModoFamilia.checked,
       somAtivo: dom.defSom.checked,
       musicaAtiva: Boolean(dom.defMusica?.checked),

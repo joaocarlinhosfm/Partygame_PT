@@ -1,0 +1,8 @@
+name = "mila-tts"
+main = "mila-tts-worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+VOICE_ID = "1T9hb6ADcySyE2kxk3zl"
+MODEL_ID = "eleven_flash_v2_5"
+ALLOWED_ORIGIN = "https://joaocarlinhosfm.github.io"

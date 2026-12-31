@@ -26,6 +26,9 @@ export class ApresentadorToZe {
 
     this.modoVoz = "audio"; // 'audio' | 'pt' | 'cartoon' | 'mudo'
     this.vozPreferidaUri = "";
+    this.ttsProxyUrl = "";
+    this.cacheTtsAoVivo = new Map();
+    this.ttsAbortCtrl = null;
     this.somGlobalAtivo = true;
     this.rafAtivo = false;
     this.rafId = 0;
@@ -154,6 +157,10 @@ export class ApresentadorToZe {
     this.vozPreferidaUri = String(uri || "");
   }
 
+  definirTtsProxyUrl(url) {
+    this.ttsProxyUrl = String(url || "").trim().replace(/\/+$/, "");
+  }
+
   definirModoVoz(modo) {
     this.modoVoz = modo;
     if (modo === "mudo") this.calar();
@@ -219,6 +226,10 @@ export class ApresentadorToZe {
     clearTimeout(this.cartoonTimer);
     clearTimeout(this.balaoTimer);
     clearTimeout(this.falaTimer);
+    if (this.ttsAbortCtrl) {
+      try { this.ttsAbortCtrl.abort(); } catch {}
+      this.ttsAbortCtrl = null;
+    }
     if (this.audioPlayer) {
       try {
         this.audioPlayer.pause();
@@ -283,8 +294,13 @@ export class ApresentadorToZe {
     }
 
     if (this.modoVoz === "audio") {
+      const ehDinamica = /\{\w+\}/.test(meta.textoOriginal || "");
+      // Híbrido: frases estáticas usam MP3 em memória (0 créditos); só frases com {nome}/etc. usam proxy ao vivo
+      if (ehDinamica && this.ttsProxyUrl) {
+        this.falarTtsAoVivo(texto, meta.evento, meta.textoOriginal || texto);
+        return;
+      }
       if (this.falarAudioEstudio(meta.evento, meta.textoOriginal || texto, texto)) return;
-      // Fallback caso o manifesto ainda não tenha carregado ou evento não exista
       this.falarPorSistemaOuCartoon(texto);
       return;
     }
@@ -295,6 +311,113 @@ export class ApresentadorToZe {
     }
 
     this.falarCartoon(texto);
+  }
+
+  reproduzirUrlAudio(url, seq, onFalha) {
+    if (!this.audioPlayer) {
+      this.audioPlayer = new Audio();
+      this.audioPlayer.preload = "auto";
+    }
+    const player = this.audioPlayer;
+    player.pause();
+    player.onplay = () => {
+      if (seq !== this.falaSeq) return;
+      this.aFalar = true;
+      audio.definirDuckMusica(true);
+    };
+    player.onended = () => {
+      if (seq !== this.falaSeq) return;
+      this.aFalar = false;
+      this.bocaAberta = 0;
+      audio.definirDuckMusica(false);
+    };
+    player.onerror = () => {
+      if (seq !== this.falaSeq) return;
+      this.aFalar = false;
+      this.bocaAberta = 0;
+      audio.definirDuckMusica(false);
+      onFalha?.();
+    };
+    player.src = url;
+    player.volume = 1;
+    const prom = player.play();
+    if (prom && typeof prom.catch === "function") {
+      prom.catch(() => {
+        if (seq !== this.falaSeq) return;
+        onFalha?.();
+      });
+    }
+  }
+
+  async falarTtsAoVivo(texto, evento, textoOriginal) {
+    const seq = this.falaSeq || 0;
+    const chaveCache = String(texto || "").replace(/\s+/g, " ").trim();
+    const fallback = () => {
+      if (seq !== this.falaSeq) return;
+      if (!this.falarAudioEstudio(evento, textoOriginal, texto)) {
+        this.falarPorSistemaOuCartoon(texto);
+      }
+    };
+
+    if (!chaveCache || !this.ttsProxyUrl) {
+      fallback();
+      return;
+    }
+
+    // Hit em memória local: instantâneo e sem gasto de rede/créditos
+    const cachedUrl = this.cacheTtsAoVivo.get(chaveCache);
+    if (cachedUrl) {
+      this.reproduzirUrlAudio(cachedUrl, seq, fallback);
+      return;
+    }
+
+    const ctrl = new AbortController();
+    this.ttsAbortCtrl = ctrl;
+    const timeoutId = setTimeout(() => {
+      try { ctrl.abort(); } catch {}
+    }, 4500);
+
+    try {
+      const prosodia = this.obterProsodiaEmocao();
+      const endpoint = this.ttsProxyUrl.endsWith("/tts")
+        ? this.ttsProxyUrl
+        : `${this.ttsProxyUrl}/tts`;
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: chaveCache,
+          speed: Math.min(1.18, Math.max(0.95, prosodia.rate + 0.05))
+        }),
+        signal: ctrl.signal
+      });
+      clearTimeout(timeoutId);
+      if (seq !== this.falaSeq) return;
+      if (!resp.ok) {
+        fallback();
+        return;
+      }
+      const blob = await resp.blob();
+      if (seq !== this.falaSeq || !blob || blob.size < 500) {
+        fallback();
+        return;
+      }
+      const blobUrl = URL.createObjectURL(blob);
+      // Limita cache em RAM para TVs com pouca memória
+      if (this.cacheTtsAoVivo.size >= 60) {
+        const maisAntiga = this.cacheTtsAoVivo.keys().next().value;
+        const urlAntiga = this.cacheTtsAoVivo.get(maisAntiga);
+        this.cacheTtsAoVivo.delete(maisAntiga);
+        try { URL.revokeObjectURL(urlAntiga); } catch {}
+      }
+      this.cacheTtsAoVivo.set(chaveCache, blobUrl);
+      this.reproduzirUrlAudio(blobUrl, seq, fallback);
+    } catch {
+      clearTimeout(timeoutId);
+      fallback();
+    } finally {
+      if (this.ttsAbortCtrl === ctrl) this.ttsAbortCtrl = null;
+    }
   }
 
   falarPorSistemaOuCartoon(texto) {
