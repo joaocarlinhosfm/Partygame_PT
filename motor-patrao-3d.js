@@ -278,7 +278,9 @@ function criarTexturaCasa(casa) {
   }
 
   const tex = new THREE.CanvasTexture(c);
-  tex.anisotropy = Math.min(8, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+  const maxAniso = renderer?.capabilities?.getMaxAnisotropy?.() || 1;
+  const eTV = typeof navigator !== "undefined" && navigator.userAgent.includes("SeraoTV-APK");
+  tex.anisotropy = Math.min(eTV ? 2 : 4, maxAniso);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -393,90 +395,124 @@ function criarTexturaFeltroCentro() {
   return tex;
 }
 
+let recursosEdificio = null;
+const cacheMatDono = new Map();
+
+function obterRecursosEdificio() {
+  if (!recursosEdificio) {
+    recursosEdificio = {
+      matBranco: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 }),
+      matJanela: new THREE.MeshStandardMaterial({
+        color: 0xfef08a,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.7,
+        roughness: 0.2
+      }),
+      matOuro: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.7 }),
+      placaGeo: new THREE.BoxGeometry(0.66, 0.06, 0.56),
+      corpo0Geo: new THREE.BoxGeometry(0.46, 0.3, 0.38),
+      telhado0Geo: new THREE.ConeGeometry(0.38, 0.26, 4),
+      porta0Geo: new THREE.BoxGeometry(0.1, 0.16, 0.04),
+      corpo1Geo: new THREE.BoxGeometry(0.56, 0.42, 0.46),
+      telhado1Geo: new THREE.ConeGeometry(0.46, 0.3, 4),
+      jan1Geo: new THREE.BoxGeometry(0.24, 0.14, 0.04),
+      corpo2Geo: new THREE.BoxGeometry(0.68, 0.62, 0.5),
+      toldo2Geo: new THREE.BoxGeometry(0.74, 0.11, 0.58),
+      faixa2Geo: new THREE.BoxGeometry(0.7, 0.08, 0.52),
+      jan2Geo: new THREE.BoxGeometry(0.16, 0.15, 0.04),
+      torre3Geo: new THREE.BoxGeometry(0.64, 1.08, 0.5),
+      coroa3Geo: new THREE.BoxGeometry(0.7, 0.13, 0.56),
+      farol3Geo: new THREE.ConeGeometry(0.18, 0.3, 4),
+      jan3Geo: new THREE.BoxGeometry(0.14, 0.13, 0.04)
+    };
+  }
+  return recursosEdificio;
+}
+
+function obterMatDono(corHex) {
+  const chave = corHex || "#facc15";
+  if (!cacheMatDono.has(chave)) {
+    cacheMatDono.set(chave, new THREE.MeshStandardMaterial({
+      color: new THREE.Color(chave),
+      roughness: 0.3,
+      metalness: 0.14
+    }));
+  }
+  return cacheMatDono.get(chave);
+}
+
 function descartarGrupo3D(grupo) {
   if (!grupo) return;
   grupo.traverse((obj) => {
     obj.geometry?.dispose?.();
     if (Array.isArray(obj.material)) {
-      obj.material.forEach((m) => m.dispose?.());
-    } else {
-      obj.material?.dispose?.();
+      obj.material.forEach((m) => {
+        m?.map?.dispose?.();
+        m?.dispose?.();
+      });
+    } else if (obj.material) {
+      obj.material.map?.dispose?.();
+      obj.material.dispose?.();
     }
   });
 }
 
 function criarEdificio3D(nivel, corJogadorHex = "#facc15") {
   const g = new THREE.Group();
-  const corDono = new THREE.Color(corJogadorHex || "#facc15");
-  const matCor = new THREE.MeshStandardMaterial({
-    color: corDono,
-    roughness: 0.3,
-    metalness: 0.14
-  });
-  const matBranco = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 });
-  const matJanela = new THREE.MeshStandardMaterial({
-    color: 0xfef08a,
-    emissive: 0xf59e0b,
-    emissiveIntensity: 0.7,
-    roughness: 0.2
-  });
-  const matOuro = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.7 });
+  const r = obterRecursosEdificio();
+  const matCor = obterMatDono(corJogadorHex);
 
-  const basePlaca = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.56), matBranco);
+  const basePlaca = new THREE.Mesh(r.placaGeo, r.matBranco);
   basePlaca.position.y = 0.03;
   basePlaca.receiveShadow = true;
   g.add(basePlaca);
 
   if (nivel <= 0) {
-    // Propriedade comprada: casinha 3D inicial na cor do jogador!
-    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.38), matBranco);
+    const corpo = new THREE.Mesh(r.corpo0Geo, r.matBranco);
     corpo.position.y = 0.21;
     corpo.castShadow = true;
-    const telhado = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.26, 4), matCor);
+    const telhado = new THREE.Mesh(r.telhado0Geo, matCor);
     telhado.position.y = 0.49;
     telhado.rotation.y = Math.PI / 4;
     telhado.castShadow = true;
-    const porta = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.04), matCor);
+    const porta = new THREE.Mesh(r.porta0Geo, matCor);
     porta.position.set(0, 0.14, 0.19);
     g.add(corpo, telhado, porta);
   } else if (nivel === 1) {
-    // Nível 1 — Tasca na cor do jogador
-    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.46), matCor);
+    const corpo = new THREE.Mesh(r.corpo1Geo, matCor);
     corpo.position.y = 0.27;
     corpo.castShadow = true;
-    const telhado = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.3, 4), matBranco);
+    const telhado = new THREE.Mesh(r.telhado1Geo, r.matBranco);
     telhado.position.y = 0.62;
     telhado.rotation.y = Math.PI / 4;
     telhado.castShadow = true;
-    const jan = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.04), matJanela);
+    const jan = new THREE.Mesh(r.jan1Geo, r.matJanela);
     jan.position.set(0, 0.3, 0.23);
     g.add(corpo, telhado, jan);
   } else if (nivel === 2) {
-    // Nível 2 — Restaurante de 2 pisos na cor do jogador
-    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.62, 0.5), matCor);
+    const corpo = new THREE.Mesh(r.corpo2Geo, matCor);
     corpo.position.y = 0.37;
     corpo.castShadow = true;
-    const toldo = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.11, 0.58), matBranco);
+    const toldo = new THREE.Mesh(r.toldo2Geo, r.matBranco);
     toldo.position.y = 0.34;
-    const faixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.52), matOuro);
+    const faixa = new THREE.Mesh(r.faixa2Geo, r.matOuro);
     faixa.position.y = 0.69;
-    const janE = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.15, 0.04), matJanela);
+    const janE = new THREE.Mesh(r.jan2Geo, r.matJanela);
     janE.position.set(-0.16, 0.52, 0.25);
     const janD = janE.clone();
     janD.position.x = 0.16;
     g.add(corpo, toldo, faixa, janE, janD);
   } else {
-    // Nível 3 — Hotel torre na cor do jogador com coroa dourada
-    const torre = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.08, 0.5), matCor);
+    const torre = new THREE.Mesh(r.torre3Geo, matCor);
     torre.position.y = 0.6;
     torre.castShadow = true;
-    const coroa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.13, 0.56), matOuro);
+    const coroa = new THREE.Mesh(r.coroa3Geo, r.matOuro);
     coroa.position.y = 1.16;
-    const farol = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.3, 4), matJanela);
+    const farol = new THREE.Mesh(r.farol3Geo, r.matJanela);
     farol.position.y = 1.37;
     farol.rotation.y = Math.PI / 4;
     for (let fy = 0.36; fy <= 0.92; fy += 0.26) {
-      const wE = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.04), matJanela);
+      const wE = new THREE.Mesh(r.jan3Geo, r.matJanela);
       wE.position.set(-0.15, fy, 0.25);
       const wD = wE.clone();
       wD.position.x = 0.15;
@@ -724,7 +760,8 @@ export async function montarPatrao3D(canvas, casas) {
         alpha: true,
         powerPreference: "high-performance"
       });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const eTV = typeof navigator !== "undefined" && navigator.userAgent.includes("SeraoTV-APK");
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, eTV ? 1.25 : 1.5));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.12;
       renderer.shadowMap.enabled = true;
@@ -733,6 +770,7 @@ export async function montarPatrao3D(canvas, casas) {
       return false;
     }
 
+    const eTV = typeof navigator !== "undefined" && navigator.userAgent.includes("SeraoTV-APK");
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(42, 1.4, 0.1, 80);
 
@@ -742,7 +780,8 @@ export async function montarPatrao3D(canvas, casas) {
     const key = new THREE.DirectionalLight(0xfff5e4, 1.45);
     key.position.set(8, 17, 11);
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    const shadowSize = eTV ? 512 : 1024;
+    key.shadow.mapSize.set(shadowSize, shadowSize);
     key.shadow.camera.near = 2;
     key.shadow.camera.far = 38;
     const d = 10.5;
@@ -782,53 +821,62 @@ export async function montarPatrao3D(canvas, casas) {
     feltro.receiveShadow = true;
     scene.add(feltro);
 
-    // Pinos dourados de estúdio à volta do feltro central
+    // Pinos dourados de estúdio via 1 único InstancedMesh (1 draw call em vez de 24)
+    const studCoords = [];
+    for (let s = -4.9; s <= 4.91; s += 1.96) {
+      studCoords.push([s, -5.06], [s, 5.06], [-5.06, s], [5.06, s]);
+    }
     const studGeo = new THREE.SphereGeometry(0.07, 10, 10);
     const studMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.2, metalness: 0.8 });
-    for (let s = -4.9; s <= 4.91; s += 1.96) {
-      for (const [sx, sz] of [[s, -5.06], [s, 5.06], [-5.06, s], [5.06, s]]) {
-        const stud = new THREE.Mesh(studGeo, studMat);
-        stud.position.set(sx, FELT_Y + 0.055, sz);
-        scene.add(stud);
-      }
-    }
+    const studsInst = new THREE.InstancedMesh(studGeo, studMat, studCoords.length);
+    const dummy = new THREE.Object3D();
+    studCoords.forEach(([sx, sz], i) => {
+      dummy.position.set(sx, FELT_Y + 0.055, sz);
+      dummy.updateMatrix();
+      studsInst.setMatrixAt(i, dummy.matrix);
+    });
+    studsInst.instanceMatrix.needsUpdate = true;
+    scene.add(studsInst);
 
-    // 40 Casas 3D em relevo (11×11 tradicional) com moldura retangular exata na cor do dono
+    // 40 Casas 3D em relevo com geometrias/materiais partilhados e bordas otimizadas
     gruposCasas.clear();
     const tBorda = 0.055;
     const lBorda = 1.1;
     const half = 0.525;
+    const blocoGeo = new THREE.BoxGeometry(1.09, TILE_Y_TOP, 1.09);
+    const matLadoPartilhado = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.46, metalness: 0.12 });
+    const barGeoH = new THREE.BoxGeometry(lBorda, 0.026, tBorda);
+    const barGeoV = new THREE.BoxGeometry(tBorda, 0.026, lBorda);
+
     for (const casa of casas) {
       const { x, z } = tileCoords(casa);
       const tex = criarTexturaCasa(casa);
-      const matLado = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.46, metalness: 0.12 });
       const matTopo = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 });
-      const mats = [matLado, matLado, matTopo, matLado, matLado, matLado];
+      const mats = [matLadoPartilhado, matLadoPartilhado, matTopo, matLadoPartilhado, matLadoPartilhado, matLadoPartilhado];
 
-      const bloco = new THREE.Mesh(new THREE.BoxGeometry(1.09, TILE_Y_TOP, 1.09), mats);
+      const bloco = new THREE.Mesh(blocoGeo, mats);
       bloco.position.set(x, TILE_Y_TOP / 2, z);
       bloco.rotation.y = rotacaoCasaParaCentro(casa);
       bloco.receiveShadow = true;
-      bloco.castShadow = true;
+      bloco.castShadow = false; // Blocos fixos não precisam projetar sombra a cada frame
       scene.add(bloco);
 
-      const bordaMat = new THREE.MeshStandardMaterial({
+      // MeshBasicMaterial sem PBR + visible=false quando não há dono/destaque (0 custo)
+      const bordaMat = new THREE.MeshBasicMaterial({
         color: 0xfacc15,
-        emissive: 0xfacc15,
-        emissiveIntensity: 0.42,
         transparent: true,
-        opacity: 0,
-        roughness: 0.25
+        opacity: 0.92
       });
       const bordaGrupo = new THREE.Group();
+      bordaGrupo.visible = false;
       bordaGrupo.position.set(x, TILE_Y_TOP + 0.016, z);
-      const barN = new THREE.Mesh(new THREE.BoxGeometry(lBorda, 0.026, tBorda), bordaMat);
+      const barN = new THREE.Mesh(barGeoH, bordaMat);
       barN.position.z = -half;
-      const barS = barN.clone();
+      const barS = new THREE.Mesh(barGeoH, bordaMat);
       barS.position.z = half;
-      const barO = new THREE.Mesh(new THREE.BoxGeometry(tBorda, 0.026, lBorda), bordaMat);
+      const barO = new THREE.Mesh(barGeoV, bordaMat);
       barO.position.x = -half;
-      const barE = barO.clone();
+      const barE = new THREE.Mesh(barGeoV, bordaMat);
       barE.position.x = half;
       bordaGrupo.add(barN, barS, barO, barE);
       scene.add(bordaGrupo);
@@ -836,6 +884,7 @@ export async function montarPatrao3D(canvas, casas) {
       gruposCasas.set(casa.id, {
         casa,
         mesh: bloco,
+        bordaGrupo,
         bordaMat,
         estadoEdificioKey: "",
         edificioGroup: null
@@ -865,22 +914,22 @@ export async function montarPatrao3D(canvas, casas) {
 export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedades = {}, destaqueId = -1, atualUid = "", atrasoSaltoMs = 0 }) {
   if (!scene || !THREE || !casasListaRef.length) return;
 
-  // 1. Atualizar molduras de dono e casas 3D pintadas na cor do jogador (desde nivel 0!)
+  // 1. Atualizar molduras de dono (visible culling) e casas 3D partilhadas
   for (const [casaId, info] of gruposCasas.entries()) {
     const p = propriedades[casaId];
     const dono = p?.dono ? jogadores[p.dono] : null;
     const corDono = dono?.cor || "#38bdf8";
 
     if (casaId === destaqueId) {
+      info.bordaGrupo.visible = true;
       info.bordaMat.color.set("#facc15");
-      info.bordaMat.emissive.set("#facc15");
       info.bordaMat.opacity = 0.96;
     } else if (dono) {
+      info.bordaGrupo.visible = true;
       info.bordaMat.color.set(corDono);
-      info.bordaMat.emissive.set(corDono);
       info.bordaMat.opacity = 0.9;
     } else {
-      info.bordaMat.opacity = 0;
+      info.bordaGrupo.visible = false;
     }
 
     const nivel = p?.nivel || 0;
@@ -889,7 +938,6 @@ export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedade
       info.estadoEdificioKey = chaveEd;
       if (info.edificioGroup) {
         scene.remove(info.edificioGroup);
-        descartarGrupo3D(info.edificioGroup);
         info.edificioGroup = null;
       }
       if (dono) {
@@ -998,6 +1046,17 @@ export function destruirPatrao3D() {
   }
   resizeObserver?.disconnect();
   resizeObserver = null;
+  if (scene) {
+    descartarGrupo3D(scene);
+  }
+  if (recursosEdificio) {
+    Object.values(recursosEdificio).forEach((res) => res?.dispose?.());
+    recursosEdificio = null;
+  }
+  for (const m of cacheMatDono.values()) {
+    m?.dispose?.();
+  }
+  cacheMatDono.clear();
   avataresMap.clear();
   gruposCasas.clear();
   dadosState.meshes = [];

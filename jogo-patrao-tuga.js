@@ -1049,21 +1049,25 @@ export const JOGO_PATRAO_TUGA = {
            </div>`;
     }
 
-    // Atualizar lista lateral de jogadores e saldos
+    // Atualizar lista lateral de jogadores só quando saldos/posse/presos/turno mudarem
     if (saldosCol) {
-      saldosCol.innerHTML = listaJog.map((j) => {
-        const qtdProps = CASAS_PATRAO.filter((c) => props[c.id]?.dono === j.uid).length;
-        return `
-          <div class="pt-jog-card ${j.uid === atualUid ? "is-ativo" : ""}" style="--cor-jog:${escaparHtml(j.cor || "#ff4d6d")}">
-            ${avatar3dMiniHtml(j, "avatar-3d-pill")}
-            <div class="pt-jog-txt">
-              <strong>${escaparHtml(j.nome)}${(pub.presos || {})[j.uid] > 0 ? " 🚔" : ""}</strong>
-              <span class="mono-tabular">${fmtEur(saldos[j.uid] ?? 1500)} · ${qtdProps} prop.</span>
+      const resumoSaldosKey = `${atualUid}|${listaJog.map((j) => `${j.uid}:${saldos[j.uid] ?? 1500}:${(pub.presos || {})[j.uid] > 0 ? 1 : 0}`).join(",")}|${Object.entries(props).map(([k, v]) => `${k}:${v?.dono || ""}`).join(",")}`;
+      if (saldosCol.dataset.chave !== resumoSaldosKey) {
+        saldosCol.dataset.chave = resumoSaldosKey;
+        saldosCol.innerHTML = listaJog.map((j) => {
+          const qtdProps = CASAS_PATRAO.filter((c) => props[c.id]?.dono === j.uid).length;
+          return `
+            <div class="pt-jog-card ${j.uid === atualUid ? "is-ativo" : ""}" style="--cor-jog:${escaparHtml(j.cor || "#ff4d6d")}">
+              ${avatar3dMiniHtml(j, "avatar-3d-pill")}
+              <div class="pt-jog-txt">
+                <strong>${escaparHtml(j.nome)}${(pub.presos || {})[j.uid] > 0 ? " 🚔" : ""}</strong>
+                <span class="mono-tabular">${fmtEur(saldos[j.uid] ?? 1500)} · ${qtdProps} prop.</span>
+              </div>
             </div>
-          </div>
-        `;
-      }).join("");
-      hidratarAvatares3D(saldosCol);
+          `;
+        }).join("");
+        hidratarAvatares3D(saldosCol);
+      }
     }
 
     const sincronizarCena = () => {
