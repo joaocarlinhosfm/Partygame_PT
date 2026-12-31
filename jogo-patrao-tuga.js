@@ -4,12 +4,23 @@
 import { escaparHtml, prefereMovimentoReduzido } from "./motor-core.js";
 import { avatar3dMiniHtml, hidratarAvatares3D } from "./motor-avatares-3d.js";
 import { agoraServidor } from "./motor-firebase.js";
-import { montarPatrao3D, sincronizarPatrao3D, lancarDados3D, focarCasa3D } from "./motor-patrao-3d.js";
+import {
+  montarPatrao3D,
+  sincronizarPatrao3D,
+  lancarDados3D,
+  focarCasa3D,
+  mostrarTextoFlutuante3D,
+  dispararParticulas3D,
+  mostrarCarta3D
+} from "./motor-patrao-3d.js";
+import { tocarSomPatrao } from "./motor-patrao-sfx.js";
 
 let seqLocalPatrao = 0;
 let ultimoDadosChaveTV = "";
 let modo3DAtivoTV = false;
 let tentandoMontar3D = false;
+let propsPainelAbertoMobile = false;
+let estadoFxAnteriorTV = null;
 
 // Deteção de abanão no telemóvel (DeviceMotionEvent com suporte iOS + fallback toque)
 let listenerAbanarAtivo = null;
@@ -1021,6 +1032,7 @@ export const JOGO_PATRAO_TUGA = {
       modo3DAtivoTV = false;
       tentandoMontar3D = false;
       ultimoDadosChaveTV = "";
+      estadoFxAnteriorTV = null;
       container.innerHTML = `
         <div class="pt-layout pt-layout-3d">
           <div class="pt-palco-3d-wrap">
@@ -1028,7 +1040,6 @@ export const JOGO_PATRAO_TUGA = {
             <div class="pt-tabuleiro-fallback is-oculto" id="pt-tabuleiro-fallback"></div>
             <div class="pt-hud-overlay" id="pt-hud-overlay"></div>
           </div>
-          <aside class="pt-saldos-col" id="pt-saldos-col"></aside>
         </div>
       `;
       layout = container.querySelector(".pt-layout-3d");
@@ -1037,37 +1048,17 @@ export const JOGO_PATRAO_TUGA = {
     const canvas3d = layout.querySelector("#pt-canvas-3d");
     const fallbackEl = layout.querySelector("#pt-tabuleiro-fallback");
     const hudOverlay = layout.querySelector("#pt-hud-overlay");
-    const saldosCol = layout.querySelector("#pt-saldos-col");
+    const jogadorVez = jogadores[atualUid];
 
-    // Atualizar HUD central/superior sobre o 3D
+    // Atualizar HUD central/superior sobre o 3D (sem barra lateral direita para maximizar o tabuleiro)
     if (hudOverlay) {
       hudOverlay.innerHTML = (fase === "PT_LEILAO" || fase === "PT_CARTA" || fase === "PT_EVENTO")
         ? centroHtml
         : `<div class="pt-hud-barra-topo">
+             ${jogadorVez ? `<span class="pt-hud-vez" style="--cor-jog:${escaparHtml(jogadorVez.cor || "#ff4d6d")}">${escaparHtml(jogadorVez.nome)}</span>` : ""}
              <span class="pt-aviso-hud">${escaparHtml(pub.avisoCentro || "")}</span>
              <span class="badge-aviso">🏖️ Pote Algarve: ${fmtEur(pub.poteAlgarve || 0)}</span>
            </div>`;
-    }
-
-    // Atualizar lista lateral de jogadores só quando saldos/posse/presos/turno mudarem
-    if (saldosCol) {
-      const resumoSaldosKey = `${atualUid}|${listaJog.map((j) => `${j.uid}:${saldos[j.uid] ?? 1500}:${(pub.presos || {})[j.uid] > 0 ? 1 : 0}`).join(",")}|${Object.entries(props).map(([k, v]) => `${k}:${v?.dono || ""}`).join(",")}`;
-      if (saldosCol.dataset.chave !== resumoSaldosKey) {
-        saldosCol.dataset.chave = resumoSaldosKey;
-        saldosCol.innerHTML = listaJog.map((j) => {
-          const qtdProps = CASAS_PATRAO.filter((c) => props[c.id]?.dono === j.uid).length;
-          return `
-            <div class="pt-jog-card ${j.uid === atualUid ? "is-ativo" : ""}" style="--cor-jog:${escaparHtml(j.cor || "#ff4d6d")}">
-              ${avatar3dMiniHtml(j, "avatar-3d-pill")}
-              <div class="pt-jog-txt">
-                <strong>${escaparHtml(j.nome)}${(pub.presos || {})[j.uid] > 0 ? " 🚔" : ""}</strong>
-                <span class="mono-tabular">${fmtEur(saldos[j.uid] ?? 1500)} · ${qtdProps} prop.</span>
-              </div>
-            </div>
-          `;
-        }).join("");
-        hidratarAvatares3D(saldosCol);
-      }
     }
 
     const sincronizarCena = () => {
@@ -1088,6 +1079,88 @@ export const JOGO_PATRAO_TUGA = {
         atualUid,
         atrasoSaltoMs
       });
+
+      // Deteção de eventos para feedback visual 3D + efeitos sonoros
+      const presosAtuais = pub.presos || {};
+      const chaveCarta = (fase === "PT_CARTA" && pub.cartaAtual)
+        ? `${sala.ronda.numero}|${pub.cartaAtual.tipo}|${pub.cartaAtual.titulo}`
+        : "";
+      const niveisAtuais = {};
+      for (const [cid, p] of Object.entries(props)) {
+        niveisAtuais[cid] = p?.nivel || 0;
+      }
+
+      if (estadoFxAnteriorTV) {
+        const ant = estadoFxAnteriorTV;
+        let tocouCaixa = false;
+
+        // 1. Variações de saldo (+200 € / -120 € + chuva de moedas + caixa registadora)
+        for (const uid of Object.keys(saldos)) {
+          const novo = saldos[uid] ?? 1500;
+          const antigo = ant.saldos[uid] ?? novo;
+          const delta = novo - antigo;
+          if (delta === 0) continue;
+          const casaRef = posicoes[uid] ?? (pub.casaDestaqueId >= 0 ? pub.casaDestaqueId : -1);
+          if (delta > 0) {
+            mostrarTextoFlutuante3D(casaRef, `+${fmtEur(delta)}`, "#34d399");
+            if (delta >= 150) dispararParticulas3D(casaRef, "moedas");
+            if (!tocouCaixa) {
+              tocarSomPatrao("caixa");
+              tocouCaixa = true;
+            }
+          } else {
+            mostrarTextoFlutuante3D(casaRef, `${fmtEur(delta)}`, "#f87171");
+            if (Math.abs(delta) >= 40) dispararParticulas3D(casaRef, "moedas");
+            if (!tocouCaixa && Math.abs(delta) >= 20) {
+              tocarSomPatrao("caixa");
+              tocouCaixa = true;
+            }
+          }
+        }
+
+        // 2. Hotel construído (nível 3) -> fanfarra + confete + texto
+        for (const [cid, nv] of Object.entries(niveisAtuais)) {
+          const nvAnt = ant.niveis[cid] ?? 0;
+          if (nv >= 3 && nvAnt < 3) {
+            const idNum = Number(cid);
+            mostrarTextoFlutuante3D(idNum, "HOTEL!", "#facc15");
+            dispararParticulas3D(idNum, "confete");
+            tocarSomPatrao("hotel");
+          }
+        }
+
+        // 3. Jogador enviado para a Esquadra -> sirene + alerta
+        for (const [uid, voltas] of Object.entries(presosAtuais)) {
+          if (voltas > 0 && !(ant.presos[uid] > 0)) {
+            mostrarTextoFlutuante3D(10, "PRESO!", "#f87171");
+            tocarSomPatrao("sirene");
+            break;
+          }
+        }
+
+        // 4. Fecho de leilão -> martelo + confete
+        if (ant.fase === "PT_LEILAO" && fase !== "PT_LEILAO") {
+          const casaLeilao = ant.casaDestaqueId >= 0 ? ant.casaDestaqueId : -1;
+          tocarSomPatrao("martelo");
+          dispararParticulas3D(casaLeilao, "confete");
+          mostrarTextoFlutuante3D(casaLeilao, "VENDIDO!", "#facc15");
+        }
+
+        // 5. Carta 3D de Sorte / Azar a voar e virar no centro
+        if (chaveCarta && chaveCarta !== ant.chaveCarta) {
+          mostrarCarta3D(pub.cartaAtual);
+        }
+      }
+
+      estadoFxAnteriorTV = {
+        fase,
+        saldos: { ...saldos },
+        presos: { ...presosAtuais },
+        niveis: niveisAtuais,
+        casaDestaqueId: pub.casaDestaqueId ?? -1,
+        chaveCarta
+      };
+
       if (fase === "PT_DECISAO" && pub.casaDestaqueId >= 0) {
         focarCasa3D(pub.casaDestaqueId);
       }
@@ -1130,9 +1203,13 @@ export const JOGO_PATRAO_TUGA = {
     const pub = sala.ronda?.dadosPublicos || {};
     const fase = sala.ronda?.fase || "";
     const souVez = pub.jogadorAtualUid === meuUid;
-    const meuSaldo = (pub.saldos || {})[meuUid] ?? 1500;
+    const saldos = pub.saldos || {};
+    const meuSaldo = saldos[meuUid] ?? 1500;
     const props = pub.propriedades || {};
     const minhasProps = CASAS_PATRAO.filter((c) => props[c.id]?.dono === meuUid);
+    const patrimonio = calcularPatrimonio(meuUid, { saldos, propriedades: props });
+    const estouPreso = ((pub.presos || {})[meuUid] || 0) > 0;
+    const temPasse = ((pub.cartasSaida || {})[meuUid] || 0) > 0;
 
     const enviarCmd = (payload) => {
       desligarAbanarDados();
@@ -1140,12 +1217,102 @@ export const JOGO_PATRAO_TUGA = {
       aoEnviarResposta({ ...payload, seq: seqLocalPatrao, ts: agoraServidor() });
     };
 
+    const gruposMap = new Map();
+    for (const casa of minhasProps) {
+      const g = casa.grupo || casa.tipo || "outros";
+      if (!gruposMap.has(g)) gruposMap.set(g, { cor: casa.cor || "#64748b", casas: [] });
+      gruposMap.get(g).casas.push(casa);
+    }
+
+    const NOMES_GRUPO = {
+      castanho: "Castanho",
+      azul_claro: "Azul Claro",
+      rosa: "Rosa",
+      laranja: "Laranja",
+      vermelho: "Vermelho",
+      amarelo: "Amarelo",
+      verde: "Verde",
+      azul_escuro: "Azul Escuro",
+      transp: "Transportes",
+      serv: "Serviços"
+    };
+
+    const gavetaPropsHtml = minhasProps.length
+      ? [...gruposMap.entries()].map(([g, info]) => {
+          const totalG = totalDoGrupo(g);
+          const completo = totalG > 0 && info.casas.length >= totalG;
+          return `
+            <div class="pt-grupo-card" style="--cor-grupo:${escaparHtml(info.cor)}">
+              <div class="pt-grupo-cab">
+                <span>${escaparHtml(NOMES_GRUPO[g] || g)}</span>
+                <span class="pt-grupo-estado ${completo ? "is-completo" : ""}">${completo ? "✓ Completo" : `${info.casas.length}/${totalG}`}</span>
+              </div>
+              ${info.casas.map((c) => {
+                const p = props[c.id] || {};
+                const nv = p.nivel || 0;
+                const rendaAtual = calcularRendaCasa(c, p, props, pub.eventoAtivo);
+                return `
+                  <div class="pt-grupo-item">
+                    <span class="pt-grupo-item-nome">${escaparHtml(c.nome)}</span>
+                    <span class="pt-grupo-item-meta mono-tabular">
+                      ${nv > 0 ? `<span class="pt-nivel-tag">${escaparHtml(NIVEIS_INFO[nv]?.nome || `Nv.${nv}`)}</span>` : ""}
+                      <span>${c.tipo === "serv" ? "Dados×" : fmtEur(rendaAtual)}</span>
+                    </span>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }).join("")
+      : `<p class="nota-discreta">Ainda não tens propriedades. Compra ou licita no leilão!</p>`;
+
     const resumoHtml = `
-      <div class="pt-mob-resumo">
-        <span class="mono-tabular"><strong>${fmtEur(meuSaldo)}</strong></span>
-        <span>${minhasProps.length} prop.${(pub.cartasSaida || {})[meuUid] > 0 ? " · 🃏 Passe Esquadra" : ""}</span>
+      <div class="pt-mob-carteira">
+        <div class="pt-mob-carteira-topo">
+          <div class="pt-mob-saldo-bloco">
+            <span class="pt-mob-rotulo">Saldo</span>
+            <span class="pt-mob-saldo-valor mono-tabular">${fmtEur(meuSaldo)}</span>
+          </div>
+          <div class="pt-mob-patrimonio">
+            <span class="pt-mob-rotulo">Património</span>
+            <strong class="mono-tabular">${fmtEur(patrimonio)}</strong>
+          </div>
+        </div>
+        <div class="pt-mob-carteira-badges">
+          <span class="pt-mob-badge">${minhasProps.length} prop.</span>
+          ${estouPreso ? `<span class="pt-mob-badge is-preso">🚔 Na Esquadra</span>` : ""}
+          ${temPasse ? `<span class="pt-mob-badge is-passe">🃏 Passe Esquadra</span>` : ""}
+        </div>
       </div>
     `;
+
+    const painelPropsHtml = (abertoPadrao = false) => {
+      const aberto = abertoPadrao || propsPainelAbertoMobile;
+      return `
+        <div class="pt-mob-props-secao">
+          <button type="button" class="pt-mob-props-toggle" id="btn-pt-toggle-props" aria-expanded="${aberto ? "true" : "false"}">
+            <span>As minhas propriedades (${minhasProps.length})</span>
+            <span>${aberto ? "▲" : "▼"}</span>
+          </button>
+          <div class="pt-mob-props-gaveta ${aberto ? "" : "is-oculto"}" id="pt-mob-props-gaveta">
+            ${gavetaPropsHtml}
+          </div>
+        </div>
+      `;
+    };
+
+    const ligarToggleProps = () => {
+      const btn = container.querySelector("#btn-pt-toggle-props");
+      const gaveta = container.querySelector("#pt-mob-props-gaveta");
+      if (!btn || !gaveta) return;
+      btn.addEventListener("click", () => {
+        propsPainelAbertoMobile = !propsPainelAbertoMobile;
+        gaveta.classList.toggle("is-oculto", !propsPainelAbertoMobile);
+        btn.setAttribute("aria-expanded", propsPainelAbertoMobile ? "true" : "false");
+        const seta = btn.querySelector("span:last-child");
+        if (seta) seta.textContent = propsPainelAbertoMobile ? "▲" : "▼";
+      });
+    };
 
     if (fase === "PT_LEILAO" && pub.leilao) {
       const l = pub.leilao;
@@ -1161,8 +1328,10 @@ export const JOGO_PATRAO_TUGA = {
             <button type="button" class="btn btn-primario btn-lg" id="btn-pt-l20" ${meuSaldo < prox20 ? "disabled" : ""}>+20 € (${fmtEur(prox20)})</button>
             <button type="button" class="btn btn-secundario btn-lg" id="btn-pt-l50" ${meuSaldo < prox50 ? "disabled" : ""}>+50 € (${fmtEur(prox50)})</button>
           </div>
+          ${painelPropsHtml(false)}
         </div>
       `;
+      ligarToggleProps();
       container.querySelector("#btn-pt-l20")?.addEventListener("click", () => {
         navigator.vibrate?.(45);
         enviarCmd({ tipo: "LEILAO_LANCE", incremento: 20 });
@@ -1175,7 +1344,6 @@ export const JOGO_PATRAO_TUGA = {
     }
 
     if (souVez && fase === "PT_PRESO") {
-      const temPasse = ((pub.cartasSaida || {})[meuUid] || 0) > 0;
       container.innerHTML = `
         <div class="pt-mob-box">
           ${resumoHtml}
@@ -1184,8 +1352,10 @@ export const JOGO_PATRAO_TUGA = {
           <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-pt-fianca" ${meuSaldo < 50 ? "disabled" : ""}>Pagar fiança (50 €)</button>
           <button type="button" class="btn btn-secundario btn-lg btn-full" id="btn-pt-duplo">Tentar duplo</button>
           ${temPasse ? `<button type="button" class="btn btn-ghost btn-full" id="btn-pt-passe">Usar Primo na Câmara</button>` : ""}
+          ${painelPropsHtml(false)}
         </div>
       `;
+      ligarToggleProps();
       ligarAbanarDados(() => enviarCmd({ tipo: "PRESO", escolha: "DUPLO" }));
       container.querySelector("#btn-pt-fianca")?.addEventListener("click", () => enviarCmd({ tipo: "PRESO", escolha: "FIANCA" }));
       container.querySelector("#btn-pt-duplo")?.addEventListener("click", async () => {
@@ -1204,8 +1374,10 @@ export const JOGO_PATRAO_TUGA = {
           <h2 class="titulo-cartao">É a tua vez!</h2>
           ${suportaSensor ? `<span class="badge-aviso">Abana o telemóvel para lançar os dados 3D!</span>` : ""}
           <button type="button" class="btn btn-primario btn-lg btn-full pt-btn-lancar" id="btn-pt-lancar">Lançar dados</button>
+          ${painelPropsHtml(false)}
         </div>
       `;
+      ligarToggleProps();
       ligarAbanarDados(() => enviarCmd({ tipo: "LANCAR" }));
       container.querySelector("#btn-pt-lancar")?.addEventListener("click", async () => {
         await pedirPermissaoAbanarSeNecessario();
@@ -1227,8 +1399,10 @@ export const JOGO_PATRAO_TUGA = {
             <p class="texto-apoio">Preço: <strong>${fmtEur(casa.preco)}</strong> · Renda base: ${fmtEur(casa.renda)}</p>
             <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-pt-comprar" ${meuSaldo < casa.preco ? "disabled" : ""}>Comprar (${fmtEur(casa.preco)})</button>
             <button type="button" class="btn btn-secundario btn-full" id="btn-pt-leiloar">Mandar a leilão</button>
+            ${painelPropsHtml(false)}
           </div>
         `;
+        ligarToggleProps();
         container.querySelector("#btn-pt-comprar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "COMPRAR" }));
         container.querySelector("#btn-pt-leiloar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "LEILOAR" }));
         return;
@@ -1243,8 +1417,10 @@ export const JOGO_PATRAO_TUGA = {
             <h2 class="titulo-cartao">${escaparHtml(casa.nome)}</h2>
             <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-pt-melhorar" ${meuSaldo < custo ? "disabled" : ""}>Construir ${proxNv.nome} (${fmtEur(custo)})</button>
             <button type="button" class="btn btn-ghost btn-full" id="btn-pt-passar">Não melhorar</button>
+            ${painelPropsHtml(false)}
           </div>
         `;
+        ligarToggleProps();
         container.querySelector("#btn-pt-melhorar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "MELHORAR" }));
         container.querySelector("#btn-pt-passar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "PASSAR" }));
         return;
@@ -1255,14 +1431,9 @@ export const JOGO_PATRAO_TUGA = {
       <div class="pt-mob-box">
         ${resumoHtml}
         <p class="texto-apoio">${escaparHtml(pub.avisoCentro || "Acompanha o tabuleiro na TV.")}</p>
-        ${minhasProps.length ? `
-          <div class="pt-mob-props">
-            ${minhasProps.map((c) => `
-              <span class="pt-prop-chip" style="border-color:${c.cor}">${escaparHtml(c.curto)} ${(props[c.id]?.nivel || 0) > 0 ? `Nv.${props[c.id].nivel}` : ""}</span>
-            `).join("")}
-          </div>
-        ` : `<p class="nota-discreta">Ainda sem propriedades.</p>`}
+        ${painelPropsHtml(true)}
       </div>
     `;
+    ligarToggleProps();
   }
 };

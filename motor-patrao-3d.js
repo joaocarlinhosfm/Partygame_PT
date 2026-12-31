@@ -3,6 +3,7 @@
 // 1 único WebGLRenderer reutilizado (padrão motor-roda-3d.js)
 // ==========================================================================
 import { criarBonecoAvatar3D, garantirThreeAvatares } from "./motor-avatares-3d.js";
+import { tocarSomPatrao } from "./motor-patrao-sfx.js";
 
 const GRID_SIZE = 11;
 const TILE_PITCH = 1.15;
@@ -42,6 +43,12 @@ let camAtual = { px: 0, py: 14.2, pz: 13.8, lx: 0, ly: 0.2, lz: 0.4 };
 let camAlvo = { px: 0, py: 14.2, pz: 13.8, lx: 0, ly: 0.2, lz: 0.4 };
 let camModo = "overview";
 let camVoltarOverviewMs = 0;
+
+let textosFlutuantes3D = [];       // { sprite, mat, tex, t, dur, y0 }
+let particulas3D = [];             // { mesh, mat, vx, vy, vz, rx, ry, t, dur }
+let carta3DState = null;           // { mesh, mats, texFrente, texVerso, t, dur, tipo }
+let monopoliosVistos = new Set();  // "${grupo}|${uid}"
+let fxGeo = null;                  // Geometrias partilhadas para moedas/confete/carta
 
 function tileCoords(casa) {
   const meio = (GRID_SIZE + 1) / 2; // 6 para 11×11
@@ -401,14 +408,14 @@ const cacheMatDono = new Map();
 function obterRecursosEdificio() {
   if (!recursosEdificio) {
     recursosEdificio = {
-      matBranco: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 }),
+      matBranco: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85, metalness: 0.0 }),
       matJanela: new THREE.MeshStandardMaterial({
         color: 0xfef08a,
         emissive: 0xf59e0b,
-        emissiveIntensity: 0.7,
-        roughness: 0.2
+        emissiveIntensity: 0.25,
+        roughness: 0.65
       }),
-      matOuro: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.7 }),
+      matOuro: new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.62, metalness: 0.18 }),
       placaGeo: new THREE.BoxGeometry(0.66, 0.06, 0.56),
       corpo0Geo: new THREE.BoxGeometry(0.46, 0.3, 0.38),
       telhado0Geo: new THREE.ConeGeometry(0.38, 0.26, 4),
@@ -434,8 +441,8 @@ function obterMatDono(corHex) {
   if (!cacheMatDono.has(chave)) {
     cacheMatDono.set(chave, new THREE.MeshStandardMaterial({
       color: new THREE.Color(chave),
-      roughness: 0.3,
-      metalness: 0.14
+      roughness: 0.84,
+      metalness: 0.0
     }));
   }
   return cacheMatDono.get(chave);
@@ -527,8 +534,8 @@ function criarDado3D() {
   const ordemFaces = [3, 4, 1, 6, 2, 5];
   const mats = ordemFaces.map((v) => new THREE.MeshStandardMaterial({
     map: criarTexturaFaceDado(v),
-    roughness: 0.22,
-    metalness: 0.06
+    roughness: 0.45,
+    metalness: 0.0
   }));
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.92, 0.92), mats);
   mesh.castShadow = true;
@@ -593,6 +600,280 @@ function definirCamFocoCasa(casa) {
     lz: z
   };
   camVoltarOverviewMs = performance.now() + 2400;
+}
+
+function obterFxGeo() {
+  if (!fxGeo && THREE) {
+    fxGeo = {
+      moeda: new THREE.CylinderGeometry(0.14, 0.14, 0.04, 12),
+      confete: new THREE.BoxGeometry(0.14, 0.025, 0.1),
+      carta: new THREE.BoxGeometry(3.8, 2.35, 0.06),
+      matMoeda: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35, metalness: 0.65 }),
+      matCartaLado: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85, metalness: 0.0 })
+    };
+  }
+  return fxGeo;
+}
+
+function quebrarLinhasCanvas(ctx, texto, maxLargura) {
+  const palavras = String(texto || "").split(/\s+/);
+  const linhas = [];
+  let atual = "";
+  for (const p of palavras) {
+    const teste = atual ? `${atual} ${p}` : p;
+    if (ctx.measureText(teste).width > maxLargura && atual) {
+      linhas.push(atual);
+      atual = p;
+    } else {
+      atual = teste;
+    }
+  }
+  if (atual) linhas.push(atual);
+  return linhas.slice(0, 4);
+}
+
+function criarTexturaCarta3D(tipo, titulo, desc, ehVerso = false) {
+  const cv = document.createElement("canvas");
+  cv.width = 512;
+  cv.height = 316;
+  const ctx = cv.getContext("2d");
+  const eSorte = tipo === "sorte";
+
+  if (ehVerso) {
+    ctx.fillStyle = eSorte ? "#0f766e" : "#991b1b";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 14;
+    ctx.strokeRect(18, 18, cv.width - 36, cv.height - 36);
+    ctx.fillStyle = "#fef9c3";
+    ctx.font = "900 54px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(eSorte ? "SORTE ?" : "AZAR ⚡", cv.width / 2, cv.height / 2);
+  } else {
+    ctx.fillStyle = eSorte ? "#ecfdf5" : "#fef2f2";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = eSorte ? "#059669" : "#dc2626";
+    ctx.fillRect(0, 0, cv.width, 66);
+    ctx.strokeStyle = eSorte ? "#047857" : "#991b1b";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(5, 5, cv.width - 10, cv.height - 10);
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 32px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(eSorte ? "✨ SORTE" : "😬 AZAR", cv.width / 2, 34);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "900 30px sans-serif";
+    const titLinhas = quebrarLinhasCanvas(ctx, titulo, 450).slice(0, 2);
+    titLinhas.forEach((ln, i) => ctx.fillText(ln, cv.width / 2, 118 + i * 36));
+
+    ctx.fillStyle = "#334155";
+    ctx.font = "600 22px sans-serif";
+    const descLinhas = quebrarLinhasCanvas(ctx, desc, 440).slice(0, 3);
+    const yBase = titLinhas.length > 1 ? 204 : 186;
+    descLinhas.forEach((ln, i) => ctx.fillText(ln, cv.width / 2, yBase + i * 28));
+  }
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function mostrarTextoFlutuante3D(casaId, texto, corHex = "#facc15") {
+  if (!scene || !THREE) return;
+  const cv = document.createElement("canvas");
+  cv.width = 384;
+  cv.height = 112;
+  const ctx = cv.getContext("2d");
+
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.font = "900 58px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineWidth = 14;
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.92)";
+  ctx.strokeText(String(texto), cv.width / 2, cv.height / 2);
+  ctx.fillStyle = corHex;
+  ctx.fillText(String(texto), cv.width / 2, cv.height / 2);
+
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
+  const sprite = new THREE.Sprite(mat);
+
+  const casa = casaId >= 0 ? casasListaRef[casaId] : null;
+  const base = casa ? tileCoords(casa) : { x: 0, z: 0 };
+  const y0 = casa ? 1.55 : 2.3;
+  sprite.position.set(base.x, y0, base.z);
+  sprite.scale.set(2.9, 0.85, 1);
+  sprite.renderOrder = 20;
+  scene.add(sprite);
+
+  textosFlutuantes3D.push({ sprite, mat, tex, t: 0, dur: 1.85, y0 });
+}
+
+export function dispararParticulas3D(casaId, tipo = "confete") {
+  if (!scene || !THREE) return;
+  const geos = obterFxGeo();
+  if (!geos) return;
+  const casa = casaId >= 0 ? casasListaRef[casaId] : null;
+  const base = casa ? tileCoords(casa) : { x: 0, z: 0 };
+  const coresConfete = [0xfacc15, 0xff4d6d, 0x38bdf8, 0x34d399, 0xa855f7, 0xf97316];
+  const qtd = tipo === "moedas" ? 18 : 26;
+
+  for (let i = 0; i < qtd; i++) {
+    const eMoeda = tipo === "moedas";
+    const geo = eMoeda ? geos.moeda : geos.confete;
+    const mat = eMoeda
+      ? geos.matMoeda
+      : new THREE.MeshBasicMaterial({
+          color: coresConfete[i % coresConfete.length],
+          transparent: true,
+          opacity: 1
+        });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(
+      base.x + (Math.random() - 0.5) * 0.9,
+      TILE_Y_TOP + 0.9 + Math.random() * 0.6,
+      base.z + (Math.random() - 0.5) * 0.9
+    );
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 1.1 + Math.random() * 2.4;
+    scene.add(mesh);
+    particulas3D.push({
+      mesh,
+      mat,
+      descartavel: !eMoeda,
+      vx: Math.cos(ang) * spd,
+      vy: 3.4 + Math.random() * 3.1,
+      vz: Math.sin(ang) * spd,
+      rx: (Math.random() - 0.5) * 12,
+      ry: (Math.random() - 0.5) * 12,
+      t: 0,
+      dur: 1.45 + Math.random() * 0.4
+    });
+  }
+}
+
+export function mostrarCarta3D({ tipo = "sorte", titulo = "", desc = "" } = {}) {
+  if (!scene || !THREE) return;
+  limparCarta3D();
+  const geos = obterFxGeo();
+  if (!geos) return;
+
+  const texFrente = criarTexturaCarta3D(tipo, titulo, desc, false);
+  const texVerso = criarTexturaCarta3D(tipo, titulo, desc, true);
+  const matFrente = new THREE.MeshBasicMaterial({ map: texFrente, transparent: true, opacity: 1 });
+  const matVerso = new THREE.MeshBasicMaterial({ map: texVerso, transparent: true, opacity: 1 });
+  const lado = geos.matCartaLado;
+  const mats = [lado, lado, lado, lado, matFrente, matVerso];
+
+  const mesh = new THREE.Mesh(geos.carta, mats);
+  mesh.position.set(tipo === "sorte" ? -1.8 : 1.8, 0.4, 1.4);
+  mesh.rotation.set(-Math.PI / 2, Math.PI, 0);
+  mesh.scale.setScalar(0.35);
+  mesh.renderOrder = 15;
+  scene.add(mesh);
+
+  carta3DState = { mesh, matFrente, matVerso, texFrente, texVerso, t: 0, dur: 3.6, tipo };
+  tocarSomPatrao("carta");
+}
+
+function limparCarta3D() {
+  if (!carta3DState) return;
+  scene?.remove(carta3DState.mesh);
+  carta3DState.matFrente?.dispose?.();
+  carta3DState.matVerso?.dispose?.();
+  carta3DState.texFrente?.dispose?.();
+  carta3DState.texVerso?.dispose?.();
+  carta3DState = null;
+}
+
+function limparFx3D() {
+  for (const tf of textosFlutuantes3D) {
+    scene?.remove(tf.sprite);
+    tf.mat?.dispose?.();
+    tf.tex?.dispose?.();
+  }
+  textosFlutuantes3D = [];
+  for (const pt of particulas3D) {
+    scene?.remove(pt.mesh);
+    if (pt.descartavel) pt.mat?.dispose?.();
+  }
+  particulas3D = [];
+  limparCarta3D();
+}
+
+function atualizarFx3D(dt) {
+  // Textos flutuantes (+200 €, -120 €, HOTEL!, MONOPÓLIO!)
+  for (let i = textosFlutuantes3D.length - 1; i >= 0; i--) {
+    const tf = textosFlutuantes3D[i];
+    tf.t += dt;
+    const p = Math.min(1, tf.t / tf.dur);
+    const ease = 1 - Math.pow(1 - p, 2.5);
+    tf.sprite.position.y = tf.y0 + ease * 2.15;
+    tf.mat.opacity = p < 0.65 ? 1 : Math.max(0, 1 - (p - 0.65) / 0.35);
+    if (p >= 1) {
+      scene?.remove(tf.sprite);
+      tf.mat.dispose();
+      tf.tex.dispose();
+      textosFlutuantes3D.splice(i, 1);
+    }
+  }
+
+  // Partículas (moedas e confete)
+  for (let i = particulas3D.length - 1; i >= 0; i--) {
+    const pt = particulas3D[i];
+    pt.t += dt;
+    const p = Math.min(1, pt.t / pt.dur);
+    pt.vy -= 9.5 * dt;
+    pt.mesh.position.x += pt.vx * dt;
+    pt.mesh.position.y = Math.max(TILE_Y_TOP + 0.04, pt.mesh.position.y + pt.vy * dt);
+    pt.mesh.position.z += pt.vz * dt;
+    pt.mesh.rotation.x += pt.rx * dt;
+    pt.mesh.rotation.y += pt.ry * dt;
+    if (pt.descartavel) {
+      pt.mat.opacity = p < 0.7 ? 1 : Math.max(0, 1 - (p - 0.7) / 0.3);
+    }
+    if (p >= 1) {
+      scene?.remove(pt.mesh);
+      if (pt.descartavel) pt.mat.dispose();
+      particulas3D.splice(i, 1);
+    }
+  }
+
+  // Carta 3D de Sorte / Azar a voar e virar no centro
+  if (carta3DState) {
+    const c = carta3DState;
+    c.t += dt;
+    const p = c.t / c.dur;
+    if (p < 0.24) {
+      const q = p / 0.24;
+      const ease = 1 - Math.pow(1 - q, 3);
+      const sx = c.tipo === "sorte" ? -1.8 : 1.8;
+      c.mesh.position.set(sx * (1 - ease), 0.4 + ease * 4.4, 1.4 + ease * 2.2);
+      c.mesh.rotation.x = -Math.PI / 2 + ease * (Math.PI / 2 - 0.55);
+      c.mesh.rotation.y = Math.PI * (1 - ease);
+      c.mesh.scale.setScalar(0.35 + ease * 0.85);
+    } else if (p < 0.82) {
+      const flutua = Math.sin((c.t - 0.24 * c.dur) * 3.2) * 0.08;
+      c.mesh.position.set(0, 4.8 + flutua, 3.6);
+      c.mesh.rotation.set(-0.55, 0, 0);
+      c.mesh.scale.setScalar(1.2);
+    } else if (p < 1) {
+      const q = (p - 0.82) / 0.18;
+      c.mesh.position.y = 4.8 + q * 0.9;
+      c.mesh.scale.setScalar(1.2 * (1 - q * 0.2));
+      const op = Math.max(0, 1 - q);
+      c.matFrente.opacity = op;
+      c.matVerso.opacity = op;
+    } else {
+      limparCarta3D();
+    }
+  }
 }
 
 function iniciarLoop() {
@@ -732,6 +1013,20 @@ function iniciarLoop() {
       camera.position.set(camAtual.px, camAtual.py, camAtual.pz);
       camera.lookAt(camAtual.lx, camAtual.ly, camAtual.lz);
 
+      // 4. Pulso suave nas molduras de grupos com monopólio completo
+      const pulsoMono = 0.72 + Math.sin(agora * 0.0055) * 0.28;
+      for (const info of gruposCasas.values()) {
+        if (info.eMonopolio && info.bordaGrupo.visible) {
+          info.bordaMat.opacity = pulsoMono;
+          info.bordaGrupo.scale.y = 1 + Math.sin(agora * 0.0055) * 0.45;
+        } else if (info.bordaGrupo.scale.y !== 1) {
+          info.bordaGrupo.scale.y = 1;
+        }
+      }
+
+      // 5. Atualizar partículas, textos flutuantes e carta 3D
+      atualizarFx3D(dt);
+
       renderer.render(scene, camera);
     }
 
@@ -763,7 +1058,7 @@ export async function montarPatrao3D(canvas, casas) {
       const eTV = typeof navigator !== "undefined" && navigator.userAgent.includes("SeraoTV-APK");
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, eTV ? 1.25 : 1.5));
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = 0.98;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     } catch {
@@ -774,10 +1069,10 @@ export async function montarPatrao3D(canvas, casas) {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(42, 1.4, 0.1, 80);
 
-    // Iluminação de estúdio de TV (mais profundidade e contraste nas casas 3D)
-    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.85));
-    scene.add(new THREE.AmbientLight(0xffffff, 0.42));
-    const key = new THREE.DirectionalLight(0xfff5e4, 1.45);
+    // Iluminação difusa de sala (efeito de papel/cartão mate sem reflexos de plástico)
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x334155, 0.92));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.52));
+    const key = new THREE.DirectionalLight(0xfff8ed, 1.02);
     key.position.set(8, 17, 11);
     key.castShadow = true;
     const shadowSize = eTV ? 512 : 1024;
@@ -791,14 +1086,14 @@ export async function montarPatrao3D(canvas, casas) {
     key.shadow.camera.bottom = -d;
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.72);
+    const rim = new THREE.DirectionalLight(0xe2e8f0, 0.22);
     rim.position.set(-10, 9, -8);
     scene.add(rim);
 
-    // Mesa de madeira nobre / ardósia com aro dourado escovado
+    // Base do tabuleiro em cartão rígido mate com moldura dourada impressa
     const mesa = new THREE.Mesh(
       new THREE.BoxGeometry(13.0, 0.62, 13.0),
-      new THREE.MeshStandardMaterial({ color: 0x1b1528, roughness: 0.42, metalness: 0.22 })
+      new THREE.MeshStandardMaterial({ color: 0x1e1b29, roughness: 0.92, metalness: 0.0 })
     );
     mesa.position.y = -0.29;
     mesa.receiveShadow = true;
@@ -806,28 +1101,28 @@ export async function montarPatrao3D(canvas, casas) {
 
     const aroOuro = new THREE.Mesh(
       new THREE.BoxGeometry(13.28, 0.16, 13.28),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.76 })
+      new THREE.MeshStandardMaterial({ color: 0xd4af37, roughness: 0.68, metalness: 0.18 })
     );
     aroOuro.position.y = 0.02;
     scene.add(aroOuro);
 
-    // Feltro central esmeralda-azul (interior 9×9) onde os dados caem e quicam
+    // Feltro/papel central esmeralda mate (interior 9×9) onde os dados caem e quicam
     const feltro = new THREE.Mesh(
       new THREE.PlaneGeometry(10.22, 10.22),
-      new THREE.MeshStandardMaterial({ map: criarTexturaFeltroCentro(), roughness: 0.68 })
+      new THREE.MeshStandardMaterial({ map: criarTexturaFeltroCentro(), roughness: 0.96, metalness: 0.0 })
     );
     feltro.rotation.x = -Math.PI / 2;
     feltro.position.y = FELT_Y;
     feltro.receiveShadow = true;
     scene.add(feltro);
 
-    // Pinos dourados de estúdio via 1 único InstancedMesh (1 draw call em vez de 24)
+    // Pinos dourados discretos acetinados via 1 único InstancedMesh
     const studCoords = [];
     for (let s = -4.9; s <= 4.91; s += 1.96) {
       studCoords.push([s, -5.06], [s, 5.06], [-5.06, s], [5.06, s]);
     }
     const studGeo = new THREE.SphereGeometry(0.07, 10, 10);
-    const studMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.2, metalness: 0.8 });
+    const studMat = new THREE.MeshStandardMaterial({ color: 0xd9b94e, emissive: 0x926815, emissiveIntensity: 0.08, roughness: 0.62, metalness: 0.2 });
     const studsInst = new THREE.InstancedMesh(studGeo, studMat, studCoords.length);
     const dummy = new THREE.Object3D();
     studCoords.forEach(([sx, sz], i) => {
@@ -838,20 +1133,20 @@ export async function montarPatrao3D(canvas, casas) {
     studsInst.instanceMatrix.needsUpdate = true;
     scene.add(studsInst);
 
-    // 40 Casas 3D em relevo com geometrias/materiais partilhados e bordas otimizadas
+    // 40 Casas 3D em relevo com textura de papel/cartão mate sem brilho
     gruposCasas.clear();
     const tBorda = 0.055;
     const lBorda = 1.1;
     const half = 0.525;
     const blocoGeo = new THREE.BoxGeometry(1.09, TILE_Y_TOP, 1.09);
-    const matLadoPartilhado = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.46, metalness: 0.12 });
+    const matLadoPartilhado = new THREE.MeshStandardMaterial({ color: 0x263140, roughness: 0.92, metalness: 0.0 });
     const barGeoH = new THREE.BoxGeometry(lBorda, 0.026, tBorda);
     const barGeoV = new THREE.BoxGeometry(tBorda, 0.026, lBorda);
 
     for (const casa of casas) {
       const { x, z } = tileCoords(casa);
       const tex = criarTexturaCasa(casa);
-      const matTopo = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 });
+      const matTopo = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.94, metalness: 0.0 });
       const mats = [matLadoPartilhado, matLadoPartilhado, matTopo, matLadoPartilhado, matLadoPartilhado, matLadoPartilhado];
 
       const bloco = new THREE.Mesh(blocoGeo, mats);
@@ -914,11 +1209,42 @@ export async function montarPatrao3D(canvas, casas) {
 export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedades = {}, destaqueId = -1, atualUid = "", atrasoSaltoMs = 0 }) {
   if (!scene || !THREE || !casasListaRef.length) return;
 
-  // 1. Atualizar molduras de dono (visible culling) e casas 3D partilhadas
+  // 0. Detetar grupos de cor completos (monopólio) para destaque pulsante + efeito
+  const contagemTotalGrupo = new Map();
+  const contagemPorDono = new Map(); // "${grupo}|${uid}" -> count
+  for (const c of casasListaRef) {
+    if (c.tipo !== "prop" || !c.grupo) continue;
+    contagemTotalGrupo.set(c.grupo, (contagemTotalGrupo.get(c.grupo) || 0) + 1);
+    const donoUid = propriedades[c.id]?.dono;
+    if (donoUid) {
+      const k = `${c.grupo}|${donoUid}`;
+      contagemPorDono.set(k, (contagemPorDono.get(k) || 0) + 1);
+    }
+  }
+  const chavesMonoAtuais = new Set();
+  for (const [k, qtd] of contagemPorDono.entries()) {
+    const grupo = k.split("|")[0];
+    if (qtd >= (contagemTotalGrupo.get(grupo) || 99)) {
+      chavesMonoAtuais.add(k);
+    }
+  }
+
+  // 1. Atualizar molduras de dono (visible culling), monopólio e casas 3D partilhadas
   for (const [casaId, info] of gruposCasas.entries()) {
     const p = propriedades[casaId];
     const dono = p?.dono ? jogadores[p.dono] : null;
     const corDono = dono?.cor || "#38bdf8";
+    const chaveMono = (dono && info.casa?.tipo === "prop" && info.casa?.grupo)
+      ? `${info.casa.grupo}|${dono.uid}`
+      : "";
+    info.eMonopolio = Boolean(chaveMono && chavesMonoAtuais.has(chaveMono));
+
+    if (info.eMonopolio && !monopoliosVistos.has(chaveMono)) {
+      monopoliosVistos.add(chaveMono);
+      tocarSomPatrao("monopolio");
+      dispararParticulas3D(casaId, "confete");
+      mostrarTextoFlutuante3D(casaId, "MONOPÓLIO!", "#facc15");
+    }
 
     if (casaId === destaqueId) {
       info.bordaGrupo.visible = true;
@@ -926,8 +1252,8 @@ export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedade
       info.bordaMat.opacity = 0.96;
     } else if (dono) {
       info.bordaGrupo.visible = true;
-      info.bordaMat.color.set(corDono);
-      info.bordaMat.opacity = 0.9;
+      info.bordaMat.color.set(info.eMonopolio ? "#fde047" : corDono);
+      info.bordaMat.opacity = info.eMonopolio ? 0.98 : 0.9;
     } else {
       info.bordaGrupo.visible = false;
     }
@@ -1001,7 +1327,9 @@ export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedade
             const cStep = casasListaRef[idStep];
             passos.push(s === delta ? destino : tileCoords(cStep));
           }
-          av.salto = { passos, idx: 0, t: 0, atraso: Math.max(0, atrasoSaltoMs / 1000), aoPasso: null };
+          const saltoObj = { passos, idx: 0, t: 0, atraso: Math.max(0, atrasoSaltoMs / 1000), aoPasso: null };
+          saltoObj.aoPasso = () => tocarSomPatrao("passo", saltoObj.idx);
+          av.salto = saltoObj;
         }
         av.posAtual = cid;
       }
@@ -1027,6 +1355,7 @@ export function lancarDados3D(d1, d2) {
       { x: 0.95, y: FELT_Y + 0.46, z: -0.35 }
     ]
   };
+  tocarSomPatrao("dados");
   definirCamDados();
 }
 
@@ -1046,6 +1375,11 @@ export function destruirPatrao3D() {
   }
   resizeObserver?.disconnect();
   resizeObserver = null;
+  limparFx3D();
+  if (fxGeo) {
+    Object.values(fxGeo).forEach((res) => res?.dispose?.());
+    fxGeo = null;
+  }
   if (scene) {
     descartarGrupo3D(scene);
   }
@@ -1057,6 +1391,7 @@ export function destruirPatrao3D() {
     m?.dispose?.();
   }
   cacheMatDono.clear();
+  monopoliosVistos.clear();
   avataresMap.clear();
   gruposCasas.clear();
   dadosState.meshes = [];
