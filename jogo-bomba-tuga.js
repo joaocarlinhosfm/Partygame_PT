@@ -406,13 +406,13 @@ export const JOGO_BOMBA_TUGA = {
       }
 
       if (cmd.tipo === "PASSAR" && uid === st.portadorUid) {
-        this.processarPasse(ctx, uid, cmd.alvoUid);
+        this.processarPasse(ctx, uid);
         break;
       }
     }
   },
 
-  async processarPasse(ctx, origemUid, alvoUid) {
+  async processarPasse(ctx, origemUid) {
     const st = ctx.estadoLocal;
     if (!st || st.aPassar || st.explodiu) return;
     st.aPassar = true;
@@ -421,7 +421,7 @@ export const JOGO_BOMBA_TUGA = {
       const ativos = Object.values(sala.jogadores || {}).filter((j) => j.conectado !== false);
       const destinoValido = ativos.length <= 1
         ? origemUid
-        : (ativos.some((j) => j.uid === alvoUid && j.uid !== origemUid) ? alvoUid : escolherOutroJogador(ativos, origemUid));
+        : escolherOutroJogador(ativos, origemUid);
 
       st.passesPorUid[origemUid] = (st.passesPorUid[origemUid] || 0) + 1;
       st.totalPasses += 1;
@@ -695,36 +695,25 @@ export const JOGO_BOMBA_TUGA = {
 
     navigator.vibrate?.([80, 50, 80]);
 
-    const mostrarEscolhaAlvo = () => {
+    const mostrarEscolhaAlvo = (jaEnviou = false) => {
       const outros = ativos.filter((j) => j.uid !== meuUid);
-      if (!outros.length) {
-        enviarCmd({ tipo: "PASSAR", alvoUid: meuUid });
-        container.innerHTML = `<div class="bt-mob-alerta"><p class="titulo-cartao">✅ Bomba desarmada!</p></div>`;
-        return;
+      if (!jaEnviou) {
+        navigator.vibrate?.(60);
+        enviarCmd({ tipo: "PASSAR" });
       }
-      container.innerHTML = `
-        <div class="bt-mob-alerta is-escolher">
-          <span class="bt-badge-perigo">✅ ACERTASTE!</span>
-          <h3 class="titulo-cartao">Atira a bomba para:</h3>
-          <div class="bt-alvos-grelha">
-            ${outros.map((j) => `
-              <button type="button" class="btn btn-secundario bt-btn-alvo" data-alvo="${escaparHtml(j.uid)}">
-                ${escaparHtml(j.avatar || "🙂")} ${escaparHtml(j.nome)}
-              </button>
-            `).join("")}
+      container.innerHTML = !outros.length
+        ? `<div class="bt-mob-alerta"><p class="titulo-cartao">✅ Bomba desarmada!</p></div>`
+        : `
+          <div class="bt-mob-alerta is-escolher">
+            <span class="bt-badge-perigo">✅ ACERTASTE!</span>
+            <h3 class="titulo-cartao">A atirar a bomba ao acaso...</h3>
+            <p class="nota-discreta">Olha para a TV para ver a quem calhou!</p>
           </div>
-        </div>
-      `;
-      container.querySelectorAll(".bt-btn-alvo").forEach((b) => {
-        b.addEventListener("click", () => {
-          navigator.vibrate?.(60);
-          enviarCmd({ tipo: "PASSAR", alvoUid: b.dataset.alvo });
-        });
-      });
+        `;
     };
 
     if (estadoDesafioLocal.resolvidoId === desafio.id) {
-      mostrarEscolhaAlvo();
+      mostrarEscolhaAlvo(true);
       return;
     }
 
