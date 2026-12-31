@@ -1214,6 +1214,10 @@ export const LOTES_LEILAO = [
   { id: "lm22", icone: "🛠️", nome: "Projeto de Bricolage", dicaPublica: "Uma caixa de móveis desmontados sem manual.", tipo: "armadilha", valor: -200, pistaSecreta: "Valor negativo! Empurra isto para a concorrência!", revelacao: "Faltam quatro parafusos e tiveste de chamar ajuda!" },
   // Especiais altos
   { id: "lm23", icone: "🎲", nome: "Caixa do Tudo ou Nada", dicaPublica: "Treme quando abanas — ou é muito boa ou péssima.", tipo: "tesouro", valor: 1300, pistaSecreta: "Boas notícias: desta vez está recheada (> 1000)!", revelacao: "Um jackpot gigante escondido por baixo de papéis!" },
-  { id: "lm24", icone: "🏴‍☠️", nome: "Baú do Pirata da Costa", dicaPublica: "Enferrujado, mas ainda cheira a maresia e dinheiro.", tipo: "tesouro", valor: 1700, pistaSecreta: "LOTE DE OURO: vale uma fortuna (> 1400)!", revelacao: "Dobro de moedas de ouro — negócio da década!" }
+  { id: "lm24", icone: "🏴‍☠️", nome: "Baú do Pirata da Costa", dicaPublica: "Enferrujado, mas ainda cheira a maresia e dinheiro.", tipo: "tesouro", valor: 1700, pistaSecreta: "LOTE DE OURO: vale uma fortuna (> 1400)!", revelacao: "Dobro de moedas de ouro — negócio da década!" },
+  // Cartas especiais com efeitos
+  { id: "lm25", icone: "🛡️", nome: "Seguro da Sorte", dicaPublica: "Um envelope blindado que promete salvar o teu bolso.", tipo: "seguro", valor: 400, pistaSecreta: "ESPECIAL: vale 400 + escudo contra a próxima armadilha!", revelacao: "Ganhaste +400 moedas e 1 Seguro que anula a próxima armadilha!" },
+  { id: "lm26", icone: "✨", nome: "Ficha Dourada 2×", dicaPublica: "Leve mas brilhante — multiplica a sorte de quem a tiver.", tipo: "dobro_proxima", valor: 300, pistaSecreta: "ESPECIAL: duplica o valor da PRÓXIMA caixa que ganhares!", revelacao: "Ganhaste +300 moedas e a próxima caixa positiva vale o DOBRO!" },
+  { id: "lm27", icone: "💸", nome: "Mandado de Cobrança", dicaPublica: "Uma pasta azul que deixa o líder da sala nervoso.", tipo: "imposto", valor: 400, pistaSecreta: "ESPECIAL: cobra 200 moedas de imposto ao jogador mais rico!", revelacao: "Imposto cobrado ao mais rico da sala + 400 moedas de bónus!" }
 ];
 

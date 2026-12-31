@@ -158,6 +158,7 @@ export class ApresentadorToZe {
     this.falaSeq = (this.falaSeq || 0) + 1;
     this.aFalar = false;
     this.bocaAberta = 0;
+    audio.definirDuckMusica(false);
     clearTimeout(this.cartoonTimer);
     clearTimeout(this.balaoTimer);
     clearTimeout(this.falaTimer);
@@ -253,16 +254,19 @@ export class ApresentadorToZe {
       u.onstart = () => {
         if (seq !== this.falaSeq) return;
         this.aFalar = true;
+        audio.definirDuckMusica(true);
       };
       u.onend = () => {
         if (seq !== this.falaSeq) return;
         this.aFalar = false;
         this.bocaAberta = 0;
+        audio.definirDuckMusica(false);
       };
       u.onerror = (ev) => {
         if (seq !== this.falaSeq) return;
         this.aFalar = false;
         this.bocaAberta = 0;
+        audio.definirDuckMusica(false);
         if (ev?.error && ev.error !== "canceled" && ev.error !== "interrupted") {
           this.falarCartoon(texto);
         }

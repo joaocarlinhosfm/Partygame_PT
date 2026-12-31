@@ -35,6 +35,28 @@ const CATEGORIAS_RAPIDAS = [
   { pergunta: "Toca em algo da COZINHA!", certa: "Frigideira", erradas: ["Pneu", "Capacete", "Almofada"] }
 ];
 
+const CORES_STROOP = [
+  { nome: "VERMELHO", hex: "#ef4444" },
+  { nome: "AZUL", hex: "#3b82f6" },
+  { nome: "VERDE", hex: "#22c55e" },
+  { nome: "AMARELO", hex: "#facc15" }
+];
+
+const PERGUNTAS_VF = [
+  { enunciado: "Lisboa fica a norte do Porto.", certa: "FALSO" },
+  { enunciado: "O polvo tem três corações.", certa: "VERDADEIRO" },
+  { enunciado: "Um ano bissexto tem 366 dias.", certa: "VERDADEIRO" },
+  { enunciado: "A água ferve a 50 °C.", certa: "FALSO" },
+  { enunciado: "O pastel de nata nasceu em Belém.", certa: "VERDADEIRO" },
+  { enunciado: "Um triângulo tem 4 lados.", certa: "FALSO" },
+  { enunciado: "O Sol é uma estrela.", certa: "VERDADEIRO" },
+  { enunciado: "As aranhas são insetos.", certa: "FALSO" },
+  { enunciado: "O mês de fevereiro nunca tem 30 dias.", certa: "VERDADEIRO" },
+  { enunciado: "O rio Tejo desagua no Porto.", certa: "FALSO" },
+  { enunciado: "Uma hora tem 60 minutos.", certa: "VERDADEIRO" },
+  { enunciado: "Os pinguins voam melhor que as águias.", certa: "FALSO" }
+];
+
 function baralhar(arr) {
   const copia = [...arr];
   for (let i = copia.length - 1; i > 0; i--) {
@@ -45,7 +67,7 @@ function baralhar(arr) {
 }
 
 function gerarDesafio() {
-  const tipos = ["conta", "simbolo", "intruso", "categoria", "sequencia"];
+  const tipos = ["conta", "simbolo", "intruso", "categoria", "sequencia", "stroop", "vf"];
   const tipo = tipos[Math.floor(Math.random() * tipos.length)];
   const id = `d_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
@@ -109,6 +131,34 @@ function gerarDesafio() {
       id,
       tipo,
       enunciado: item.pergunta,
+      opcoes,
+      respostaIdx: opcoes.indexOf(item.certa)
+    };
+  }
+
+  if (tipo === "stroop") {
+    const palavras = baralhar(CORES_STROOP.map((c) => c.nome));
+    const tintas = baralhar(CORES_STROOP.map((c) => c.hex));
+    // Garante pelo menos 1 cor trocada para criar efeito Stroop real
+    const respostaIdx = Math.floor(Math.random() * CORES_STROOP.length);
+    const corAlvoObj = CORES_STROOP.find((c) => c.hex === tintas[respostaIdx]) || CORES_STROOP[0];
+    return {
+      id,
+      tipo: "stroop",
+      enunciado: `Toca na palavra escrita em ${corAlvoObj.nome}!`,
+      opcoes: palavras,
+      coresOpcoes: tintas,
+      respostaIdx
+    };
+  }
+
+  if (tipo === "vf") {
+    const item = PERGUNTAS_VF[Math.floor(Math.random() * PERGUNTAS_VF.length)];
+    const opcoes = ["VERDADEIRO", "FALSO"];
+    return {
+      id,
+      tipo: "vf",
+      enunciado: item.enunciado,
       opcoes,
       respostaIdx: opcoes.indexOf(item.certa)
     };
@@ -628,13 +678,14 @@ export const JOGO_BOMBA_TUGA = {
     }
 
     const opcoes = paraLista(desafio.opcoes);
+    const coresOp = paraLista(desafio.coresOpcoes);
     container.innerHTML = `
       <div class="bt-mob-alerta">
         <span class="bt-badge-perigo">💣 ESTÁS COM A BOMBA!</span>
         <h3 class="bt-desafio-enunciado">${escaparHtml(desafio.enunciado)}</h3>
         <div class="bt-opcoes-grelha ${desafio.tipo === "simbolo" ? "cols-3" : "cols-2"}">
           ${opcoes.map((op, i) => `
-            <button type="button" class="btn btn-secundario bt-btn-op ${desafio.tipo === "simbolo" ? "is-emoji" : ""}" data-idx="${i}">
+            <button type="button" class="btn btn-secundario bt-btn-op ${desafio.tipo === "simbolo" ? "is-emoji" : ""}" data-idx="${i}" ${desafio.tipo === "stroop" && coresOp[i] ? `style="color:${escaparHtml(coresOp[i])};font-weight:900"` : ""}>
               ${escaparHtml(op)}
             </button>
           `).join("")}

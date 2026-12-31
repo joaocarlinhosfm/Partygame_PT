@@ -338,7 +338,48 @@ export const JOGO_LEILAO_MALUCO = {
       ctx.toze.falarEvento("lm_sem_lances");
     } else {
       const nomeVenc = jogadores[vencedorUid]?.nome || "Jogador";
-      const valorReal = st.eFinal && lote.valor > 0 ? Math.round(lote.valor * 1.5) : lote.valor;
+      if (!ctx.sessaoJogo.segurosLeilao) ctx.sessaoJogo.segurosLeilao = {};
+      if (!ctx.sessaoJogo.dobroLeilao) ctx.sessaoJogo.dobroLeilao = {};
+
+      let valorReal = st.eFinal && lote.valor > 0 ? Math.round(lote.valor * 1.5) : lote.valor;
+      let detalheExtra = "";
+
+      // Consome Seguro da Sorte se cair numa armadilha
+      if (valorReal < 0 && (ctx.sessaoJogo.segurosLeilao[vencedorUid] || 0) > 0) {
+        ctx.sessaoJogo.segurosLeilao[vencedorUid] -= 1;
+        valorReal = 0;
+        detalheExtra = " (🛡️ Seguro anulou a armadilha!)";
+      }
+
+      // Consome Ficha Dourada 2× na próxima caixa positiva
+      if (valorReal > 0 && ctx.sessaoJogo.dobroLeilao[vencedorUid]) {
+        ctx.sessaoJogo.dobroLeilao[vencedorUid] = false;
+        valorReal *= 2;
+        detalheExtra = " (✨ Ficha 2× duplicou o valor!)";
+      }
+
+      // Ativa efeitos especiais da caixa ganha
+      let vitimaImpostoUid = "";
+      let valorImposto = 0;
+      if (lote.tipo === "seguro") {
+        ctx.sessaoJogo.segurosLeilao[vencedorUid] = (ctx.sessaoJogo.segurosLeilao[vencedorUid] || 0) + 1;
+      } else if (lote.tipo === "dobro_proxima") {
+        ctx.sessaoJogo.dobroLeilao[vencedorUid] = true;
+      } else if (lote.tipo === "imposto") {
+        const outros = Object.keys(jogadores).filter((u) => u !== vencedorUid);
+        if (outros.length) {
+          outros.sort((a, b) => (st.saldosMoedas[b] || 0) - (st.saldosMoedas[a] || 0));
+          vitimaImpostoUid = outros[0];
+          valorImposto = Math.min(200, st.saldosMoedas[vitimaImpostoUid] || 0);
+          if (valorImposto > 0) {
+            st.saldosMoedas[vitimaImpostoUid] = Math.max(0, (st.saldosMoedas[vitimaImpostoUid] || 0) - valorImposto);
+            ctx.sessaoJogo.moedasLeilao[vitimaImpostoUid] = st.saldosMoedas[vitimaImpostoUid];
+            valorReal += valorImposto;
+            detalheExtra = ` (💸 Cobrou ${valorImposto} a ${jogadores[vitimaImpostoUid]?.nome || "líder"}!)`;
+          }
+        }
+      }
+
       const lucro = valorReal - precoPago;
       const novoSaldo = Math.max(0, (st.saldosMoedas[vencedorUid] || 0) - precoPago + Math.max(0, valorReal));
       st.saldosMoedas[vencedorUid] = novoSaldo;
@@ -353,7 +394,7 @@ export const JOGO_LEILAO_MALUCO = {
         precoPago,
         valorReal,
         lucro,
-        descricao: lote.revelacao,
+        descricao: `${lote.revelacao}${detalheExtra}`,
         tipo: lote.tipo
       };
 
@@ -361,16 +402,19 @@ export const JOGO_LEILAO_MALUCO = {
         estatisticasDelta[uid] = {};
         if (uid === vencedorUid) {
           pontosGanhos[uid] = lucro >= 0 ? lucro + 200 : Math.max(-250, lucro);
-          resumos[uid] = lucro >= 0
+          resumos[uid] = (lucro >= 0
             ? `Ganhaste "${lote.nome}"! Lucro real: +${lucro} moedas!`
-            : `Pagaste ${precoPago} por "${lote.nome}" (${valorReal} moedas).`;
+            : `Pagaste ${precoPago} por "${lote.nome}" (${valorReal} moedas).`) + detalheExtra;
+        } else if (uid === vitimaImpostoUid && valorImposto > 0) {
+          pontosGanhos[uid] = -valorImposto;
+          resumos[uid] = `💸 ${nomeVenc} cobrou-te ${valorImposto} moedas de imposto!`;
         } else {
           pontosGanhos[uid] = 0;
           resumos[uid] = `${nomeVenc} levou "${lote.nome}" por ${precoPago} moedas.`;
         }
       }
 
-      if (lucro >= 200) {
+      if (lucro >= 200 || lote.tipo === "seguro" || lote.tipo === "dobro_proxima" || lote.tipo === "imposto") {
         ctx.audio.tocar("verdade");
         ctx.fx.lancarConfetis(55);
         ctx.toze.falarEvento("lm_lucro", { nome: nomeVenc, preco: precoPago, valor: valorReal });

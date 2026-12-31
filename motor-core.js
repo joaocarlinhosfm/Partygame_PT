@@ -246,6 +246,11 @@ class MotorAudio {
     this.musicaTimer = 0;
     this.musicaPasso = 0;
     this.musicaModo = "lobby";
+    this.musicaDuck = false;
+  }
+
+  definirDuckMusica(ativo) {
+    this.musicaDuck = Boolean(ativo);
   }
 
   definirMusicaAtiva(v) {
@@ -289,8 +294,9 @@ class MotorAudio {
       const seq = acordes[this.musicaModo] || acordes.lobby;
       const notas = seq[this.musicaPasso % seq.length];
       this.musicaPasso += 1;
+      const vol = this.musicaDuck ? 0.008 : 0.028;
       notas.forEach((f, idx) => {
-        this.nota(f, this.musicaModo === "podio" ? 1.1 : 1.7, "sine", 0.028, idx * 0.14);
+        this.nota(f, this.musicaModo === "podio" ? 1.1 : 1.7, "sine", vol, idx * 0.14);
       });
     };
 
