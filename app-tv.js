@@ -124,6 +124,7 @@ const dom = {
   btnTestarVoz: document.getElementById("btn-def-testar-voz"),
   defModoFamilia: document.getElementById("def-modo-familia"),
   defSom: document.getElementById("def-som"),
+  defMusica: document.getElementById("def-musica"),
   defTeste2: document.getElementById("def-teste-2"),
   btnDefTesteSolo: document.getElementById("btn-def-teste-solo"),
 
@@ -187,6 +188,7 @@ function carregarConfigLocalTV() {
     vozToze: "pt",
     vozPtUri: "",
     somAtivo: true,
+    musicaAtiva: false,
     modoTeste2: false,
     modoTeste1: false
   };
@@ -201,6 +203,7 @@ function carregarConfigLocalTV() {
       if (["pt", "cartoon", "mudo"].includes(salvo.vozToze)) base.vozToze = salvo.vozToze;
       if (typeof salvo.vozPtUri === "string") base.vozPtUri = salvo.vozPtUri;
       if (typeof salvo.somAtivo === "boolean") base.somAtivo = salvo.somAtivo;
+      if (typeof salvo.musicaAtiva === "boolean") base.musicaAtiva = salvo.musicaAtiva;
       if (typeof salvo.modoTeste2 === "boolean") base.modoTeste2 = salvo.modoTeste2;
       if (typeof salvo.modoTeste1 === "boolean") base.modoTeste1 = salvo.modoTeste1;
     } else {
@@ -487,6 +490,9 @@ function mostrarTelaTV(nomeEstado) {
 
   toze.definirPalco(nomeEstado.toLowerCase());
   toze.definirVisivel3D(nomeEstado !== "SPLASH");
+  if (nomeEstado === "PODIO") audio.iniciarMusica("podio");
+  else if (["SPLASH", "MENU", "LOBBY", "TABELA"].includes(nomeEstado)) audio.iniciarMusica("lobby");
+  else audio.pararMusica();
   if (nomeEstado === "SPLASH") mostrarVistaSplash("inicio", false);
   focarPadraoTelaTV(nomeEstado);
 }
@@ -521,6 +527,7 @@ function sincronizarCamposDefinicoes() {
   atualizarListaVozesUI(toze.obterVozesPt());
   dom.defModoFamilia.checked = Boolean(app.config.modoFamilia);
   dom.defSom.checked = Boolean(app.config.somAtivo);
+  if (dom.defMusica) dom.defMusica.checked = Boolean(app.config.musicaAtiva);
   dom.defTeste2.checked = Boolean(app.config.modoTeste2);
   if (dom.btnDefTesteSolo) {
     const soloAtivo = Boolean(app.config.modoTeste1);
@@ -558,6 +565,7 @@ function aplicarConfigLocal(cfg) {
   app.config = { ...app.config, ...cfg };
   document.documentElement.dataset.tema = app.config.tema;
   audio.definirAtivo(app.config.somAtivo);
+  audio.definirMusicaAtiva(app.config.musicaAtiva);
   toze.definirSomGlobal(app.config.somAtivo); // Sincroniza mute global com a Mila
   dom.btnSom.setAttribute("aria-pressed", String(Boolean(app.config.somAtivo)));
   dom.btnSom.querySelector(".ico-som-on")?.classList.toggle("is-oculto", !app.config.somAtivo);
@@ -725,6 +733,7 @@ function ligarEventosUI() {
       vozPtUri: dom.defVozPt ? dom.defVozPt.value : "",
       modoFamilia: dom.defModoFamilia.checked,
       somAtivo: dom.defSom.checked,
+      musicaAtiva: Boolean(dom.defMusica?.checked),
       modoTeste2: dom.defTeste2.checked,
       modoTeste1: Boolean(modoTeste1)
     };

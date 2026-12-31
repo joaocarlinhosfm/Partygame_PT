@@ -3,24 +3,26 @@
 Plataforma multiplayer de jogos de sala estilo **Jackbox**, 100% em português de Portugal, construída em **HTML5 + CSS3 + JavaScript (ES Modules)** para correr diretamente na **raiz do GitHub Pages** ligada ao **Firebase Realtime Database** (sem servidor próprio).
 
 ## Destaques da Plataforma
-- **Estúdio Dedicado + Mila 3D:** Barra lateral fixa à esquerda (`280px`) com código da sala, indicador de ronda, balão de fala e apresentador 3D procedural em Three.js (com fallback SVG automático e recuperação de `webglcontextlost`), voz híbrida (*Voz Cartoon*, *Voz Portuguesa* ou *Só legendas*) e silenciamento sincronizado com a TV.
-- **6 Minijogos Completos (335 itens PT-PT):**
+- **Estúdio Dedicado + Mila 3D:** Barra lateral fixa à esquerda (`280px`) com código da sala, indicador de ronda, balão de fala e apresentadora 3D procedural em Three.js (com fallback SVG automático e recuperação de `webglcontextlost`), voz híbrida (*Voz Portuguesa*, *Voz Cartoon* ou *Só legendas*), silenciamento sincronizado e **música ambiente opcional** nas Definições.
+- **8 Minijogos Completos (384 itens PT-PT + desafios procedurais):**
   1. **Quem da Família?** *(3–10 jogadores)* — Votação social sobre a sala com bónus de unanimidade.
   2. **Mentira Pegada** *(3–8 jogadores)* — Bluff sobre factos reais verificados com proteção anti-batota por hash.
-  3. **Roda da Família** *(2–8 jogadores)* — Roda física 3D em Three.js (com fallback Canvas 2D) controlada por *swipe* de força no telemóvel, 18 fatias, painel 4×14, compra de vogais, Escudo, Bancarrota e **Painel Relâmpago** na ronda final.
-  4. **Rabisco Maluco** *(3–8 jogadores)* — Desenho tátil sem borracha com compressão vetorial, replay animado ao vivo na TV e votação de títulos falsos.
+  3. **Roda da Família** *(2–8 jogadores)* — Roda física 3D estilo concurso de TV (números verticais, LEDs animados, câmara dinâmica e paragens com suspense), *swipe* de força no telemóvel, 18 fatias, painel 4×14, compra de vogais, Escudo, Bancarrota e **Painel Relâmpago** na ronda final.
+  4. **Rabisco Maluco** *(3–8 jogadores)* — Desenho tátil sem borracha com compressão vetorial, replay animado suave na TV e votação de títulos falsos.
   5. **Resposta à Tuga** *(3–10 jogadores)* — Duelos de comédia 1v1 em anel, barras percentuais com Goleadas e **Final à Tuga** com distribuição de medalhas (`🥇 🥈 🥉`).
   6. **Trívia à Portuguesa** *(2–10 jogadores)* — Concurso rápido `A ▲ / B ◆ / C ● / D ■` sem escrita em 11 categorias divertidas, ajuda única **50/50 da Mila**, séries de acertos e **Aposta Final**.
+  7. **Bomba à Tuga** *(2–10 jogadores)* — Batata quente em tempo real com 5 tipos de micro-desafios rápidos, botão **Agitar** para acelerar o pavio e vibração no telemóvel.
+  8. **Leilão Maluco** *(2–10 jogadores)* — Leilão ao vivo de 24 caixas mistério com **pistas secretas** (`privado/$uid`), martelo reiniciado a cada lance e alerta quando ultrapassam o teu lance.
 - **Multiplayer Online Configurado:** Já pré-ligado ao projeto Firebase **`partygame-pt`** com autenticação anónima, proteção de pontuações, nós privados por jogador (`privado/$uid`) e buffer circular de reações (8 slots fixos).
 - **Avatares 3D Personalizáveis + Praça estilo Wii:** Antes de entrar na sala, cada jogador personaliza o seu boneco 3D (12 animais, 8 cores e 6 acessórios) que passeia livremente na praça do Lobby e aparece em retratos/pódio em todos os ecrãs.
-- **PWA Instalável (Android & iOS) + Logotipo Próprio:** Assim que um familiar lê o código QR (`jogar.html?sala=XXXX`) pela primeira vez, surge o convite de instalação em 1 toque no Android (`beforeinstallprompt` + `sw.js`) e o guia visual de *Adicionar ao ecrã principal* no iOS/Safari.
+- **PWA Instalável (Mobile & Android TV) + Banner 16:9:** Manifest mobile (`manifest.webmanifest`) e manifest de TV (`manifest-tv.webmanifest` em `fullscreen`/`landscape`), navegação D-pad para Android TV, `tv-banner.png` (`1280×720`) e `sw.js`.
 
 ---
 
 ## 1. Como Jogar (TV + Telemóveis)
 
 1. **Na TV / PC ligado à TV:** abre `index.html` (no link do teu GitHub Pages ou num servidor local). O badge *"Modo local"* não deve aparecer na barra superior — sinal de que o Firebase está ativo.
-2. Clica em **Abrir sala** e escolhe um dos 6 jogos.
+2. Escolhe **Modo de jogo** (abre logo a sala num jogo sorteado) ou **Jogo individual** (escolhe qualquer um dos 8 jogos).
 3. **Nos telemóveis da família:** apontam a câmara para o **Código QR** no Lobby (ou abrem `jogar.html` e escrevem o código de 4 letras exibido na **barra lateral esquerda do estúdio**, acima da Mila).
 4. Cada jogador introduz o nome (até 14 caracteres) e personaliza o seu avatar 3D (animal, cor e acessório). O primeiro jogador a entrar torna-se **VIP** (transferido automaticamente para o próximo jogador ativo se o VIP perder ligação) e pode trocar de jogo, ajustar tempo/rondas e iniciar ou pausar a partida pelo telemóvel.
 5. **Testes rápidos com 2 telemóveis:** *Roda da Família* e *Trívia à Portuguesa* arrancam logo com **2 jogadores**; para os restantes jogos, ativa **Permitir 2 jogadores** em **Definições (⚙️)** na TV.
@@ -162,7 +164,9 @@ Se precisares de testar offline no mesmo computador sem tocar na Firebase, limpa
 | :--- | :--- |
 | `logo-serao.svg` | Logotipo vetorial oficial da plataforma (TV Festa Néon + monograma SF) |
 | `manifest.webmanifest` | Manifesto PWA do comando móvel (`standalone`, `portrait`, ícones Android/iOS) |
-| `sw.js` | Service Worker para elegibilidade de instalação PWA e cache offline do comando |
+| `manifest-tv.webmanifest` | Manifesto PWA da TV / Android TV (`fullscreen`, `landscape`) |
+| `tv-banner.png` | Banner horizontal `1280×720` (16:9) para Android TV / PWABuilder |
+| `sw.js` | Service Worker (`v20`) para elegibilidade de instalação PWA e cache offline |
 | `icon-192.png` | Ícone PWA padrão `192×192` para Android / Chromium |
 | `icon-512.png` | Ícone PWA de alta resolução `512×512` |
 | `icon-maskable-512.png` | Ícone adaptativo `512×512` com zona de segurança para recortes circulares Android |
@@ -170,20 +174,22 @@ Se precisares de testar offline no mesmo computador sem tocar na Firebase, limpa
 | `index.html` | Ecrã principal da TV + estúdio lateral da Mila 3D (`280px`) + modais acessíveis |
 | `jogar.html` | Comando móvel responsivo (1 coluna, alvos táteis `≥ 44×44px`, personalizador de avatar 3D) |
 | `estilos-base.css` | Tokens 4pt, temas (*Festa Néon* / *Tabuleiro Quente*) e transições CSS |
-| `estilos-telas.css` | Estúdio lateral (`280px`) + praça Wii + palco TV `1fr` + layout mobile + estilos dos 6 jogos |
+| `estilos-telas.css` | Estúdio lateral (`280px`) + praça Wii + palco TV `1fr` + layout mobile + fundos dinâmicos e estilos dos 8 jogos |
 | `motor-firebase.js` | Configuração Firebase (`partygame-pt`), sincronização de relógio (`serverTimeOffset`), nós `privado/$uid`, reações rotativas (8 slots) e fallback local |
-| `motor-core.js` | Catálogo dos 6 jogos, Web Audio API partilhado, QR SVG, `GestorTimers` pausável e FX Canvas |
+| `motor-core.js` | Catálogo dos 8 jogos, Web Audio API (SFX + música ambiente opcional), QR SVG, `GestorTimers` pausável e FX Canvas |
 | `motor-apresentador.js` | Mila 3D (Three.js + fallback SVG + `webglcontextlost`) e voz híbrida PT-PT com seletor |
 | `motor-avatares-3d.js` | Avatares 3D procedurais (12 animais, 8 cores, 6 acessórios), retratos em cache e palcos partilhados |
-| `motor-roda-3d.js` | Roda 3D em Three.js da *Roda da Família* com textura `1024×1024`, pinos e fallback 2D |
-| `dados-apresentador.js` | Guião dinâmico PT-PT da Mila (40 eventos) |
-| `app-tv.js` | Núcleo da TV (Lobby com praça Wii, transferência automática de VIP, Pausa real, Tabela, Pódio, Focus Trap) delegando os 6 jogos |
-| `app-mobile.js` | Máquina de estados mobile, proteção contra saída acidental, limite de sala, painel VIP e reconexão |
+| `motor-roda-3d.js` | Roda 3D em Three.js da *Roda da Família* (LEDs, PMREM, números verticais, câmara dinâmica e fallback 2D) |
+| `dados-apresentador.js` | Guião unificado PT-PT da Mila (49 eventos, sem restrição de modo) |
+| `app-tv.js` | Núcleo da TV (Lobby com praça Wii, transferência automática de VIP, D-pad Android TV, Pausa real, Tabela, Pódio) delegando os 8 jogos |
+| `app-mobile.js` | Máquina de estados mobile, proteção contra saída acidental, alertas táteis, limite de sala, painel VIP e reconexão |
 | `jogo-quem-familia.js` | Módulo completo do Jogo 1 (*Quem da Família?*) |
 | `jogo-mentira-pegada.js` | Módulo completo do Jogo 2 (*Mentira Pegada*) |
 | `jogo-roda-sorte.js` | Módulo completo do Jogo 3 (*Roda da Família*: roda 3D/2D de 18 fatias, painel 4×14, *swipe* e Relâmpago) |
 | `jogo-rabisco-maluco.js` | Módulo completo do Jogo 4 (*Rabisco Maluco*: canvas vetorial sem borracha, replay e bluff) |
 | `jogo-resposta-tuga.js` | Módulo completo do Jogo 5 (*Resposta à Tuga*: duelos 1v1 em anel, goleadas e final medalhas) |
 | `jogo-trivia-tuga.js` | Módulo completo do Jogo 6 (*Trívia à Portuguesa*: `A/B/C/D`, 50/50, séries e Aposta Final) |
-| `dados-perguntas.js` | 335 itens PT-PT (50 QF + 35 MP + 60 RS + 45 RM + 68 RT + 77 Trívia em 11 categorias) |
+| `jogo-bomba-tuga.js` | Módulo completo do Jogo 7 (*Bomba à Tuga*: batata quente em tempo real, 5 micro-desafios e botão Agitar) |
+| `jogo-leilao-maluco.js` | Módulo completo do Jogo 8 (*Leilão Maluco*: caixas mistério ao vivo com pistas secretas `privado/$uid`) |
+| `dados-perguntas.js` | 384 itens PT-PT (50 QF + 35 MP + 85 RS + 45 RM + 68 RT + 77 Trívia + 24 Lotes de Leilão) |
 | `README.md` | Documentação operacional, checklist de segurança Firebase e guia de publicação |

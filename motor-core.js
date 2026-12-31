@@ -235,13 +235,67 @@ export function renderizarQrCode(container, urlDestino) {
 }
 
 // ==========================================================================
-// SINTETIZADOR DE ÁUDIO WEB AUDIO API (PARTILHADO COM TÓ-ZÉ)
+// SINTETIZADOR DE ÁUDIO WEB AUDIO API (PARTILHADO COM A MILA)
 // ==========================================================================
 class MotorAudio {
   constructor() {
     this.ctx = null;
     this.saida = null;
     this.ativo = true;
+    this.musicaAtiva = false;
+    this.musicaTimer = 0;
+    this.musicaPasso = 0;
+    this.musicaModo = "lobby";
+  }
+
+  definirMusicaAtiva(v) {
+    this.musicaAtiva = Boolean(v);
+    if (!this.musicaAtiva || !this.ativo) {
+      this.pararMusica();
+    } else {
+      this.iniciarMusica(this.musicaModo);
+    }
+  }
+
+  pararMusica() {
+    clearInterval(this.musicaTimer);
+    this.musicaTimer = 0;
+  }
+
+  iniciarMusica(modo = "lobby") {
+    this.musicaModo = modo;
+    if (!this.musicaAtiva || !this.ativo) return;
+    if (this.musicaTimer) return;
+    this.desbloquear();
+
+    // Progressão quente e subtil de estúdio (sem cansar os ouvidos)
+    const acordes = {
+      lobby: [
+        [261.63, 329.63, 392.00], // C
+        [220.00, 261.63, 329.63], // Am
+        [174.61, 220.00, 261.63], // F
+        [196.00, 246.94, 293.66]  // G
+      ],
+      podio: [
+        [261.63, 329.63, 392.00, 523.25],
+        [293.66, 369.99, 440.00, 587.33],
+        [329.63, 415.30, 493.88, 659.25],
+        [261.63, 329.63, 392.00, 523.25]
+      ]
+    };
+
+    const tocarCompasso = () => {
+      if (!this.musicaAtiva || !this.ativo || !this.ctx || this.ctx.state !== "running") return;
+      const seq = acordes[this.musicaModo] || acordes.lobby;
+      const notas = seq[this.musicaPasso % seq.length];
+      this.musicaPasso += 1;
+      notas.forEach((f, idx) => {
+        this.nota(f, this.musicaModo === "podio" ? 1.1 : 1.7, "sine", 0.028, idx * 0.14);
+      });
+    };
+
+    tocarCompasso();
+    this.musicaTimer = setInterval(tocarCompasso, 1900);
   }
 
   obterContexto() {
@@ -279,6 +333,8 @@ class MotorAudio {
 
   definirAtivo(v) {
     this.ativo = Boolean(v);
+    if (!this.ativo) this.pararMusica();
+    else if (this.musicaAtiva) this.iniciarMusica(this.musicaModo);
   }
 
   nota(freq, duracao = 0.12, tipo = "triangle", volume = 0.22, atraso = 0) {
