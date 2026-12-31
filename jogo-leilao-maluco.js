@@ -39,7 +39,13 @@ export const JOGO_LEILAO_MALUCO = {
   gerenciaProprioFluxoTV: true,
 
   obterTotalRondas(config) {
-    return Math.min(6, Math.max(4, config.totalRondas || 5));
+    const r = Number(config.totalRondas || 10);
+    return Math.min(12, Math.max(10, r));
+  },
+
+  deveMostrarTabela(rondaNum) {
+    // Mostra a classificação apenas a meio do leilão (ronda 5) com o dinheiro de cada jogador
+    return rondaNum === 5;
   },
 
   prepararRonda({ numero, totalRondas, usadasSet, config, jogadoresLista, sessaoJogo }) {
@@ -350,8 +356,10 @@ export const JOGO_LEILAO_MALUCO = {
         tipo: lote.tipo
       };
       for (const uid of Object.keys(jogadores)) {
-        pontosGanhos[uid] = 0;
-        resumos[uid] = "Ninguém licitou neste lote.";
+        const pontosAtuais = Number(jogadores[uid]?.pontos || 0);
+        const saldoFinal = st.saldosMoedas[uid] ?? 0;
+        pontosGanhos[uid] = saldoFinal - pontosAtuais;
+        resumos[uid] = `Ninguém licitou. Saldo atual: ${saldoFinal} moedas.`;
         estatisticasDelta[uid] = {};
       }
       ctx.audio.tocar("mentira");
@@ -420,17 +428,17 @@ export const JOGO_LEILAO_MALUCO = {
 
       for (const uid of Object.keys(jogadores)) {
         estatisticasDelta[uid] = {};
+        const pontosAtuais = Number(jogadores[uid]?.pontos || 0);
+        const saldoFinal = st.saldosMoedas[uid] ?? 0;
+        pontosGanhos[uid] = saldoFinal - pontosAtuais;
         if (uid === vencedorUid) {
-          pontosGanhos[uid] = lucro >= 0 ? lucro + 200 : Math.max(-250, lucro);
           resumos[uid] = (lucro >= 0
-            ? `Ganhaste "${lote.nome}"! Lucro real: +${lucro} moedas!`
-            : `Pagaste ${precoPago} por "${lote.nome}" (${valorReal} moedas).`) + detalheExtra;
+            ? `Ganhaste "${lote.nome}"! Saldo: ${saldoFinal} moedas (+${lucro}).`
+            : `Pagaste ${precoPago} por "${lote.nome}" (${valorReal}). Saldo: ${saldoFinal} moedas.`) + detalheExtra;
         } else if (uid === vitimaImpostoUid && valorImposto > 0) {
-          pontosGanhos[uid] = -valorImposto;
-          resumos[uid] = `💸 ${nomeVenc} cobrou-te ${valorImposto} moedas de imposto!`;
+          resumos[uid] = `💸 ${nomeVenc} cobrou-te ${valorImposto} moedas de imposto! Saldo: ${saldoFinal} moedas.`;
         } else {
-          pontosGanhos[uid] = 0;
-          resumos[uid] = `${nomeVenc} levou "${lote.nome}" por ${precoPago} moedas.`;
+          resumos[uid] = `${nomeVenc} levou "${lote.nome}". Saldo: ${saldoFinal} moedas.`;
         }
       }
 
@@ -447,7 +455,7 @@ export const JOGO_LEILAO_MALUCO = {
     try {
       await ctx.aplicarPontosRonda({ pontosGanhos, resumos, estatisticasDelta });
     } catch (e) {
-      console.error("Erro ao aplicar pontos Leilão Maluco:", e);
+      console.error("Erro ao aplicar saldos Leilão Maluco:", e);
     }
 
     if (ctx.timers.geracao !== gen || ctx.obterSala()?.meta?.estado !== "RONDA") return;
@@ -476,8 +484,8 @@ export const JOGO_LEILAO_MALUCO = {
     const rico = ordenados[0] || { avatar: "💰", nome: "?", pontos: 0 };
     const vice = ordenados[1] || rico;
     return [
-      { titulo: "🏆 Magnata da Sala", avatar: rico.avatar, nome: rico.nome, detalhe: `Fechou o leilão com ${rico.pontos || 0} pts` },
-      { titulo: "🎭 Rei do Blefe", avatar: vice.avatar, nome: vice.nome, detalhe: "Fez todos suar nos lances" }
+      { titulo: "🏆 Magnata da Sala", avatar: rico.avatar, nome: rico.nome, detalhe: `Venceu com 🪙 ${rico.pontos || 0} moedas` },
+      { titulo: "🎭 Rei do Blefe", avatar: vice.avatar, nome: vice.nome, detalhe: `2.º lugar com 🪙 ${vice.pontos || 0} moedas` }
     ];
   },
 
