@@ -49,77 +49,232 @@ function tileCoords(casa) {
   };
 }
 
+function rotacaoCasaParaCentro(casa) {
+  const canto = casa.row === 1 && casa.col === 1
+    || casa.row === 1 && casa.col === 6
+    || casa.row === 6 && casa.col === 1
+    || casa.row === 6 && casa.col === 6;
+  if (canto) return 0; // Cantos rodam o conteúdo na textura a 45° para o bloco 3D alinhar perfeito
+  if (casa.row === 6) return 0;            // Baixo -> faixa em cima (-Z, virada para o centro)
+  if (casa.row === 1) return Math.PI;      // Topo -> faixa em baixo (+Z, virada para o centro)
+  if (casa.col === 1) return -Math.PI / 2; // Esquerda -> faixa à direita (+X, virada para o centro)
+  if (casa.col === 6) return Math.PI / 2;  // Direita -> faixa à esquerda (-X, virada para o centro)
+  return 0;
+}
+
+function anguloTextoCanto(casa) {
+  if (casa.row === 6 && casa.col === 6) return -Math.PI / 4;     // Inferior direito -> olha p/ centro
+  if (casa.row === 6 && casa.col === 1) return Math.PI / 4;      // Inferior esquerdo -> olha p/ centro
+  if (casa.row === 1 && casa.col === 1) return (3 * Math.PI) / 4;// Superior esquerdo -> olha p/ centro
+  if (casa.row === 1 && casa.col === 6) return (-3 * Math.PI) / 4;// Superior direito -> olha p/ centro
+  return 0;
+}
+
 function criarTexturaCasa(casa) {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext("2d");
 
-  // Fundo diferenciado por tipo de casa para leitura imediata na TV
-  const fundos = {
-    partida: ["#14532d", "#052e16"],
-    algarve: ["#78350f", "#451a03"],
-    esquadra: ["#334155", "#0f172a"],
-    ir_esquadra: ["#7f1d1d", "#450a0a"],
-    carta: ["#4c1d95", "#2e1065"],
-    imposto: ["#7f1d1d", "#3b0a0a"]
-  };
-  const [f1, f2] = fundos[casa.tipo] || ["#243356", "#151f38"];
-  const bg = ctx.createLinearGradient(0, 0, 0, 256);
-  bg.addColorStop(0, f1);
-  bg.addColorStop(1, f2);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 256, 256);
+  const eCanto = ["partida", "esquadra", "algarve", "ir_esquadra"].includes(casa.tipo);
+  const eProp = casa.tipo === "prop";
 
-  // Moldura interior refinada
-  ctx.strokeStyle = "rgba(255,255,255,0.22)";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(8, 8, 240, 240);
+  if (eCanto) {
+    // 4 Cantos com fundos únicos e ilustração rodada 45° para o centro
+    const estilos = {
+      partida: { f1: "#16a34a", f2: "#14532d", borda: "#fde047", sub: "RECEBE +200€", seta: true },
+      esquadra: { f1: "#ea580c", f2: "#9a3412", borda: "#e2e8f0", sub: "VISITA / PRESO", grades: true },
+      algarve: { f1: "#0284c7", f2: "#0369a1", borda: "#fde047", sub: "POTE GRÁTIS", sol: true },
+      ir_esquadra: { f1: "#dc2626", f2: "#7f1d1d", borda: "#fecaca", sub: "CASA 5!", listras: true }
+    };
+    const st = estilos[casa.tipo];
+    const grad = ctx.createRadialGradient(128, 128, 18, 128, 128, 185);
+    grad.addColorStop(0, st.f1);
+    grad.addColorStop(1, st.f2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
 
-  // Faixa de cor metálica no topo
-  ctx.fillStyle = casa.cor || "#64748b";
-  ctx.fillRect(0, 0, 256, 62);
-  const brilho = ctx.createLinearGradient(0, 0, 0, 62);
-  brilho.addColorStop(0, "rgba(255,255,255,0.34)");
-  brilho.addColorStop(0.55, "rgba(255,255,255,0.06)");
-  brilho.addColorStop(1, "rgba(0,0,0,0.2)");
-  ctx.fillStyle = brilho;
-  ctx.fillRect(0, 0, 256, 62);
+    if (st.listras) {
+      ctx.save();
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      for (let i = -256; i < 512; i += 44) {
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 20, 0);
+        ctx.lineTo(i - 236, 256);
+        ctx.lineTo(i - 256, 256);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
 
-  // Linha dourada separadora abaixo da faixa
-  ctx.fillStyle = "rgba(255,255,255,0.35)";
-  ctx.fillRect(0, 60, 256, 3);
+    if (st.grades) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(15,23,42,0.55)";
+      ctx.lineWidth = 8;
+      for (let gx = 68; gx <= 188; gx += 30) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 52);
+        ctx.lineTo(gx, 204);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  let yNome = 132;
-  if (casa.icone) {
-    ctx.font = "58px sans-serif";
-    ctx.fillText(casa.icone, 128, 112);
-    yNome = 172;
-  }
+    if (st.sol) {
+      ctx.save();
+      ctx.fillStyle = "rgba(253,224,71,0.3)";
+      ctx.beginPath();
+      ctx.arc(128, 128, 76, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
 
-  // Nome curto com sombra discreta para contraste
-  ctx.fillStyle = "rgba(0,0,0,0.45)";
-  ctx.font = "800 33px system-ui, -apple-system, sans-serif";
-  ctx.fillText(casa.curto || casa.nome, 128, yNome + 2, 224);
-  ctx.fillStyle = "#f8fafc";
-  ctx.fillText(casa.curto || casa.nome, 128, yNome, 224);
+    ctx.strokeStyle = st.borda;
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, 240, 240);
 
-  // Preço ou imposto em destaque
-  if (casa.preco) {
-    ctx.fillStyle = "rgba(15,23,42,0.72)";
-    ctx.fillRect(46, 198, 164, 38);
-    ctx.strokeStyle = "rgba(250,204,21,0.55)";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(46, 198, 164, 38);
+    ctx.save();
+    ctx.translate(128, 128);
+    ctx.rotate(anguloTextoCanto(casa));
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    if (casa.icone) {
+      ctx.font = "64px sans-serif";
+      ctx.fillText(casa.icone, 0, -34);
+    }
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 32px system-ui, sans-serif";
+    ctx.fillText(casa.curto.toUpperCase(), 0, 24, 186);
+    ctx.fillStyle = st.borda;
+    ctx.font = "800 20px system-ui, sans-serif";
+    ctx.fillText(st.sub, 0, 56, 190);
+    if (st.seta) {
+      ctx.fillStyle = "#ef4444";
+      ctx.font = "900 30px sans-serif";
+      ctx.fillText("⬅", 0, 86);
+    }
+    ctx.restore();
+  } else if (eProp) {
+    // Propriedade normal: carta clara de alto contraste estilo Monopoly clássico
+    ctx.fillStyle = "#f1f5f0";
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Moldura preta/escura limpa
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, 248, 248);
+
+    // Faixa de cor vibrante virada para o centro (-Z = topo da textura)
+    ctx.fillStyle = casa.cor || "#64748b";
+    ctx.fillRect(8, 8, 240, 68);
+    const brilho = ctx.createLinearGradient(0, 8, 0, 76);
+    brilho.addColorStop(0, "rgba(255,255,255,0.34)");
+    brilho.addColorStop(1, "rgba(0,0,0,0.14)");
+    ctx.fillStyle = brilho;
+    ctx.fillRect(8, 8, 240, 68);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(8, 76, 240, 5);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "900 34px system-ui, -apple-system, sans-serif";
+    ctx.fillText(casa.curto || casa.nome, 128, 134, 220);
+
+    // Caixa do preço na base exterior
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(46, 184, 164, 46);
+    ctx.fillStyle = "#fde047";
+    ctx.font = "800 30px ui-monospace, monospace";
+    ctx.fillText(`${casa.preco}€`, 128, 208);
+  } else if (casa.tipo === "carta") {
+    // Sorte / Azar: fundo roxo/laranja vivo com "?" gigante
+    const grad = ctx.createLinearGradient(0, 0, 256, 256);
+    grad.addColorStop(0, casa.id === 2 ? "#f97316" : "#7c3aed");
+    grad.addColorStop(1, casa.id === 2 ? "#c2410c" : "#4c1d95");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 10;
+    ctx.strokeRect(10, 10, 236, 236);
+    ctx.setLineDash([12, 8]);
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = "rgba(255,255,255,0.65)";
+    ctx.strokeRect(24, 24, 208, 208);
+    ctx.setLineDash([]);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 28px system-ui, sans-serif";
+    ctx.fillText("SORTE / AZAR", 128, 60, 200);
+    ctx.fillStyle = "#fde047";
+    ctx.font = "900 120px system-ui, sans-serif";
+    ctx.fillText("?", 128, 154);
+  } else if (casa.tipo === "transp") {
+    // Transportes (Metro / CP): fundo grafite/prata contrastado
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, "#0ea5e9");
+    grad.addColorStop(0.32, "#0284c7");
+    grad.addColorStop(0.33, "#1e293b");
+    grad.addColorStop(1, "#0f172a");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    ctx.strokeStyle = "#7dd3fc";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, 244, 244);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 26px system-ui, sans-serif";
+    ctx.fillText("TRANSPORTE", 128, 44, 210);
+    ctx.font = "68px sans-serif";
+    ctx.fillText(casa.icone || "🚆", 128, 122);
+    ctx.font = "900 32px system-ui, sans-serif";
+    ctx.fillText(casa.curto, 128, 174, 216);
     ctx.fillStyle = "#fde047";
     ctx.font = "800 28px ui-monospace, monospace";
-    ctx.fillText(`${casa.preco}€`, 128, 218);
-  } else if (casa.valor) {
-    ctx.fillStyle = "#fca5a5";
-    ctx.font = "800 28px ui-monospace, monospace";
-    ctx.fillText(`-${casa.valor}€`, 128, 218);
+    ctx.fillText(`${casa.preco}€`, 128, 216);
+  } else {
+    // Impostos (IRS / Multa): fundo vermelho/âmbar listrado de alerta
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0, "#b91c1c");
+    grad.addColorStop(1, "#450a0a");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(0, 0, 256, 26);
+    ctx.fillStyle = "#0f172a";
+    for (let x = -20; x < 280; x += 40) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 20, 0);
+      ctx.lineTo(x + 6, 26);
+      ctx.lineTo(x - 14, 26);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    ctx.strokeStyle = "#fca5a5";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(6, 6, 244, 244);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "62px sans-serif";
+    ctx.fillText(casa.icone || "💸", 128, 96);
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 34px system-ui, sans-serif";
+    ctx.fillText(casa.curto.toUpperCase(), 128, 158, 216);
+    ctx.fillStyle = "#fde047";
+    ctx.font = "900 32px ui-monospace, monospace";
+    ctx.fillText(`-${casa.valor}€`, 128, 206);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -167,40 +322,70 @@ function criarTexturaFeltroCentro() {
   c.height = 512;
   const ctx = c.getContext("2d");
 
-  // Feltro esmeralda-azul de estúdio de TV
+  // Feltro esmeralda-azul suave (dá destaque às cartas brancas e coloridas da borda)
   const grad = ctx.createRadialGradient(256, 256, 36, 256, 256, 360);
   grad.addColorStop(0, "#155e75");
-  grad.addColorStop(0.55, "#0f3d52");
+  grad.addColorStop(0.6, "#0f3d52");
   grad.addColorStop(1, "#081c2b");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
   // Moldura dupla dourada
-  ctx.strokeStyle = "rgba(250, 204, 21, 0.42)";
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.45)";
   ctx.lineWidth = 6;
-  ctx.strokeRect(20, 20, 472, 472);
-  ctx.strokeStyle = "rgba(250, 204, 21, 0.2)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(34, 34, 444, 444);
-
-  // Círculo central sutil onde os dados caem
-  ctx.beginPath();
-  ctx.arc(256, 256, 155, 0, Math.PI * 2);
+  ctx.strokeRect(18, 18, 476, 476);
   ctx.strokeStyle = "rgba(250, 204, 21, 0.22)";
-  ctx.lineWidth = 3;
-  ctx.stroke();
+  ctx.lineWidth = 2;
+  ctx.strokeRect(30, 30, 452, 452);
 
+  // Espaço do baralho Sorte (laranja) — canto inferior esquerdo diagonal
+  const desenharBaralho = (x, y, ang, cor1, cor2, rotulo, simbolo) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    ctx.fillRect(-62, -38, 128, 82);
+    const dg = ctx.createLinearGradient(-64, -40, 64, 40);
+    dg.addColorStop(0, cor1);
+    dg.addColorStop(1, cor2);
+    ctx.fillStyle = dg;
+    ctx.fillRect(-64, -40, 128, 80);
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(-58, -34, 116, 68);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 34px system-ui, sans-serif";
+    ctx.fillText(simbolo, 0, -4);
+    ctx.fillStyle = "#fef08a";
+    ctx.font = "800 13px system-ui, sans-serif";
+    ctx.fillText(rotulo, 0, 22);
+    ctx.restore();
+  };
+
+  desenharBaralho(128, 376, -0.68, "#f97316", "#c2410c", "SORTE", "?");
+  desenharBaralho(384, 136, -0.68, "#7c3aed", "#4c1d95", "AZAR", "⚡");
+
+  // Faixa diagonal vermelha/dourada estilo Monopoly clássico
   ctx.save();
   ctx.translate(256, 256);
-  ctx.rotate(-0.18);
+  ctx.rotate(-0.68);
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  ctx.fillRect(-194, -36, 392, 80);
+  const bgLogo = ctx.createLinearGradient(-196, -40, 196, 40);
+  bgLogo.addColorStop(0, "#dc2626");
+  bgLogo.addColorStop(1, "#991b1b");
+  ctx.fillStyle = bgLogo;
+  ctx.fillRect(-196, -40, 392, 80);
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(-192, -36, 384, 72);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(250, 204, 21, 0.28)";
-  ctx.font = "900 56px system-ui, sans-serif";
-  ctx.fillText("PATRÃO", 0, -28);
-  ctx.fillStyle = "rgba(248, 250, 252, 0.22)";
-  ctx.font = "800 34px system-ui, sans-serif";
-  ctx.fillText("À TUGA", 0, 28);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 40px system-ui, sans-serif";
+  ctx.fillText("PATRÃO À TUGA", 0, 1);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);
@@ -622,6 +807,7 @@ export async function montarPatrao3D(canvas, casas) {
 
       const bloco = new THREE.Mesh(new THREE.BoxGeometry(1.88, TILE_Y_TOP, 1.88), mats);
       bloco.position.set(x, TILE_Y_TOP / 2, z);
+      bloco.rotation.y = rotacaoCasaParaCentro(casa);
       bloco.receiveShadow = true;
       bloco.castShadow = true;
       scene.add(bloco);
