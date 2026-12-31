@@ -3,6 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    if (navigator.userAgent.includes("SeraoTV-APK")) {
+      document.querySelector('meta[name="viewport"]').setAttribute("content", "width=1280, user-scalable=no");
+    }
+  </script>
   <title>Serão em Família — TV</title>
   <meta name="theme-color" content="#0d1326">
   <link rel="icon" type="image/svg+xml" href="logo-serao.svg">

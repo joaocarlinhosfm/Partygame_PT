@@ -11,8 +11,8 @@ android {
         applicationId = "pt.seraoemfamilia.tv"
         minSdk = 23
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
 
     buildTypes {
