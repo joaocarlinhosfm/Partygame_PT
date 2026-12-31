@@ -22,6 +22,8 @@ let tentandoMontar3D = false;
 let propsPainelAbertoMobile = false;
 let estadoFxAnteriorTV = null;
 
+const SALDO_INICIAL = 500;
+
 // Deteção de abanão no telemóvel (DeviceMotionEvent com suporte iOS + fallback toque)
 let listenerAbanarAtivo = null;
 let ultimoAbanarMs = 0;
@@ -232,11 +234,11 @@ function garantirSessaoPatrao(sessaoJogo, jogadoresLista, reiniciar = false) {
   }
   const p = sessaoJogo.patrao;
   for (const j of jogadoresLista) {
-    if (p.saldos[j.uid] === undefined) p.saldos[j.uid] = 1500;
+    if (p.saldos[j.uid] === undefined) p.saldos[j.uid] = SALDO_INICIAL;
     if (p.posicoes[j.uid] === undefined) p.posicoes[j.uid] = 0;
     if (p.presos[j.uid] === undefined) p.presos[j.uid] = 0;
     if (p.cartasSaida[j.uid] === undefined) p.cartasSaida[j.uid] = 0;
-    if (p.patrimonioAnterior[j.uid] === undefined) p.patrimonioAnterior[j.uid] = 1500;
+    if (p.patrimonioAnterior[j.uid] === undefined) p.patrimonioAnterior[j.uid] = SALDO_INICIAL;
   }
   return p;
 }
@@ -264,13 +266,13 @@ export const JOGO_PATRAO_TUGA = {
   gerenciaProprioFluxoTV: true,
 
   obterTotalRondas(config) {
-    const r = Number(config.totalRondas || 8);
-    return Math.min(12, Math.max(8, r));
+    const r = Number(config.totalRondas || 12);
+    return Math.min(16, Math.max(12, r));
   },
 
   deveMostrarTabela(rondaNum) {
-    // Mostra a classificação apenas a meio (ronda 4); nas outras segue direto para manter a emoção no tabuleiro 3D
-    return rondaNum === 4;
+    // Mostra a classificação apenas a meio (ronda 6); nas outras segue direto para manter a emoção no tabuleiro 3D
+    return rondaNum === 6;
   },
 
   prepararRonda({ numero, totalRondas, config, jogadoresLista, sessaoJogo }) {
@@ -543,9 +545,35 @@ export const JOGO_PATRAO_TUGA = {
     const st = ctx.estadoLocal;
     if (st.aProcessar || (st.fase !== "PT_LANCAR" && st.fase !== "PT_PRESO") || st.ordemTurnos[st.indiceTurno] !== uid) return;
     st.aProcessar = true;
+    const sala = ctx.obterSala();
+    const nome = sala?.jogadores?.[uid]?.nome || "Jogador";
     try {
       const [d1, d2] = rolarDados();
       st.dados = [d1, d2];
+      const eDuplo = d1 === d2;
+
+      if (eDuplo) {
+        st.duplosSeguidos = (st.duplosSeguidos || 0) + 1;
+        if (st.duplosSeguidos >= 3) {
+          // 3 duplos seguidos -> direto para a Esquadra
+          st.duplosSeguidos = 0;
+          st.jogaOutraVez = false;
+          st.posicoes[uid] = 10;
+          st.casaDestaqueId = 10;
+          st.presos[uid] = 2;
+          st.avisoCentro = `🚨 3 duplos seguidos! ${nome} foi direto para a Esquadra!`;
+          ctx.audio.tocar("erro");
+          ctx.toze.falarEvento("pt_prisao", { nome });
+          await this.publicar(ctx, "PT_MOVER", 2800);
+          this.agendarProximoTurno(ctx, 2900);
+          return;
+        }
+        st.jogaOutraVez = true;
+      } else {
+        st.duplosSeguidos = 0;
+        st.jogaOutraVez = false;
+      }
+
       ctx.audio.tocar("clique");
       await this.moverJogador(ctx, uid, d1 + d2);
     } finally {
@@ -575,13 +603,24 @@ export const JOGO_PATRAO_TUGA = {
 
     const casa = CASAS_PATRAO[novaPos];
     const tempoMovimentoMs = Math.max(4600, 2350 + passos * 260);
-    st.avisoCentro = `${nome} tirou ${passos} e caiu em ${casa.nome}${msgExtra}`;
+    const duploTxt = st.jogaOutraVez ? " · DUPLO (joga outra vez!)" : "";
+    st.avisoCentro = `${nome} tirou ${passos} e caiu em ${casa.nome}${msgExtra}${duploTxt}`;
     await this.publicar(ctx, "PT_MOVER", tempoMovimentoMs);
 
     ctx.timers.agendar(async () => {
       if (ctx.timers.geracao !== gen || st.rondaConcluida) return;
       await this.resolverCasa(ctx, uid, casa);
     }, tempoMovimentoMs + 120);
+  },
+
+  calcularValorOPA(casa, prop, propriedades, uid) {
+    if (!casa || !casa.preco || !prop || !prop.dono || prop.dono === uid) return 0;
+    if ((prop.nivel || 0) > 0) return 0;
+    if (casa.tipo === "prop" && casa.grupo) {
+      const qtdDono = contarDoGrupo(propriedades, casa.grupo, prop.dono);
+      if (qtdDono >= totalDoGrupo(casa.grupo)) return 0; // Não permite OPA em monopólio fechado
+    }
+    return Math.round((casa.preco * 1.5) / 5) * 5;
   },
 
   async resolverCasa(ctx, uid, casa) {
@@ -612,6 +651,8 @@ export const JOGO_PATRAO_TUGA = {
     }
 
     if (casa.tipo === "ir_esquadra") {
+      st.duplosSeguidos = 0;
+      st.jogaOutraVez = false;
       st.posicoes[uid] = 10;
       st.casaDestaqueId = 10;
       st.presos[uid] = 2;
@@ -670,14 +711,28 @@ export const JOGO_PATRAO_TUGA = {
     // Pagar renda a outro jogador
     const renda = calcularRendaCasa(casa, prop, st.propriedades, st.eventoAtivo);
     const donoNome = sala?.jogadores?.[prop.dono]?.nome || "Dono";
+    let pago = 0;
     if (renda <= 0) {
       st.avisoCentro = `🚧 Greve! ${nome} não pagou renda em ${casa.nome}!`;
     } else {
-      const pago = this.cobrarComLiquidacao(st, uid, renda, prop.dono);
+      pago = this.cobrarComLiquidacao(st, uid, renda, prop.dono);
       st.avisoCentro = `💶 ${nome} pagou ${fmtEur(pago)} de renda a ${donoNome}!`;
       ctx.audio.tocar("moeda");
       ctx.toze.falarEvento("pt_renda", { nome, dono: donoNome, valor: fmtEur(pago) });
     }
+
+    // Oportunidade de Compra Forçada (OPA 1,5×) se rival não tem monopólio nem melhorias
+    const valorOPA = this.calcularValorOPA(casa, prop, st.propriedades, uid);
+    if (valorOPA > 0 && (st.saldos[uid] || 0) >= valorOPA) {
+      st.avisoCentro = `${pago > 0 ? `Pagou ${fmtEur(pago)}. ` : ""}${nome} pode fazer OPA a ${casa.nome} por ${fmtEur(valorOPA)}!`;
+      await this.publicar(ctx, "PT_DECISAO", 12000);
+      ctx.timers.agendar(() => {
+        if (ctx.timers.geracao !== gen || st.fase !== "PT_DECISAO" || st.ordemTurnos[st.indiceTurno] !== uid) return;
+        this.agendarProximoTurno(ctx, 400);
+      }, 12200);
+      return;
+    }
+
     await this.publicar(ctx, "PT_MOVER", 2800);
     this.agendarProximoTurno(ctx, 2900);
   },
@@ -726,6 +781,8 @@ export const JOGO_PATRAO_TUGA = {
       }
       if (qtd > 0) this.cobrarComLiquidacao(st, uid, qtd * carta.valor, null);
     } else if (carta.acao === "ir_esquadra") {
+      st.duplosSeguidos = 0;
+      st.jogaOutraVez = false;
       st.posicoes[uid] = 10;
       st.casaDestaqueId = 10;
       st.presos[uid] = 2;
@@ -771,6 +828,24 @@ export const JOGO_PATRAO_TUGA = {
           await this.iniciarLeilaoRelampago(ctx, casa);
         }
         return;
+      }
+
+      if (prop.dono && prop.dono !== uid && acao === "OPA") {
+        const valorOPA = this.calcularValorOPA(casa, prop, st.propriedades, uid);
+        if (valorOPA > 0 && (st.saldos[uid] || 0) >= valorOPA) {
+          const antigoDono = prop.dono;
+          const antigoNome = sala?.jogadores?.[antigoDono]?.nome || "Rival";
+          st.saldos[uid] -= valorOPA;
+          st.saldos[antigoDono] = (st.saldos[antigoDono] || 0) + valorOPA;
+          st.propriedades[casa.id] = { dono: uid, nivel: 0 };
+          st.avisoCentro = `🔥 OPA! ${nome} comprou ${casa.nome} a ${antigoNome} por ${fmtEur(valorOPA)}!`;
+          ctx.audio.tocar("verdade");
+          ctx.fx.lancarConfetis(30);
+          ctx.toze.falarEvento("pt_compra", { nome, casa: casa.nome });
+          await this.publicar(ctx, "PT_MOVER", 2400);
+          this.agendarProximoTurno(ctx, 2500);
+          return;
+        }
       }
 
       if (prop.dono === uid && acao === "MELHORAR" && casa.tipo === "prop" && (prop.nivel || 0) < 3) {
@@ -863,6 +938,15 @@ export const JOGO_PATRAO_TUGA = {
     const gen = ctx.timers.geracao;
     ctx.timers.agendar(async () => {
       if (ctx.timers.geracao !== gen || st.rondaConcluida) return;
+      const uidAtual = st.ordemTurnos[st.indiceTurno];
+      const preso = (st.presos[uidAtual] || 0) > 0;
+      if (st.jogaOutraVez && !preso) {
+        st.jogaOutraVez = false;
+        await this.iniciarTurnoAtual(ctx);
+        return;
+      }
+      st.duplosSeguidos = 0;
+      st.jogaOutraVez = false;
       st.indiceTurno += 1;
       await this.iniciarTurnoAtual(ctx);
     }, delayMs);
@@ -883,7 +967,7 @@ export const JOGO_PATRAO_TUGA = {
 
     for (const j of Object.values(jogadores)) {
       const atual = calcularPatrimonio(j.uid, st);
-      const ant = prevMap[j.uid] ?? 1500;
+      const ant = prevMap[j.uid] ?? SALDO_INICIAL;
       const delta = atual - ant;
       prevMap[j.uid] = atual;
       pontosGanhos[j.uid] = delta;
@@ -1096,7 +1180,7 @@ export const JOGO_PATRAO_TUGA = {
 
         // 1. Variações de saldo (+200 € / -120 € + chuva de moedas + caixa registadora)
         for (const uid of Object.keys(saldos)) {
-          const novo = saldos[uid] ?? 1500;
+          const novo = saldos[uid] ?? SALDO_INICIAL;
           const antigo = ant.saldos[uid] ?? novo;
           const delta = novo - antigo;
           if (delta === 0) continue;
@@ -1204,7 +1288,7 @@ export const JOGO_PATRAO_TUGA = {
     const fase = sala.ronda?.fase || "";
     const souVez = pub.jogadorAtualUid === meuUid;
     const saldos = pub.saldos || {};
-    const meuSaldo = saldos[meuUid] ?? 1500;
+    const meuSaldo = saldos[meuUid] ?? SALDO_INICIAL;
     const props = pub.propriedades || {};
     const minhasProps = CASAS_PATRAO.filter((c) => props[c.id]?.dono === meuUid);
     const patrimonio = calcularPatrimonio(meuUid, { saldos, propriedades: props });
@@ -1424,6 +1508,31 @@ export const JOGO_PATRAO_TUGA = {
         container.querySelector("#btn-pt-melhorar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "MELHORAR" }));
         container.querySelector("#btn-pt-passar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "PASSAR" }));
         return;
+      }
+
+      if (prop?.dono && prop.dono !== meuUid && casa?.preco) {
+        const valorOPA = this.calcularValorOPA(casa, prop, props, meuUid);
+        const donoNome = sala.jogadores?.[prop.dono]?.nome || "Rival";
+        if (valorOPA > 0) {
+          container.innerHTML = `
+            <div class="pt-mob-box">
+              ${resumoHtml}
+              <span class="badge-dobro">COMPRA FORÇADA · OPA</span>
+              <h2 class="titulo-cartao">${escaparHtml(casa.nome)}</h2>
+              <p class="texto-apoio">Pertence a <strong>${escaparHtml(donoNome)}</strong>. Podes comprá-la por <strong>1,5×</strong> o preço!</p>
+              <button type="button" class="btn btn-primario btn-lg btn-full" id="btn-pt-opa" ${meuSaldo < valorOPA ? "disabled" : ""}>Fazer OPA (${fmtEur(valorOPA)})</button>
+              <button type="button" class="btn btn-ghost btn-full" id="btn-pt-passar">Não comprar (seguir)</button>
+              ${painelPropsHtml(false)}
+            </div>
+          `;
+          ligarToggleProps();
+          container.querySelector("#btn-pt-opa")?.addEventListener("click", () => {
+            navigator.vibrate?.(70);
+            enviarCmd({ tipo: "DECISAO", acao: "OPA" });
+          });
+          container.querySelector("#btn-pt-passar")?.addEventListener("click", () => enviarCmd({ tipo: "DECISAO", acao: "PASSAR" }));
+          return;
+        }
       }
     }
 
