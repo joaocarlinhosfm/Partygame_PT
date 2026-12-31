@@ -340,6 +340,10 @@ export class ApresentadorToZe {
     };
     player.src = url;
     player.volume = 1;
+    player.preservesPitch = false;
+    player.webkitPreservesPitch = false;
+    player.mozPreservesPitch = false;
+    player.playbackRate = 1.04;
     const prom = player.play();
     if (prom && typeof prom.catch === "function") {
       prom.catch(() => {
@@ -466,39 +470,7 @@ export class ApresentadorToZe {
     const seq = this.falaSeq || 0;
     const url = `./audio/mila/${escolhida.file}`;
     try {
-      if (!this.audioPlayer) {
-        this.audioPlayer = new Audio();
-        this.audioPlayer.preload = "auto";
-      }
-      const player = this.audioPlayer;
-      player.pause();
-      player.onplay = () => {
-        if (seq !== this.falaSeq) return;
-        this.aFalar = true;
-        audio.definirDuckMusica(true);
-      };
-      player.onended = () => {
-        if (seq !== this.falaSeq) return;
-        this.aFalar = false;
-        this.bocaAberta = 0;
-        audio.definirDuckMusica(false);
-      };
-      player.onerror = () => {
-        if (seq !== this.falaSeq) return;
-        this.aFalar = false;
-        this.bocaAberta = 0;
-        audio.definirDuckMusica(false);
-        this.falarPorSistemaOuCartoon(textoFallback);
-      };
-      player.src = url;
-      player.volume = 1;
-      const prom = player.play();
-      if (prom && typeof prom.catch === "function") {
-        prom.catch(() => {
-          if (seq !== this.falaSeq) return;
-          this.falarPorSistemaOuCartoon(textoFallback);
-        });
-      }
+      this.reproduzirUrlAudio(url, seq, () => this.falarPorSistemaOuCartoon(textoFallback));
       return true;
     } catch {
       return false;
