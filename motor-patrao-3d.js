@@ -55,50 +55,71 @@ function criarTexturaCasa(casa) {
   c.height = 256;
   const ctx = c.getContext("2d");
 
-  // Fundo escuro elegante de alto contraste
-  ctx.fillStyle = "#18223d";
+  // Fundo diferenciado por tipo de casa para leitura imediata na TV
+  const fundos = {
+    partida: ["#14532d", "#052e16"],
+    algarve: ["#78350f", "#451a03"],
+    esquadra: ["#334155", "#0f172a"],
+    ir_esquadra: ["#7f1d1d", "#450a0a"],
+    carta: ["#4c1d95", "#2e1065"],
+    imposto: ["#7f1d1d", "#3b0a0a"]
+  };
+  const [f1, f2] = fundos[casa.tipo] || ["#243356", "#151f38"];
+  const bg = ctx.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, f1);
+  bg.addColorStop(1, f2);
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 256, 256);
 
-  // Moldura interior sutil
-  ctx.strokeStyle = "rgba(255,255,255,0.14)";
+  // Moldura interior refinada
+  ctx.strokeStyle = "rgba(255,255,255,0.22)";
   ctx.lineWidth = 6;
-  ctx.strokeRect(6, 6, 244, 244);
+  ctx.strokeRect(8, 8, 240, 240);
 
-  // Faixa de cor no topo
+  // Faixa de cor metálica no topo
   ctx.fillStyle = casa.cor || "#64748b";
-  ctx.fillRect(0, 0, 256, 54);
+  ctx.fillRect(0, 0, 256, 62);
+  const brilho = ctx.createLinearGradient(0, 0, 0, 62);
+  brilho.addColorStop(0, "rgba(255,255,255,0.34)");
+  brilho.addColorStop(0.55, "rgba(255,255,255,0.06)");
+  brilho.addColorStop(1, "rgba(0,0,0,0.2)");
+  ctx.fillStyle = brilho;
+  ctx.fillRect(0, 0, 256, 62);
 
-  // Brilho suave na faixa
-  const grad = ctx.createLinearGradient(0, 0, 0, 54);
-  grad.addColorStop(0, "rgba(255,255,255,0.28)");
-  grad.addColorStop(1, "rgba(0,0,0,0.12)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 54);
+  // Linha dourada separadora abaixo da faixa
+  ctx.fillStyle = "rgba(255,255,255,0.35)";
+  ctx.fillRect(0, 60, 256, 3);
 
-  // Ícone (se houver)
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  let yNome = 128;
+  let yNome = 132;
   if (casa.icone) {
-    ctx.font = "54px sans-serif";
-    ctx.fillText(casa.icone, 128, 108);
-    yNome = 166;
+    ctx.font = "58px sans-serif";
+    ctx.fillText(casa.icone, 128, 112);
+    yNome = 172;
   }
 
-  // Nome curto
+  // Nome curto com sombra discreta para contraste
+  ctx.fillStyle = "rgba(0,0,0,0.45)";
+  ctx.font = "800 33px system-ui, -apple-system, sans-serif";
+  ctx.fillText(casa.curto || casa.nome, 128, yNome + 2, 224);
   ctx.fillStyle = "#f8fafc";
-  ctx.font = "800 32px system-ui, -apple-system, sans-serif";
   ctx.fillText(casa.curto || casa.nome, 128, yNome, 224);
 
-  // Preço
+  // Preço ou imposto em destaque
   if (casa.preco) {
-    ctx.fillStyle = "#facc15";
-    ctx.font = "800 30px ui-monospace, monospace";
-    ctx.fillText(`${casa.preco}€`, 128, 214);
-  } else if (casa.valor) {
-    ctx.fillStyle = "#f87171";
+    ctx.fillStyle = "rgba(15,23,42,0.72)";
+    ctx.fillRect(46, 198, 164, 38);
+    ctx.strokeStyle = "rgba(250,204,21,0.55)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(46, 198, 164, 38);
+    ctx.fillStyle = "#fde047";
     ctx.font = "800 28px ui-monospace, monospace";
-    ctx.fillText(`-${casa.valor}€`, 128, 214);
+    ctx.fillText(`${casa.preco}€`, 128, 218);
+  } else if (casa.valor) {
+    ctx.fillStyle = "#fca5a5";
+    ctx.font = "800 28px ui-monospace, monospace";
+    ctx.fillText(`-${casa.valor}€`, 128, 218);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -146,25 +167,38 @@ function criarTexturaFeltroCentro() {
   c.height = 512;
   const ctx = c.getContext("2d");
 
-  const grad = ctx.createRadialGradient(256, 256, 40, 256, 256, 360);
-  grad.addColorStop(0, "#1d3557");
-  grad.addColorStop(1, "#0f172a");
+  // Feltro esmeralda-azul de estúdio de TV
+  const grad = ctx.createRadialGradient(256, 256, 36, 256, 256, 360);
+  grad.addColorStop(0, "#155e75");
+  grad.addColorStop(0.55, "#0f3d52");
+  grad.addColorStop(1, "#081c2b");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = "rgba(250, 204, 21, 0.28)";
+  // Moldura dupla dourada
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.42)";
   ctx.lineWidth = 6;
-  ctx.strokeRect(22, 22, 468, 468);
+  ctx.strokeRect(20, 20, 472, 472);
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.2)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(34, 34, 444, 444);
+
+  // Círculo central sutil onde os dados caem
+  ctx.beginPath();
+  ctx.arc(256, 256, 155, 0, Math.PI * 2);
+  ctx.strokeStyle = "rgba(250, 204, 21, 0.22)";
+  ctx.lineWidth = 3;
+  ctx.stroke();
 
   ctx.save();
   ctx.translate(256, 256);
-  ctx.rotate(-0.22);
+  ctx.rotate(-0.18);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
-  ctx.font = "900 54px system-ui, sans-serif";
+  ctx.fillStyle = "rgba(250, 204, 21, 0.28)";
+  ctx.font = "900 56px system-ui, sans-serif";
   ctx.fillText("PATRÃO", 0, -28);
-  ctx.fillStyle = "rgba(248, 250, 252, 0.16)";
+  ctx.fillStyle = "rgba(248, 250, 252, 0.22)";
   ctx.font = "800 34px system-ui, sans-serif";
   ctx.fillText("À TUGA", 0, 28);
   ctx.restore();
@@ -174,50 +208,96 @@ function criarTexturaFeltroCentro() {
   return tex;
 }
 
-function criarEdificio3D(nivel) {
-  const g = new THREE.Group();
-  if (nivel <= 0) return g;
+function descartarGrupo3D(grupo) {
+  if (!grupo) return;
+  grupo.traverse((obj) => {
+    obj.geometry?.dispose?.();
+    if (Array.isArray(obj.material)) {
+      obj.material.forEach((m) => m.dispose?.());
+    } else {
+      obj.material?.dispose?.();
+    }
+  });
+}
 
-  if (nivel === 1) {
-    // Tasca acolhedora
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(0.46, 0.34, 0.42),
-      new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.55 })
-    );
-    base.position.y = 0.17;
-    const telhado = new THREE.Mesh(
-      new THREE.ConeGeometry(0.38, 0.26, 4),
-      new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45 })
-    );
-    telhado.position.y = 0.47;
+function criarEdificio3D(nivel, corJogadorHex = "#facc15") {
+  const g = new THREE.Group();
+  const corDono = new THREE.Color(corJogadorHex || "#facc15");
+  const matCor = new THREE.MeshStandardMaterial({
+    color: corDono,
+    roughness: 0.3,
+    metalness: 0.14
+  });
+  const matBranco = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.38 });
+  const matJanela = new THREE.MeshStandardMaterial({
+    color: 0xfef08a,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 0.7,
+    roughness: 0.2
+  });
+  const matOuro = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.7 });
+
+  const basePlaca = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.06, 0.56), matBranco);
+  basePlaca.position.y = 0.03;
+  basePlaca.receiveShadow = true;
+  g.add(basePlaca);
+
+  if (nivel <= 0) {
+    // Propriedade comprada: casinha 3D inicial na cor do jogador!
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.38), matBranco);
+    corpo.position.y = 0.21;
+    corpo.castShadow = true;
+    const telhado = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.26, 4), matCor);
+    telhado.position.y = 0.49;
     telhado.rotation.y = Math.PI / 4;
-    g.add(base, telhado);
+    telhado.castShadow = true;
+    const porta = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.04), matCor);
+    porta.position.set(0, 0.14, 0.19);
+    g.add(corpo, telhado, porta);
+  } else if (nivel === 1) {
+    // Nível 1 — Tasca na cor do jogador
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.42, 0.46), matCor);
+    corpo.position.y = 0.27;
+    corpo.castShadow = true;
+    const telhado = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.3, 4), matBranco);
+    telhado.position.y = 0.62;
+    telhado.rotation.y = Math.PI / 4;
+    telhado.castShadow = true;
+    const jan = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.04), matJanela);
+    jan.position.set(0, 0.3, 0.23);
+    g.add(corpo, telhado, jan);
   } else if (nivel === 2) {
-    // Restaurante
-    const base = new THREE.Mesh(
-      new THREE.BoxGeometry(0.68, 0.52, 0.48),
-      new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.38, metalness: 0.12 })
-    );
-    base.position.y = 0.26;
-    const toldo = new THREE.Mesh(
-      new THREE.BoxGeometry(0.74, 0.12, 0.54),
-      new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 })
-    );
-    toldo.position.y = 0.54;
-    g.add(base, toldo);
+    // Nível 2 — Restaurante de 2 pisos na cor do jogador
+    const corpo = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.62, 0.5), matCor);
+    corpo.position.y = 0.37;
+    corpo.castShadow = true;
+    const toldo = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.11, 0.58), matBranco);
+    toldo.position.y = 0.34;
+    const faixa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.52), matOuro);
+    faixa.position.y = 0.69;
+    const janE = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.15, 0.04), matJanela);
+    janE.position.set(-0.16, 0.52, 0.25);
+    const janD = janE.clone();
+    janD.position.x = 0.16;
+    g.add(corpo, toldo, faixa, janE, janD);
   } else {
-    // Hotel dourado
-    const torre = new THREE.Mesh(
-      new THREE.BoxGeometry(0.64, 1.05, 0.52),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.62 })
-    );
-    torre.position.y = 0.525;
-    const topo = new THREE.Mesh(
-      new THREE.BoxGeometry(0.42, 0.22, 0.36),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0xf59e0b, emissiveIntensity: 0.55 })
-    );
-    topo.position.y = 1.16;
-    g.add(torre, topo);
+    // Nível 3 — Hotel torre na cor do jogador com coroa dourada
+    const torre = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.08, 0.5), matCor);
+    torre.position.y = 0.6;
+    torre.castShadow = true;
+    const coroa = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.13, 0.56), matOuro);
+    coroa.position.y = 1.16;
+    const farol = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.3, 4), matJanela);
+    farol.position.y = 1.37;
+    farol.rotation.y = Math.PI / 4;
+    for (let fy = 0.36; fy <= 0.92; fy += 0.26) {
+      const wE = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.04), matJanela);
+      wE.position.set(-0.15, fy, 0.25);
+      const wD = wE.clone();
+      wD.position.x = 0.15;
+      g.add(wE, wD);
+    }
+    g.add(torre, coroa, farol);
   }
   return g;
 }
@@ -471,58 +551,73 @@ export async function montarPatrao3D(canvas, casas) {
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(42, 1.4, 0.1, 80);
 
-    // Iluminação de estúdio de TV
-    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
-    const key = new THREE.DirectionalLight(0xfff5e4, 1.35);
-    key.position.set(8, 16, 10);
+    // Iluminação de estúdio de TV (mais profundidade e contraste nas casas 3D)
+    scene.add(new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.85));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.42));
+    const key = new THREE.DirectionalLight(0xfff5e4, 1.45);
+    key.position.set(8, 17, 11);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.near = 2;
-    key.shadow.camera.far = 36;
-    const d = 10;
+    key.shadow.camera.far = 38;
+    const d = 10.5;
     key.shadow.camera.left = -d;
     key.shadow.camera.right = d;
     key.shadow.camera.top = d;
     key.shadow.camera.bottom = -d;
     scene.add(key);
 
-    const rim = new THREE.DirectionalLight(0x38bdf8, 0.65);
+    const rim = new THREE.DirectionalLight(0x38bdf8, 0.72);
     rim.position.set(-10, 9, -8);
     scene.add(rim);
 
-    // Mesa / base dourada do tabuleiro
+    // Mesa de madeira nobre / ardósia com aro dourado escovado
     const mesa = new THREE.Mesh(
-      new THREE.BoxGeometry(12.7, 0.56, 12.7),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.25 })
+      new THREE.BoxGeometry(12.8, 0.62, 12.8),
+      new THREE.MeshStandardMaterial({ color: 0x1b1528, roughness: 0.42, metalness: 0.22 })
     );
-    mesa.position.y = -0.26;
+    mesa.position.y = -0.29;
     mesa.receiveShadow = true;
     scene.add(mesa);
 
     const aroOuro = new THREE.Mesh(
-      new THREE.BoxGeometry(12.92, 0.14, 12.92),
-      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.28, metalness: 0.72 })
+      new THREE.BoxGeometry(13.06, 0.16, 13.06),
+      new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.76 })
     );
     aroOuro.position.y = 0.02;
     scene.add(aroOuro);
 
-    // Feltro central onde os dados caem e quicam
+    // Feltro central esmeralda-azul onde os dados caem e quicam
     const feltro = new THREE.Mesh(
       new THREE.PlaneGeometry(8.05, 8.05),
-      new THREE.MeshStandardMaterial({ map: criarTexturaFeltroCentro(), roughness: 0.72 })
+      new THREE.MeshStandardMaterial({ map: criarTexturaFeltroCentro(), roughness: 0.68 })
     );
     feltro.rotation.x = -Math.PI / 2;
     feltro.position.y = FELT_Y;
     feltro.receiveShadow = true;
     scene.add(feltro);
 
-    // 20 Casas 3D em relevo
+    // Pinos dourados de estúdio à volta do feltro central
+    const studGeo = new THREE.SphereGeometry(0.085, 10, 10);
+    const studMat = new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xf59e0b, emissiveIntensity: 0.45, roughness: 0.2, metalness: 0.8 });
+    for (let s = -3.85; s <= 3.86; s += 1.54) {
+      for (const [sx, sz] of [[s, -3.96], [s, 3.96], [-3.96, s], [3.96, s]]) {
+        const stud = new THREE.Mesh(studGeo, studMat);
+        stud.position.set(sx, FELT_Y + 0.06, sz);
+        scene.add(stud);
+      }
+    }
+
+    // 20 Casas 3D em relevo com moldura retangular exata na cor do dono
     gruposCasas.clear();
+    const tBorda = 0.09;
+    const lBorda = 1.9;
+    const half = 0.91;
     for (const casa of casas) {
       const { x, z } = tileCoords(casa);
       const tex = criarTexturaCasa(casa);
-      const matLado = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
-      const matTopo = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35 });
+      const matLado = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.46, metalness: 0.12 });
+      const matTopo = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.3 });
       const mats = [matLado, matLado, matTopo, matLado, matLado, matLado];
 
       const bloco = new THREE.Mesh(new THREE.BoxGeometry(1.88, TILE_Y_TOP, 1.88), mats);
@@ -531,18 +626,32 @@ export async function montarPatrao3D(canvas, casas) {
       bloco.castShadow = true;
       scene.add(bloco);
 
-      const bordaMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0 });
-      const borda = new THREE.Mesh(new THREE.RingGeometry(0.84, 0.94, 4), bordaMat);
-      borda.rotation.x = -Math.PI / 2;
-      borda.rotation.z = Math.PI / 4;
-      borda.position.set(x, TILE_Y_TOP + 0.015, z);
-      scene.add(borda);
+      const bordaMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xfacc15,
+        emissiveIntensity: 0.42,
+        transparent: true,
+        opacity: 0,
+        roughness: 0.25
+      });
+      const bordaGrupo = new THREE.Group();
+      bordaGrupo.position.set(x, TILE_Y_TOP + 0.018, z);
+      const barN = new THREE.Mesh(new THREE.BoxGeometry(lBorda, 0.03, tBorda), bordaMat);
+      barN.position.z = -half;
+      const barS = barN.clone();
+      barS.position.z = half;
+      const barO = new THREE.Mesh(new THREE.BoxGeometry(tBorda, 0.03, lBorda), bordaMat);
+      barO.position.x = -half;
+      const barE = barO.clone();
+      barE.position.x = half;
+      bordaGrupo.add(barN, barS, barO, barE);
+      scene.add(bordaGrupo);
 
       gruposCasas.set(casa.id, {
         casa,
         mesh: bloco,
         bordaMat,
-        nivelAtual: 0,
+        estadoEdificioKey: "",
         edificioGroup: null
       });
     }
@@ -570,29 +679,35 @@ export async function montarPatrao3D(canvas, casas) {
 export function sincronizarPatrao3D({ jogadores = {}, posicoes = {}, propriedades = {}, destaqueId = -1, atualUid = "", atrasoSaltoMs = 0 }) {
   if (!scene || !THREE || !casasListaRef.length) return;
 
-  // 1. Atualizar bordas de dono e edifícios 3D (Tasca / Restaurante / Hotel)
+  // 1. Atualizar molduras de dono e casas 3D pintadas na cor do jogador (desde nivel 0!)
   for (const [casaId, info] of gruposCasas.entries()) {
     const p = propriedades[casaId];
     const dono = p?.dono ? jogadores[p.dono] : null;
+    const corDono = dono?.cor || "#38bdf8";
+
     if (casaId === destaqueId) {
       info.bordaMat.color.set("#facc15");
-      info.bordaMat.opacity = 0.95;
+      info.bordaMat.emissive.set("#facc15");
+      info.bordaMat.opacity = 0.96;
     } else if (dono) {
-      info.bordaMat.color.set(dono.cor || "#38bdf8");
-      info.bordaMat.opacity = 0.82;
+      info.bordaMat.color.set(corDono);
+      info.bordaMat.emissive.set(corDono);
+      info.bordaMat.opacity = 0.9;
     } else {
       info.bordaMat.opacity = 0;
     }
 
     const nivel = p?.nivel || 0;
-    if (nivel !== info.nivelAtual) {
-      info.nivelAtual = nivel;
+    const chaveEd = dono ? `${dono.uid}|${corDono}|${nivel}` : "";
+    if (chaveEd !== info.estadoEdificioKey) {
+      info.estadoEdificioKey = chaveEd;
       if (info.edificioGroup) {
         scene.remove(info.edificioGroup);
+        descartarGrupo3D(info.edificioGroup);
         info.edificioGroup = null;
       }
-      if (nivel > 0) {
-        const ed = criarEdificio3D(nivel);
+      if (dono) {
+        const ed = criarEdificio3D(nivel, corDono);
         const { x, z } = posOffsetEdificio(info.casa);
         ed.position.set(x, TILE_Y_TOP, z);
         scene.add(ed);
