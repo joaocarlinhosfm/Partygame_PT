@@ -63,6 +63,7 @@ body.app-tv {
   font-weight: 800;
   font-size: var(--fs-lg);
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .tv-topbar-acoes {
@@ -299,8 +300,18 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
 }
 
 .splash-escolha-icone {
-  font-size: 40px;
-  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--acento-2);
+}
+
+.splash-escolha-icone svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 .splash-escolha-titulo {
@@ -1300,7 +1311,8 @@ body[data-estado="SPLASH"] .tv-estudio-sidebar {
    COMANDO MOBILE (jogar.html) — 1 COLUNA, 16PX MARGENS, AVATAR 3D PERSONALIZÁVEL
    ========================================================================== */
 body.app-mobile {
-  min-height: 100dvh;
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   overscroll-behavior-y: none;
@@ -1668,6 +1680,9 @@ body.app-mobile {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr;
   }
+  body[data-estado="SPLASH"] .tv-shell {
+    grid-template-rows: 1fr;
+  }
   .tv-estudio-sidebar {
     width: 100%;
     flex-direction: row;
@@ -1705,6 +1720,16 @@ body.app-mobile {
   }
   .lobby-layout {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .tv-topbar {
+    padding: var(--sp-2) var(--sp-3);
+    gap: var(--sp-2);
+  }
+  .marca-titulo {
+    font-size: var(--fs-base);
   }
 }
 
@@ -2683,7 +2708,6 @@ body.app-mobile {
 .btn-cor-opt {
   width: 100%;
   aspect-ratio: 1;
-  min-height: 36px;
   border-radius: var(--r-pill);
   border: 3px solid transparent;
   background: var(--swatch-cor, var(--acento));
@@ -3432,8 +3456,8 @@ body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
   animation: tvMentiraShake 0.42s ease-out both;
 }
 
-/* Trívia à Portuguesa: aura de chamas em séries de acertos */
-.badge-vip {
+/* Trívia à Portuguesa: aura de chamas apenas em séries de acertos */
+.badge-streak {
   animation: brilhoFogo 1.4s ease-in-out infinite;
 }
 
@@ -3457,7 +3481,7 @@ body.app-tv[data-jogo="leilao_maluco"] .tv-palco-principal::after {
   .rs-roda-resultado.is-flash-bancarrota,
   .lm-lance-placar.is-pop,
   .lm-alerta-ultrapassado,
-  .badge-vip {
+  .badge-streak {
     animation: none !important;
   }
 }

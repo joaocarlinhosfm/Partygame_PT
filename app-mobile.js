@@ -136,6 +136,7 @@ const estadoM = {
 
 async function inicializarMobile() {
   inicializarPwa();
+  preencherSeletorJogosVip();
   montarSeletorAvatar();
   montarBarrasReacoes();
   ligarEventosMobile();
@@ -228,6 +229,20 @@ function criarRadioGroupAcessivel(container, botoes, aoSelecionar) {
 }
 
 // Acessibilidade radiogroup completa (role="radio", aria-checked, setas — M3) + Personalização 3D
+function preencherSeletorJogosVip() {
+  if (!dom.vipJogo) return;
+  const ativos = CATALOGO_JOGOS.filter((j) => j.ativo);
+  if (!ativos.length) return;
+  dom.vipJogo.replaceChildren(
+    ...ativos.map((j) => {
+      const opt = document.createElement("option");
+      opt.value = j.id;
+      opt.textContent = j.nome;
+      return opt;
+    })
+  );
+}
+
 function montarSeletorAvatar() {
   dom.grelhaAvatares.innerHTML = AVATARES.map((av, idx) => `
     <button type="button" role="radio" aria-checked="${idx === 0 ? "true" : "false"}" tabindex="${idx === 0 ? "0" : "-1"}" class="btn-avatar-opt ${idx === 0 ? "is-selecionado" : ""}" data-avatar="${av}" aria-label="${obterNomeAnimalAvatar(av)}">${av}</button>

@@ -381,7 +381,6 @@ export class ApresentadorToZe {
     const matFato = new THREE.MeshStandardMaterial({ color: 0x9f1239, roughness: 0.36, metalness: 0.16 });
     const matLapela = new THREE.MeshStandardMaterial({ color: 0x4c0519, roughness: 0.32, metalness: 0.22 });
     const matCamisa = new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.42 });
-    const matLaco = new THREE.MeshStandardMaterial({ color: 0xf43f5e, roughness: 0.26, metalness: 0.2 });
     const matOuro = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.2, metalness: 0.78 });
     const matBranco = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.16 });
     const matPupila = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.1, metalness: 0.2 });

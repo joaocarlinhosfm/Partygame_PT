@@ -77,7 +77,6 @@ const dom = {
   splashModos: document.getElementById("tv-splash-modos"),
   splashJogos: document.getElementById("tv-splash-jogos"),
   btnSplashRetomar: document.getElementById("btn-splash-retomar"),
-  btnSplashTema: document.getElementById("btn-splash-tema"),
   splashInfo: document.getElementById("splash-info-conexao"),
 
   grelhaJogos: document.getElementById("tv-grelha-jogos"),
@@ -533,8 +532,8 @@ function sincronizarCamposDefinicoes() {
     const soloAtivo = Boolean(app.config.modoTeste1);
     dom.btnDefTesteSolo.setAttribute("aria-pressed", soloAtivo ? "true" : "false");
     dom.btnDefTesteSolo.textContent = app.codigoSala
-      ? (soloAtivo ? "✓ Desativar teste (1 jogador)" : "🧪 Ativar teste (1 jogador)")
-      : (soloAtivo ? "🧪 Abrir jogos (1 jogador ativo)" : "🧪 Testar sozinho (1 jogador)");
+      ? (soloAtivo ? "✓ Desativar teste (1 jogador)" : "Ativar teste (1 jogador)")
+      : (soloAtivo ? "Abrir jogos (1 jogador ativo)" : "Testar sozinho (1 jogador)");
   }
 }
 
@@ -586,21 +585,31 @@ function aplicarConfigLocal(cfg) {
   sincronizarBadgesModoHub();
 }
 
-function renderizarMenuJogos() {
-  dom.grelhaJogos.innerHTML = CATALOGO_JOGOS.map((jogo, i) => `
-    <button type="button" class="cartao-jogo stagger-item ${jogo.ativo ? "" : "is-breve"}" style="--i:${i}" data-jogo="${escaparHtml(jogo.id)}" ${jogo.ativo ? "" : "disabled"}>
-      <div class="jogo-topo">
-        <span class="jogo-icone">${escaparHtml(jogo.icone)}</span>
-        ${jogo.etiqueta ? `<span class="badge-aviso">${escaparHtml(jogo.etiqueta)}</span>` : ""}
-      </div>
-      <h3 class="titulo-cartao">${escaparHtml(jogo.nome)}</h3>
-      <p class="jogo-desc">${escaparHtml(jogo.descricao)}</p>
-    </button>
-  `).join("");
+function renderizarCartoesJogos(container, aoEscolher, mostrarCapacidade = false) {
+  if (!container) return;
+  container.innerHTML = CATALOGO_JOGOS.map((jogo, i) => {
+    const selo = mostrarCapacidade
+      ? `<span class="badge-aviso">${jogo.minJogadores}–${jogo.maxJogadores} jog.</span>`
+      : (jogo.etiqueta ? `<span class="badge-aviso">${escaparHtml(jogo.etiqueta)}</span>` : "");
+    return `
+      <button type="button" class="cartao-jogo stagger-item ${jogo.ativo ? "" : "is-breve"}" style="--i:${i}" data-jogo="${escaparHtml(jogo.id)}" ${jogo.ativo ? "" : "disabled"}>
+        <div class="jogo-topo">
+          <span class="jogo-icone">${escaparHtml(jogo.icone)}</span>
+          ${selo}
+        </div>
+        <h3 class="titulo-cartao">${escaparHtml(jogo.nome)}</h3>
+        <p class="jogo-desc">${escaparHtml(jogo.descricao)}</p>
+      </button>
+    `;
+  }).join("");
 
-  dom.grelhaJogos.querySelectorAll(".cartao-jogo:not(.is-breve)").forEach((btn) => {
-    btn.addEventListener("click", () => selecionarJogoNoMenu(btn.dataset.jogo));
+  container.querySelectorAll(".cartao-jogo:not(.is-breve)").forEach((btn) => {
+    btn.addEventListener("click", () => aoEscolher(btn.dataset.jogo));
   });
+}
+
+function renderizarMenuJogos() {
+  renderizarCartoesJogos(dom.grelhaJogos, (jogoId) => selecionarJogoNoMenu(jogoId), false);
 }
 
 function aplicarModoJogo(modoId) {
@@ -641,22 +650,7 @@ function renderizarHubInicial() {
     });
   }
 
-  if (dom.splashJogos) {
-    dom.splashJogos.innerHTML = CATALOGO_JOGOS.map((jogo, i) => `
-      <button type="button" class="cartao-jogo stagger-item ${jogo.ativo ? "" : "is-breve"}" style="--i:${i}" data-jogo="${escaparHtml(jogo.id)}" ${jogo.ativo ? "" : "disabled"}>
-        <div class="jogo-topo">
-          <span class="jogo-icone">${escaparHtml(jogo.icone)}</span>
-          <span class="badge-aviso">${jogo.minJogadores}–${jogo.maxJogadores} jog.</span>
-        </div>
-        <h3 class="titulo-cartao">${escaparHtml(jogo.nome)}</h3>
-        <p class="jogo-desc">${escaparHtml(jogo.descricao)}</p>
-      </button>
-    `).join("");
-
-    dom.splashJogos.querySelectorAll(".cartao-jogo:not(.is-breve)").forEach((btn) => {
-      btn.addEventListener("click", () => abrirNovaSala(btn.dataset.jogo));
-    });
-  }
+  renderizarCartoesJogos(dom.splashJogos, (jogoId) => abrirNovaSala(jogoId), true);
 }
 
 function ligarEventosUI() {
@@ -677,10 +671,6 @@ function ligarEventosUI() {
     mostrarVistaSplash("inicio");
   });
   dom.btnSplashRetomar.addEventListener("click", () => retomarSalaExistente(obterUltimaSalaTV()));
-  dom.btnSplashTema.addEventListener("click", () => {
-    const novo = app.config.tema === "festa_neon" ? "tabuleiro_quente" : "festa_neon";
-    aplicarConfigLocal({ tema: novo });
-  });
 
   dom.btnSom.addEventListener("click", () => {
     audio.desbloquear();

@@ -612,7 +612,7 @@ export const JOGO_TRIVIA_TUGA = {
         <div class="m-pergunta-box">
           <div class="tr-mob-topo">
             <span class="meta-etiqueta">${escaparHtml(pub.categoria || "")}</span>
-            ${serie >= 2 ? `<span class="badge-vip">🔥 ${serie} seguidas</span>` : ""}
+            ${serie >= 2 ? `<span class="badge-vip badge-streak">🔥 ${serie} seguidas</span>` : ""}
           </div>
           <div>${escaparHtml(pub.textoPergunta || "")}</div>
         </div>
