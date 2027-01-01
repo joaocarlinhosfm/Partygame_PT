@@ -534,17 +534,53 @@ export async function entrarNaSala(codigo, dadosJogador) {
     });
   }
 
-  try {
-    await fbMod.onDisconnect(fbMod.ref(fbDb, `salas/${cod}/jogadores/${meuUid}/conectado`)).set(false);
-  } catch (e) {
-    console.warn("onDisconnect não registado:", e);
-  }
+  iniciarPresencaPersistente(cod);
   return snap.exists() ? { ...snap.val(), ...perfilCliente } : { ...perfilCliente, pontos: 0 };
+}
+
+// Presença resiliente: o onDisconnect é de uso único, por isso a cada (re)ligação
+// (ex.: ecrã bloqueado/desbloqueado) voltamos a registá-lo e a marcar "conectado".
+let cancelarPresenca = null;
+export function iniciarPresencaPersistente(cod) {
+  if (MODO_LOCAL || !fbMod || !meuUid) return;
+  if (cancelarPresenca) cancelarPresenca();
+  const refConectado = fbMod.ref(fbDb, `salas/${cod}/jogadores/${meuUid}/conectado`);
+  const refConn = fbMod.ref(fbDb, ".info/connected");
+  const aplicar = async () => {
+    try {
+      await fbMod.onDisconnect(refConectado).set(false);
+      await fbMod.set(refConectado, true);
+    } catch (e) {
+      console.warn("Presença não atualizada:", e);
+    }
+  };
+  const unsub = fbMod.onValue(refConn, (snap) => { if (snap.val()) aplicar(); });
+  const aoVoltar = () => {
+    if (document.visibilityState === "visible") {
+      try { fbMod.goOnline(fbDb); } catch {}
+      aplicar();
+    }
+  };
+  document.addEventListener("visibilitychange", aoVoltar);
+  window.addEventListener("pageshow", aoVoltar);
+  window.addEventListener("online", aoVoltar);
+  cancelarPresenca = () => {
+    unsub();
+    document.removeEventListener("visibilitychange", aoVoltar);
+    window.removeEventListener("pageshow", aoVoltar);
+    window.removeEventListener("online", aoVoltar);
+    cancelarPresenca = null;
+  };
+}
+
+export function pararPresencaPersistente() {
+  if (cancelarPresenca) cancelarPresenca();
 }
 
 export async function marcarDesconectado(codigo, removerSeLobby = false) {
   const cod = codigo.toUpperCase();
   if (!meuUid) return;
+  pararPresencaPersistente();
   if (MODO_LOCAL) {
     const sala = lerSalaLocal(cod);
     if (!sala || !sala.jogadores || !sala.jogadores[meuUid]) return;

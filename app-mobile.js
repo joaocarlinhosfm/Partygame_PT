@@ -165,6 +165,27 @@ async function inicializarMobile() {
   }
 }
 
+// Impede o ecrã de bloquear durante o jogo (evita desligações); reativa ao voltar à app.
+let wakeLockSentinel = null;
+let wakeLockLigado = false;
+async function pedirWakeLock() {
+  try {
+    if (!("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+    wakeLockSentinel = await navigator.wakeLock.request("screen");
+    wakeLockSentinel.addEventListener("release", () => { wakeLockSentinel = null; });
+  } catch (e) {
+    console.warn("Wake Lock indisponível:", e);
+  }
+}
+function manterEcraAcordado() {
+  pedirWakeLock();
+  if (wakeLockLigado) return;
+  wakeLockLigado = true;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !wakeLockSentinel) pedirWakeLock();
+  });
+}
+
 function mostrarTelaMobile(nome) {
   if (nome !== "JOGO") {
     limparTimerAutoDesenho();
@@ -501,6 +522,7 @@ async function executarEntrada(codigo, nome, avatar, cor, acessorio = "nenhum") 
     }
 
     await entrarNaSala(codigo, { nome, avatar, cor, acessorio });
+    manterEcraAcordado();
     guardarSessao(codigo, { nome, avatar, cor, acessorio });
 
     estadoM.codigoSala = codigo;
