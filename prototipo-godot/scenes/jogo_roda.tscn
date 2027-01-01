@@ -1,0 +1,277 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/jogo_roda.gd" id="1_jogo"]
+[ext_resource type="Script" path="res://scripts/roda_3d.gd" id="2_roda3d"]
+
+[node name="JogoRoda" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_jogo")
+
+[node name="FundoGlobal" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.04, 0.07, 0.14, 1)
+
+[node name="EcraLobby" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margem" type="MarginContainer" parent="EcraLobby"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 80
+theme_override_constants/margin_top = 60
+theme_override_constants/margin_right = 80
+theme_override_constants/margin_bottom = 60
+
+[node name="Coluna" type="VBoxContainer" parent="EcraLobby/Margem"]
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="Topo" type="HBoxContainer" parent="EcraLobby/Margem/Coluna"]
+layout_mode = 2
+theme_override_constants/separation = 32
+alignment = 1
+
+[node name="LblTitulo" type="Label" parent="EcraLobby/Margem/Coluna/Topo"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 52
+text = "🎡 Roda da Sorte — Godot 4"
+
+[node name="LblEstado" type="Label" parent="EcraLobby/Margem/Coluna/Topo"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "A ligar..."
+
+[node name="CaixaCodigo" type="PanelContainer" parent="EcraLobby/Margem/Coluna/Topo"]
+layout_mode = 2
+
+[node name="LblCodigo" type="Label" parent="EcraLobby/Margem/Coluna/Topo/CaixaCodigo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.8, 0.08, 1)
+theme_override_font_sizes/font_size = 64
+text = "----"
+horizontal_alignment = 1
+
+[node name="LblUrl" type="Label" parent="EcraLobby/Margem/Coluna"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "A criar sala..."
+
+[node name="PainelJogadores" type="VBoxContainer" parent="EcraLobby/Margem/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="LblTitulo" type="Label" parent="EcraLobby/Margem/Coluna/PainelJogadores"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Jogadores ligados (0)"
+
+[node name="Scroll" type="ScrollContainer" parent="EcraLobby/Margem/Coluna/PainelJogadores"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ListaLobby" type="VBoxContainer" parent="EcraLobby/Margem/Coluna/PainelJogadores/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Botoes" type="HBoxContainer" parent="EcraLobby/Margem/Coluna"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="BtnIniciar" type="Button" parent="EcraLobby/Margem/Coluna/Botoes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Iniciar Jogo (5 rondas)"
+
+[node name="BtnEncerrar" type="Button" parent="EcraLobby/Margem/Coluna/Botoes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Encerrar sala"
+
+[node name="EcraRonda" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margem" type="MarginContainer" parent="EcraRonda"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 40
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 40
+theme_override_constants/margin_bottom = 28
+
+[node name="Coluna" type="VBoxContainer" parent="EcraRonda/Margem"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Topo" type="HBoxContainer" parent="EcraRonda/Margem/Coluna"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="LblRondaInfo" type="Label" parent="EcraRonda/Margem/Coluna/Topo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.8, 0.14, 1)
+theme_override_font_sizes/font_size = 32
+text = "Ronda 1 / 5"
+
+[node name="LblTema" type="Label" parent="EcraRonda/Margem/Coluna/Topo"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 34
+text = "Tema"
+horizontal_alignment = 2
+
+[node name="LblAviso" type="Label" parent="EcraRonda/Margem/Coluna"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 28
+text = "Pronto!"
+horizontal_alignment = 1
+
+[node name="Centro" type="HBoxContainer" parent="EcraRonda/Margem/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="LadoPainel" type="VBoxContainer" parent="EcraRonda/Margem/Coluna/Centro"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.45
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="MolduraPainel" type="PanelContainer" parent="EcraRonda/Margem/Coluna/Centro/LadoPainel"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="PainelLetras" type="VBoxContainer" parent="EcraRonda/Margem/Coluna/Centro/LadoPainel/MolduraPainel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="LblUsadas" type="Label" parent="EcraRonda/Margem/Coluna/Centro/LadoPainel"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.78, 0.9, 1)
+theme_override_font_sizes/font_size = 22
+text = "Usadas: —"
+horizontal_alignment = 1
+
+[node name="LadoRoda" type="Control" parent="EcraRonda/Margem/Coluna/Centro"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="EcraRonda/Margem/Coluna/Centro/LadoRoda"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="EcraRonda/Margem/Coluna/Centro/LadoRoda/SubViewportContainer"]
+handle_input_locally = false
+msaa_3d = 2
+size = Vector2i(640, 640)
+render_target_update_mode = 4
+
+[node name="Roda3D" type="Node3D" parent="EcraRonda/Margem/Coluna/Centro/LadoRoda/SubViewportContainer/SubViewport"]
+script = ExtResource("2_roda3d")
+
+[node name="BarraJogadores" type="HBoxContainer" parent="EcraRonda/Margem/Coluna"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="EcraTabela" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Margem" type="MarginContainer" parent="EcraTabela"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 140
+theme_override_constants/margin_top = 80
+theme_override_constants/margin_right = 140
+theme_override_constants/margin_bottom = 80
+
+[node name="Coluna" type="VBoxContainer" parent="EcraTabela/Margem"]
+layout_mode = 2
+theme_override_constants/separation = 28
+
+[node name="LblTitulo" type="Label" parent="EcraTabela/Margem/Coluna"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.8, 0.14, 1)
+theme_override_font_sizes/font_size = 54
+text = "Classificação"
+horizontal_alignment = 1
+
+[node name="LblSub" type="Label" parent="EcraTabela/Margem/Coluna"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 1
+
+[node name="Scroll" type="ScrollContainer" parent="EcraTabela/Margem/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ListaTabela" type="VBoxContainer" parent="EcraTabela/Margem/Coluna/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 18
+
+[node name="Botoes" type="HBoxContainer" parent="EcraTabela/Margem/Coluna"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="BtnContinuar" type="Button" parent="EcraTabela/Margem/Coluna/Botoes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+text = "Continuar"
+
+[node name="BtnEncerrar" type="Button" parent="EcraTabela/Margem/Coluna/Botoes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Encerrar sala"

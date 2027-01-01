@@ -1,0 +1,738 @@
+extends Control
+## Cena completa da Roda da Sorte em Godot 4 (Fase 2):
+## - LOBBY -> RONDA (5 rondas, 2 Painéis Relâmpago nas rondas 4 e 5) -> TABELA (a meio, após R2) -> PODIO
+## - Compatível com a PWA mobile (jogar.html) via FirebaseClient (fila FIFO)
+## - Roda 3D (SubViewport) + Painel de letras com reveal em 2 fases
+
+const TOTAL_RONDAS := 5
+const RONDA_MEIO := 2 # Math.floor(5 / 2)
+
+# Ecrãs
+@onready var ecra_lobby: Control = $EcraLobby
+@onready var ecra_ronda: Control = $EcraRonda
+@onready var ecra_tabela: Control = $EcraTabela
+
+# Lobby
+@onready var lbl_estado_fb: Label = $EcraLobby/Margem/Coluna/Topo/LblEstado
+@onready var lbl_codigo: Label = $EcraLobby/Margem/Coluna/Topo/CaixaCodigo/LblCodigo
+@onready var lbl_url: Label = $EcraLobby/Margem/Coluna/LblUrl
+@onready var lista_lobby: VBoxContainer = $EcraLobby/Margem/Coluna/PainelJogadores/Scroll/ListaLobby
+@onready var lbl_lobby_titulo: Label = $EcraLobby/Margem/Coluna/PainelJogadores/LblTitulo
+@onready var btn_iniciar: Button = $EcraLobby/Margem/Coluna/Botoes/BtnIniciar
+@onready var btn_encerrar_lobby: Button = $EcraLobby/Margem/Coluna/Botoes/BtnEncerrar
+
+# Ronda
+@onready var lbl_ronda_info: Label = $EcraRonda/Margem/Coluna/Topo/LblRondaInfo
+@onready var lbl_tema: Label = $EcraRonda/Margem/Coluna/Topo/LblTema
+@onready var lbl_aviso: Label = $EcraRonda/Margem/Coluna/LblAviso
+@onready var painel_letras: VBoxContainer = $EcraRonda/Margem/Coluna/Centro/LadoPainel/MolduraPainel/PainelLetras
+@onready var lbl_usadas: Label = $EcraRonda/Margem/Coluna/Centro/LadoPainel/LblUsadas
+@onready var roda_3d: Roda3D = $EcraRonda/Margem/Coluna/Centro/LadoRoda/SubViewportContainer/SubViewport/Roda3D
+@onready var barra_jogadores: HBoxContainer = $EcraRonda/Margem/Coluna/BarraJogadores
+
+# Tabela / Pódio
+@onready var lbl_tabela_titulo: Label = $EcraTabela/Margem/Coluna/LblTitulo
+@onready var lbl_tabela_sub: Label = $EcraTabela/Margem/Coluna/LblSub
+@onready var lista_tabela: VBoxContainer = $EcraTabela/Margem/Coluna/Scroll/ListaTabela
+@onready var btn_continuar_tabela: Button = $EcraTabela/Margem/Coluna/Botoes/BtnContinuar
+@onready var btn_encerrar_tabela: Button = $EcraTabela/Margem/Coluna/Botoes/BtnEncerrar
+
+# Estado da partida
+var _paineis: Array = []
+var _paineis_usados: Array[String] = []
+var _temas_usados: Array[String] = []
+var _jogadores: Dictionary = {}
+var _ordem: Array = []
+var _vip_uid: String = ""
+var _ultimos_seqs: Dictionary = {}
+
+var _estado_meta: String = "LOBBY"
+var _ronda_num: int = 0
+var _versao: int = 1
+var _painel_atual: Dictionary = {}
+var _matriz: Array = []
+var _e_relampago: bool = false
+var _indice_turno: int = 0
+var _saldos_ronda: Dictionary = {}
+var _escudos: Dictionary = {}
+var _letras_usadas: Array[String] = []
+var _fatia_atual: Dictionary = {}
+var _fase: String = ""
+var _relampago_responder_uid: String = ""
+var _bloqueados_relampago: Dictionary = {}
+var _aviso_atual: String = ""
+var _a_animar: bool = false
+var _uid_giro_pendente: String = ""
+var _celulas_nodes: Dictionary = {} # "r_c" -> {panel, label, mat_style}
+var _geracao_ronda: int = 0
+
+
+func _ready() -> void:
+	_paineis = RodaDados.carregar_paineis()
+
+	FirebaseClient.autenticado.connect(_ao_autenticar)
+	FirebaseClient.sala_criada.connect(_ao_criar_sala)
+	FirebaseClient.sala_atualizada.connect(_ao_atualizar_sala)
+	FirebaseClient.sala_encerrada.connect(_ao_encerrar_sala)
+	FirebaseClient.erro_rede.connect(_ao_erro)
+
+	roda_3d.giro_concluido.connect(_ao_giro_concluido)
+
+	btn_iniciar.pressed.connect(_iniciar_partida)
+	btn_encerrar_lobby.pressed.connect(func(): FirebaseClient.encerrar_sala())
+	btn_continuar_tabela.pressed.connect(_on_continuar_tabela)
+	btn_encerrar_tabela.pressed.connect(func(): FirebaseClient.encerrar_sala())
+
+	btn_iniciar.disabled = true
+	_mostrar_ecra("LOBBY")
+	FirebaseClient.entrar_anonimo()
+
+
+func _mostrar_ecra(nome: String) -> void:
+	_estado_meta = nome
+	ecra_lobby.visible = (nome == "LOBBY")
+	ecra_ronda.visible = (nome == "RONDA")
+	ecra_tabela.visible = (nome == "TABELA" or nome == "PODIO")
+
+
+func _ao_autenticar(uid: String) -> void:
+	lbl_estado_fb.text = "Ligado · %s" % uid.left(8)
+	FirebaseClient.criar_sala_roda()
+
+
+func _ao_criar_sala(codigo: String) -> void:
+	lbl_codigo.text = codigo
+	lbl_url.text = "Abre no telemóvel: https://joaocarlinhosfm.github.io/Partygame_PT/jogar.html?sala=%s" % codigo
+	btn_iniciar.disabled = false
+	btn_iniciar.grab_focus()
+
+
+func _ao_encerrar_sala() -> void:
+	_geracao_ronda += 1
+	lbl_codigo.text = "----"
+	lbl_url.text = "Sala encerrada. Reinicia para criar nova."
+	btn_iniciar.disabled = true
+	_mostrar_ecra("LOBBY")
+
+
+func _ao_erro(msg: String) -> void:
+	lbl_estado_fb.text = "Erro: %s" % msg.left(42)
+	push_warning(msg)
+
+
+func _ao_atualizar_sala(dados: Dictionary) -> void:
+	var jogs = dados.get("jogadores", {})
+	_jogadores = jogs if typeof(jogs) == TYPE_DICTIONARY else {}
+	var meta: Dictionary = dados.get("meta", {}) if typeof(dados.get("meta")) == TYPE_DICTIONARY else {}
+	_vip_uid = str(meta.get("vipUid", ""))
+
+	if _vip_uid.is_empty() and not _jogadores.is_empty():
+		_vip_uid = str(_jogadores.keys()[0])
+		FirebaseClient.atualizar_meta({"vipUid": _vip_uid})
+
+	if _estado_meta == "LOBBY":
+		_atualizar_lista_lobby()
+		return
+
+	if _estado_meta == "RONDA":
+		_atualizar_barra_jogadores()
+		if _a_animar:
+			return
+		var ronda = dados.get("ronda", null)
+		if typeof(ronda) != TYPE_DICTIONARY:
+			return
+		var respostas = ronda.get("respostas", {})
+		if typeof(respostas) != TYPE_DICTIONARY:
+			return
+		_processar_respostas(respostas)
+
+
+func _atualizar_lista_lobby() -> void:
+	for f in lista_lobby.get_children():
+		f.queue_free()
+	lbl_lobby_titulo.text = "Jogadores ligados (%d)" % _jogadores.size()
+	if _jogadores.is_empty():
+		var vazio := Label.new()
+		vazio.text = "À espera de jogadores em jogar.html..."
+		vazio.add_theme_font_size_override("font_size", 28)
+		vazio.modulate = Color(0.75, 0.82, 0.92, 0.8)
+		lista_lobby.add_child(vazio)
+		return
+	for uid in _jogadores.keys():
+		var j: Dictionary = _jogadores[uid]
+		var coroa := "👑 " if uid == _vip_uid else ""
+		var online := bool(j.get("conectado", true))
+		var lbl := Label.new()
+		lbl.text = "%s%s  %s  %s" % [coroa, str(j.get("avatar", "😀")), str(j.get("nome", "Jogador")), "● Online" if online else "○ Offline"]
+		lbl.add_theme_font_size_override("font_size", 32)
+		lbl.modulate = Color(str(j.get("cor", "#38bdf8"))) if online else Color(0.55, 0.55, 0.6)
+		lista_lobby.add_child(lbl)
+
+
+# ==========================================================================
+# FLUXO DAS 5 RONDAS (R1-R3 normais, pausa a meio após R2, R4-R5 Relâmpago)
+# ==========================================================================
+func _iniciar_partida() -> void:
+	if _jogadores.is_empty():
+		lbl_url.text = "⚠️ Entra primeiro com pelo menos 1 telemóvel!"
+		return
+	_ordem = _jogadores.keys()
+	_ordem.shuffle()
+	_paineis_usados.clear()
+	_temas_usados.clear()
+	_ultimos_seqs.clear()
+	for uid in _ordem:
+		FirebaseClient.atualizar_jogador(str(uid), {"pontos": 0})
+		_jogadores[uid]["pontos"] = 0
+	_ronda_num = 0
+	_iniciar_proxima_ronda()
+
+
+func _escolher_painel() -> Dictionary:
+	var pool: Array = []
+	for p in _paineis:
+		if not _paineis_usados.has(str(p["id"])):
+			pool.append(p)
+	if pool.is_empty():
+		_paineis_usados.clear()
+		pool = _paineis.duplicate()
+	var sem_tema: Array = []
+	for p in pool:
+		if not _temas_usados.has(str(p["tema"])):
+			sem_tema.append(p)
+	if not sem_tema.is_empty():
+		pool = sem_tema
+	var escolhido: Dictionary = pool[randi() % pool.size()]
+	_paineis_usados.append(str(escolhido["id"]))
+	_temas_usados.append(str(escolhido["tema"]))
+	return escolhido
+
+
+func _iniciar_proxima_ronda() -> void:
+	_ronda_num += 1
+	_geracao_ronda += 1
+	var gen := _geracao_ronda
+	_a_animar = false
+	_relampago_responder_uid = ""
+	_bloqueados_relampago.clear()
+	_letras_usadas.clear()
+	_saldos_ronda.clear()
+	_escudos.clear()
+	for uid in _ordem:
+		_saldos_ronda[uid] = 0
+		_escudos[uid] = false
+
+	_painel_atual = _escolher_painel()
+	_matriz = RodaDados.construir_matriz(str(_painel_atual["frase"]), 14)
+	_e_relampago = _ronda_num >= TOTAL_RONDAS - 1 # Rondas 4 e 5 = Painéis Relâmpago
+	_indice_turno = (_ronda_num - 1) % maxi(1, _ordem.size())
+
+	_mostrar_ecra("RONDA")
+	_construir_painel_ui()
+	_atualizar_topo_ui()
+	_atualizar_barra_jogadores()
+
+	if _e_relampago:
+		_fase = "RELAMPAGO_ABRIR"
+		_aviso_atual = "⚡ Painel Relâmpago! Carrega no botão assim que souberes!"
+		_sincronizar_publico(30)
+		FirebaseClient.atualizar_meta({"estado": "RONDA", "pausado": false})
+		_loop_revelar_relampago(gen)
+	else:
+		_fase = "DECISAO"
+		var nome_ativo := _nome_jog(_uid_ativo())
+		_aviso_atual = "É a vez de %s! Gira a roda, compra uma vogal ou resolve." % nome_ativo
+		_sincronizar_publico(28)
+		FirebaseClient.atualizar_meta({"estado": "RONDA", "pausado": false})
+
+
+func _uid_ativo() -> String:
+	if _ordem.is_empty():
+		return ""
+	return str(_ordem[_indice_turno % _ordem.size()])
+
+
+func _nome_jog(uid: String) -> String:
+	if _jogadores.has(uid):
+		return str(_jogadores[uid].get("nome", "Jogador"))
+	return "Jogador"
+
+
+func _sincronizar_publico(dur_seg: int = 0, destacadas: Array = []) -> void:
+	_versao += 1
+	var rest := RodaDados.contar_restantes(_matriz)
+	var agora_ms := int(Time.get_unix_time_from_system() * 1000.0)
+	var dados_pub := {
+		"versao": _versao,
+		"tema": str(_painel_atual.get("tema", "")),
+		"eRelampago": _e_relampago,
+		"grelha": RodaDados.serializar_grelha_publica(_matriz, destacadas),
+		"textoMascarado": RodaDados.obter_texto_mascarado(_matriz),
+		"letrasUsadas": _letras_usadas.duplicate(),
+		"ordemTurnos": _ordem.duplicate(),
+		"jogadorAtualUid": _uid_ativo(),
+		"saldosRonda": _saldos_ronda.duplicate(),
+		"escudos": _escudos.duplicate(),
+		"soFaltamVogais": rest["consoantes"] == 0 and rest["vogais"] > 0,
+		"vogaisRestantes": rest["vogais"],
+		"bloqueadosRelampago": _bloqueados_relampago.duplicate(),
+		"relampagoResponderUid": _relampago_responder_uid,
+		"avisoPainel": _aviso_atual
+	}
+	FirebaseClient.atualizar_ronda({
+		"numero": _ronda_num,
+		"totalRondas": TOTAL_RONDAS,
+		"fase": _fase,
+		"duracaoSeg": dur_seg,
+		"terminaEm": (agora_ms + dur_seg * 1000) if dur_seg > 0 else 0,
+		"dadosPublicos": dados_pub
+	})
+	_atualizar_topo_ui()
+
+
+func _processar_respostas(respostas: Dictionary) -> void:
+	if _fase == "RELAMPAGO_ABRIR":
+		var agora_ms := int(Time.get_unix_time_from_system() * 1000.0)
+		for uid in respostas.keys():
+			var cmd = respostas[uid]
+			if typeof(cmd) != TYPE_DICTIONARY:
+				continue
+			var seq := int(cmd.get("seq", 0))
+			if seq <= int(_ultimos_seqs.get(uid, 0)):
+				continue
+			_ultimos_seqs[uid] = seq
+			if str(cmd.get("acao", "")) == "BUZZER":
+				if int(_bloqueados_relampago.get(uid, 0)) > agora_ms:
+					continue
+				_ativar_responder_relampago(str(uid))
+				return
+		return
+
+	if _fase == "RELAMPAGO_RESPONDER":
+		if not respostas.has(_relampago_responder_uid):
+			return
+		var cmd = respostas[_relampago_responder_uid]
+		if typeof(cmd) != TYPE_DICTIONARY:
+			return
+		var seq := int(cmd.get("seq", 0))
+		if seq <= int(_ultimos_seqs.get(_relampago_responder_uid, 0)):
+			return
+		_ultimos_seqs[_relampago_responder_uid] = seq
+		if str(cmd.get("acao", "")) == "RESOLVER":
+			_validar_solucao_relampago(_relampago_responder_uid, str(cmd.get("texto", "")))
+		return
+
+	var ativo := _uid_ativo()
+	if not respostas.has(ativo):
+		return
+	var cmd_a = respostas[ativo]
+	if typeof(cmd_a) != TYPE_DICTIONARY:
+		return
+	var seq_a := int(cmd_a.get("seq", 0))
+	if seq_a <= int(_ultimos_seqs.get(ativo, 0)):
+		return
+	_ultimos_seqs[ativo] = seq_a
+	var acao := str(cmd_a.get("acao", ""))
+
+	if _fase == "DECISAO":
+		if acao == "GIRAR":
+			_executar_giro(ativo, float(cmd_a.get("forca", 0.7)))
+		elif acao == "PEDIR_VOGAL":
+			var rest := RodaDados.contar_restantes(_matriz)
+			if int(_saldos_ronda.get(ativo, 0)) >= 250 and rest["vogais"] > 0:
+				_saldos_ronda[ativo] = int(_saldos_ronda[ativo]) - 250
+				_fase = "VOGAL"
+				_aviso_atual = "%s comprou uma vogal por 250 pts!" % _nome_jog(ativo)
+				_sincronizar_publico(20)
+		elif acao == "PEDIR_RESOLVER":
+			_fase = "RESOLVER"
+			_aviso_atual = "%s vai tentar resolver o painel!" % _nome_jog(ativo)
+			_sincronizar_publico(25)
+	elif _fase == "CONSOANTE" and acao == "CONSOANTE":
+		_revelar_letra(ativo, str(cmd_a.get("letra", "")).to_upper(), false)
+	elif _fase == "VOGAL" and acao == "VOGAL":
+		_revelar_letra(ativo, str(cmd_a.get("letra", "")).to_upper(), true)
+	elif _fase == "RESOLVER" and acao == "RESOLVER":
+		_validar_solucao_normal(ativo, str(cmd_a.get("texto", "")))
+
+
+func _executar_giro(uid: String, forca: float) -> void:
+	_a_animar = true
+	_uid_giro_pendente = uid
+	var idx := randi() % RodaDados.FATIAS_PREMIOS.size()
+	_fatia_atual = RodaDados.FATIAS_PREMIOS[idx]
+	_aviso_atual = "%s girou a roda... a abrandar..." % _nome_jog(uid)
+	_atualizar_topo_ui()
+	roda_3d.girar_para_fatia(idx, forca)
+
+
+func _ao_giro_concluido(_idx_fatia: int) -> void:
+	var gen := _geracao_ronda
+	var uid := _uid_giro_pendente
+	var tipo := str(_fatia_atual.get("tipo", "pontos"))
+	var nome := _nome_jog(uid)
+
+	if tipo == "perde":
+		_aviso_atual = "😬 %s caiu em PERDE A VEZ!" % nome
+		_atualizar_topo_ui()
+		await get_tree().create_timer(1.5).timeout
+		if gen != _geracao_ronda:
+			return
+		_a_animar = false
+		_passar_turno("Passou a vez!")
+	elif tipo == "bancarrota":
+		if bool(_escudos.get(uid, false)):
+			_escudos[uid] = false
+			_aviso_atual = "🛡️ O Escudo salvou %s da BANCARROTA!" % nome
+			_fase = "CONSOANTE"
+			_a_animar = false
+			_sincronizar_publico(20)
+		else:
+			_saldos_ronda[uid] = 0
+			_aviso_atual = "💥 BANCARROTA! %s perdeu o saldo da ronda!" % nome
+			_atualizar_topo_ui()
+			_atualizar_barra_jogadores()
+			await get_tree().create_timer(1.6).timeout
+			if gen != _geracao_ronda:
+				return
+			_a_animar = false
+			_passar_turno("Bancarrota!")
+	elif tipo == "escudo":
+		_escudos[uid] = true
+		_aviso_atual = "🛡️ %s ganhou um ESCUDO (+200 por letra)! Escolhe uma consoante." % nome
+		_fase = "CONSOANTE"
+		_a_animar = false
+		_sincronizar_publico(20)
+	elif tipo == "dobro":
+		_aviso_atual = "🔥 2× DOBRO! Escolhe uma consoante para duplicar!"
+		_fase = "CONSOANTE"
+		_a_animar = false
+		_sincronizar_publico(20)
+	else:
+		_aviso_atual = "Saiu %s pts! %s, escolhe uma consoante." % [str(_fatia_atual["rotulo"]), nome]
+		_fase = "CONSOANTE"
+		_a_animar = false
+		_sincronizar_publico(20)
+
+
+# Reveal em 2 fases (igual à PWA): ilumina primeiro os quadros a dourado (850 ms), depois revela 1 a 1 (520 ms)
+func _revelar_letra(uid: String, letra: String, e_vogal: bool) -> void:
+	var gen := _geracao_ronda
+	var nome := _nome_jog(uid)
+	if letra.is_empty() or _letras_usadas.has(letra):
+		_fase = "DECISAO"
+		_sincronizar_publico(28)
+		return
+	_letras_usadas.append(letra)
+
+	var posicoes: Array[Dictionary] = []
+	for r in _matriz.size():
+		var linha: Array = _matriz[r]
+		for c in linha.size():
+			var cel: Dictionary = linha[c]
+			if cel["tipo"] == "letra" and not cel["revelada"] and str(cel["base"]) == letra:
+				posicoes.append({"r": r, "c": c, "chave": "%d_%d" % [r, c]})
+
+	if posicoes.is_empty():
+		_aviso_atual = "Não há nenhuma letra \"%s\" no painel!" % letra
+		_sincronizar_publico(0)
+		_a_animar = true
+		await get_tree().create_timer(1.4).timeout
+		if gen != _geracao_ronda:
+			return
+		_a_animar = false
+		_passar_turno("Sem \"%s\"! Passa a vez." % letra)
+		return
+
+	_a_animar = true
+	var chaves: Array = []
+	for p in posicoes:
+		chaves.append(p["chave"])
+		_iluminar_celula(str(p["chave"]))
+
+	# Fase 1: suspense com os quadros iluminados a dourado
+	_aviso_atual = "%d %s \"%s\"!" % [posicoes.size(), "letra" if posicoes.size() == 1 else "letras", letra]
+	_sincronizar_publico(0, chaves)
+	await get_tree().create_timer(0.85).timeout
+	if gen != _geracao_ronda:
+		return
+
+	# Fase 2: revelar uma a uma (520 ms)
+	for p in posicoes:
+		_matriz[p["r"]][p["c"]]["revelada"] = true
+		_revelar_celula(str(p["chave"]), str(_matriz[p["r"]][p["c"]]["ch"]))
+		_sincronizar_publico(0, chaves)
+		await get_tree().create_timer(0.52).timeout
+		if gen != _geracao_ronda:
+			return
+
+	var ganho := 0
+	if not e_vogal:
+		if str(_fatia_atual.get("tipo", "")) == "dobro":
+			var atual := int(_saldos_ronda.get(uid, 0))
+			ganho = atual if atual > 0 else 300
+		else:
+			ganho = int(_fatia_atual.get("valor", 200)) * posicoes.size()
+		_saldos_ronda[uid] = int(_saldos_ronda.get(uid, 0)) + ganho
+
+	_atualizar_barra_jogadores()
+	_aviso_atual = ("%s revelou a vogal \"%s\"!" % [nome, letra]) if e_vogal else ("%s ganhou +%d pts e mantém a vez!" % [nome, ganho])
+	_sincronizar_publico(0)
+	await get_tree().create_timer(1.0).timeout
+	if gen != _geracao_ronda:
+		return
+	_a_animar = false
+
+	if RodaDados.contar_restantes(_matriz)["total"] == 0:
+		_resolver_painel(uid, false)
+	else:
+		_fase = "DECISAO"
+		_sincronizar_publico(28)
+
+
+func _validar_solucao_normal(uid: String, texto: String) -> void:
+	var gen := _geracao_ronda
+	if RodaDados.solucao_confere(texto, str(_painel_atual["frase"])):
+		_resolver_painel(uid, false)
+	else:
+		_aviso_atual = "Não é isso! %s falhou a tentativa." % _nome_jog(uid)
+		_a_animar = true
+		_atualizar_topo_ui()
+		await get_tree().create_timer(1.5).timeout
+		if gen != _geracao_ronda:
+			return
+		_a_animar = false
+		_passar_turno("Tentativa errada! Passa a vez.")
+
+
+func _passar_turno(msg: String) -> void:
+	_indice_turno = (_indice_turno + 1) % maxi(1, _ordem.size())
+	_fase = "DECISAO"
+	_aviso_atual = "%s Agora é a vez de %s." % [msg, _nome_jog(_uid_ativo())]
+	_sincronizar_publico(28)
+
+
+func _loop_revelar_relampago(gen: int) -> void:
+	while gen == _geracao_ronda and _estado_meta == "RONDA" and _fase == "RELAMPAGO_ABRIR":
+		await get_tree().create_timer(1.5).timeout
+		if gen != _geracao_ronda or _estado_meta != "RONDA" or _fase != "RELAMPAGO_ABRIR":
+			return
+		var fechadas: Array[Dictionary] = []
+		for r in _matriz.size():
+			for c in _matriz[r].size():
+				var cel: Dictionary = _matriz[r][c]
+				if cel["tipo"] == "letra" and not cel["revelada"]:
+					fechadas.append({"r": r, "c": c, "chave": "%d_%d" % [r, c]})
+		if fechadas.is_empty():
+			_aviso_atual = "Ninguém resolveu o Painel Relâmpago a tempo!"
+			_terminar_ronda()
+			return
+		var pick: Dictionary = fechadas[randi() % fechadas.size()]
+		_matriz[pick["r"]][pick["c"]]["revelada"] = true
+		_revelar_celula(str(pick["chave"]), str(_matriz[pick["r"]][pick["c"]]["ch"]))
+		_sincronizar_publico(20, [pick["chave"]])
+
+
+func _ativar_responder_relampago(uid: String) -> void:
+	_relampago_responder_uid = uid
+	_fase = "RELAMPAGO_RESPONDER"
+	_aviso_atual = "⚡ %s carregou primeiro! Tens 10 segundos!" % _nome_jog(uid)
+	_sincronizar_publico(10)
+
+
+func _validar_solucao_relampago(uid: String, texto: String) -> void:
+	if RodaDados.solucao_confere(texto, str(_painel_atual["frase"])):
+		_resolver_painel(uid, true)
+	else:
+		_bloqueados_relampago[uid] = int(Time.get_unix_time_from_system() * 1000.0) + 5000
+		_relampago_responder_uid = ""
+		_fase = "RELAMPAGO_ABRIR"
+		_aviso_atual = "Não acertou! %s bloqueado por 5s." % _nome_jog(uid)
+		_sincronizar_publico(20)
+		_loop_revelar_relampago(_geracao_ronda)
+
+
+func _resolver_painel(vencedor_uid: String, e_relampago: bool) -> void:
+	var gen := _geracao_ronda
+	_a_animar = true
+	for r in _matriz.size():
+		for c in _matriz[r].size():
+			var cel: Dictionary = _matriz[r][c]
+			if cel["tipo"] == "letra" and not cel["revelada"]:
+				cel["revelada"] = true
+				_revelar_celula("%d_%d" % [r, c], str(cel["ch"]))
+
+	# Winner-takes-all: só o vencedor da ronda leva o saldo + bónus
+	var bonus := 1500 if e_relampago else 1000
+	var ganho := int(_saldos_ronda.get(vencedor_uid, 0)) + bonus
+	var novo_total := int(_jogadores.get(vencedor_uid, {}).get("pontos", 0)) + ganho
+	if _jogadores.has(vencedor_uid):
+		_jogadores[vencedor_uid]["pontos"] = novo_total
+	FirebaseClient.atualizar_jogador(vencedor_uid, {"pontos": novo_total, "ultimoDelta": ganho})
+
+	_aviso_atual = "🎉 %s resolveu e leva +%d pts!" % [_nome_jog(vencedor_uid), ganho]
+	_atualizar_barra_jogadores()
+	_sincronizar_publico(0)
+	await get_tree().create_timer(2.6).timeout
+	if gen != _geracao_ronda:
+		return
+	_a_animar = false
+	_terminar_ronda()
+
+
+func _terminar_ronda() -> void:
+	if _ronda_num >= TOTAL_RONDAS:
+		_mostrar_tabela(true)
+	elif _ronda_num == RONDA_MEIO:
+		_mostrar_tabela(false)
+	else:
+		_iniciar_proxima_ronda()
+
+
+func _mostrar_tabela(e_podio: bool) -> void:
+	_mostrar_ecra("PODIO" if e_podio else "TABELA")
+	FirebaseClient.atualizar_meta({"estado": "PODIO" if e_podio else "TABELA"})
+	lbl_tabela_titulo.text = "🏆 Pódio Final" if e_podio else "Classificação Intermédia"
+	lbl_tabela_sub.text = "Fim das 5 rondas!" if e_podio else "Ronda %d de %d (pausa única a meio)" % [_ronda_num, TOTAL_RONDAS]
+	btn_continuar_tabela.text = "Jogar novamente" if e_podio else "Continuar para Ronda %d" % (_ronda_num + 1)
+
+	for f in lista_tabela.get_children():
+		f.queue_free()
+
+	var ordenados := _jogadores.values()
+	ordenados.sort_custom(func(a, b): return int(a.get("pontos", 0)) > int(b.get("pontos", 0)))
+	var medalhas := ["🥇", "🥈", "🥉"]
+	for i in ordenados.size():
+		var j: Dictionary = ordenados[i]
+		var pref := medalhas[i] if i < 3 else "#%d" % (i + 1)
+		var lbl := Label.new()
+		lbl.text = "%s   %s  %s  —  %d pts" % [pref, str(j.get("avatar", "😀")), str(j.get("nome", "Jogador")), int(j.get("pontos", 0))]
+		lbl.add_theme_font_size_override("font_size", 36)
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.modulate = Color(str(j.get("cor", "#ffffff")))
+		lista_tabela.add_child(lbl)
+	btn_continuar_tabela.grab_focus()
+
+
+func _on_continuar_tabela() -> void:
+	if _estado_meta == "PODIO":
+		_iniciar_partida()
+	else:
+		_iniciar_proxima_ronda()
+
+
+# ==========================================================================
+# CONSTRUÇÃO DO PAINEL 4×14 E ANIMAÇÃO DE REVEAL EM 2 FASES
+# ==========================================================================
+func _construir_painel_ui() -> void:
+	_celulas_nodes.clear()
+	for f in painel_letras.get_children():
+		f.queue_free()
+
+	for r in _matriz.size():
+		var hbox := HBoxContainer.new()
+		hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+		hbox.add_theme_constant_override("separation", 6)
+		for c in _matriz[r].size():
+			var cel: Dictionary = _matriz[r][c]
+			var panel := PanelContainer.new()
+			panel.custom_minimum_size = Vector2(58, 76)
+			panel.pivot_offset = Vector2(29, 38)
+			var st := StyleBoxFlat.new()
+			st.set_corner_radius_all(8)
+			st.set_border_width_all(2)
+
+			var lbl := Label.new()
+			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			lbl.add_theme_font_size_override("font_size", 38)
+
+			if cel["tipo"] == "vazio":
+				st.bg_color = Color(0.06, 0.14, 0.2, 0.55)
+				st.border_color = Color(0.12, 0.26, 0.34, 0.45)
+			elif cel["tipo"] == "simbolo":
+				st.bg_color = Color(0.12, 0.28, 0.38)
+				st.border_color = Color(0.45, 0.72, 0.85)
+				lbl.text = str(cel["ch"])
+				lbl.modulate = Color.WHITE
+			else:
+				st.bg_color = Color(0.08, 0.34, 0.42)
+				st.border_color = Color(0.32, 0.78, 0.86)
+				lbl.text = str(cel["ch"]) if cel["revelada"] else ""
+				lbl.modulate = Color(0.06, 0.09, 0.16)
+
+			panel.add_theme_stylebox_override("panel", st)
+			panel.add_child(lbl)
+			hbox.add_child(panel)
+			_celulas_nodes["%d_%d" % [r, c]] = {"panel": panel, "label": lbl, "style": st}
+		painel_letras.add_child(hbox)
+
+
+func _iluminar_celula(chave: String) -> void:
+	if not _celulas_nodes.has(chave):
+		return
+	var d: Dictionary = _celulas_nodes[chave]
+	var st: StyleBoxFlat = d["style"]
+	st.bg_color = Color(0.98, 0.8, 0.14)
+	st.border_color = Color(1.0, 0.96, 0.72)
+	var tw := create_tween().set_loops(2)
+	tw.tween_property(d["panel"], "modulate", Color(1.25, 1.25, 1.0), 0.2)
+	tw.tween_property(d["panel"], "modulate", Color(1.0, 1.0, 1.0), 0.2)
+
+
+func _revelar_celula(chave: String, ch: String) -> void:
+	if not _celulas_nodes.has(chave):
+		return
+	var d: Dictionary = _celulas_nodes[chave]
+	var st: StyleBoxFlat = d["style"]
+	var lbl: Label = d["label"]
+	var panel: PanelContainer = d["panel"]
+	var tw := create_tween()
+	tw.tween_property(panel, "scale:x", 0.08, 0.18)
+	tw.tween_callback(func():
+		st.bg_color = Color(0.97, 0.97, 0.94)
+		st.border_color = Color(0.98, 0.8, 0.14)
+		lbl.text = ch
+		lbl.modulate = Color(0.06, 0.09, 0.16)
+	)
+	tw.tween_property(panel, "scale:x", 1.0, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _atualizar_topo_ui() -> void:
+	lbl_ronda_info.text = ("⚡ Ronda %d / %d · RELÂMPAGO" if _e_relampago else "Ronda %d / %d") % [_ronda_num, TOTAL_RONDAS]
+	lbl_tema.text = str(_painel_atual.get("tema", ""))
+	lbl_aviso.text = _aviso_atual
+	lbl_usadas.text = "Usadas: " + (", ".join(_letras_usadas) if not _letras_usadas.is_empty() else "—")
+
+
+func _atualizar_barra_jogadores() -> void:
+	for f in barra_jogadores.get_children():
+		f.queue_free()
+	var ativo := _uid_ativo()
+	for uid in _ordem:
+		if not _jogadores.has(uid):
+			continue
+		var j: Dictionary = _jogadores[uid]
+		var box := PanelContainer.new()
+		var st := StyleBoxFlat.new()
+		st.set_corner_radius_all(12)
+		st.set_border_width_all(3 if uid == ativo and not _e_relampago else 1)
+		st.bg_color = Color(0.11, 0.16, 0.28)
+		st.border_color = Color(0.98, 0.8, 0.14) if uid == ativo and not _e_relampago else Color(0.28, 0.36, 0.5)
+		box.add_theme_stylebox_override("panel", st)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+		var lbl := Label.new()
+		var esc := " 🛡️" if bool(_escudos.get(uid, false)) else ""
+		lbl.text = "%s %s%s\nRonda: %d  |  Total: %d" % [
+			str(j.get("avatar", "😀")),
+			str(j.get("nome", "Jogador")),
+			esc,
+			int(_saldos_ronda.get(uid, 0)),
+			int(j.get("pontos", 0))
+		]
+		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl.add_theme_font_size_override("font_size", 22)
+		lbl.modulate = Color(str(j.get("cor", "#ffffff")))
+		box.add_child(lbl)
+		barra_jogadores.add_child(box)

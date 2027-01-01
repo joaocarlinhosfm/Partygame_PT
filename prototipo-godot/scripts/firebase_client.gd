@@ -150,6 +150,13 @@ func atualizar_ronda(ronda_dict: Dictionary) -> void:
 	_enfileirar_acao("put_ronda", url, HTTPClient.METHOD_PUT, JSON.stringify(ronda_dict))
 
 
+func atualizar_jogador(jog_uid: String, patch: Dictionary) -> void:
+	if codigo_sala.is_empty() or id_token.is_empty() or jog_uid.is_empty():
+		return
+	var url := "%s/salas/%s/jogadores/%s.json?auth=%s" % [FIREBASE_DB_URL, codigo_sala, jog_uid, id_token]
+	_enfileirar_acao("patch_jog", url, HTTPClient.METHOD_PATCH, JSON.stringify(patch))
+
+
 func encerrar_sala() -> void:
 	parar_escuta()
 	if codigo_sala.is_empty() or id_token.is_empty():
