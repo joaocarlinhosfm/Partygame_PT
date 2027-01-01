@@ -22,7 +22,7 @@ Plataforma multiplayer de jogos de sala estilo **Jackbox**, 100% em português d
 | :--- | :--- | :---: | :---: | :--- |
 | 1 | **Quem da Família?** | 3–10 | Conforme modo* | Votação social sobre a sala com bónus de unanimidade. |
 | 2 | **Mentira Pegada** | 3–8 | Conforme modo* | Bluff sobre factos reais verificados com proteção anti-batota por hash. |
-| 3 | **Roda da Sorte** | 2–8 | Máx. **6** | Roda física 3D em Three.js (18 fatias, LEDs, câmara dinâmica, fallback 2D), *swipe* de força, painel 4×14, compra de vogais, Escudo, Bancarrota e **Painel Relâmpago** final. **Pontuação *winner-takes-all*** por ronda e **reveal em 2 fases** (ilumina primeiro todos os quadros com pulso dourado por 850 ms, depois vira cada letra uma a uma a 520 ms). |
+| 3 | **Roda da Sorte** | 2–8 | Máx. **5** | Roda física 3D em Three.js (18 fatias, LEDs, câmara dinâmica, fallback 2D), *swipe* de força, painel 4×14, compra de vogais, Escudo, Bancarrota e **2 Painéis Relâmpago** finais (rondas 4 e 5). **Pontuação *winner-takes-all*** por ronda e **reveal em 2 fases** (ilumina primeiro todos os quadros com pulso dourado por 850 ms, depois vira cada letra uma a uma a 520 ms). |
 | 4 | **Rabisco Maluco** | 3–8 | **4** (≤4 jog.) / **3** (>4 jog.) | Desenho tátil sem borracha com compressão vetorial, replay animado na TV e votação de títulos falsos. |
 | 5 | **Resposta à Tuga** | 3–10 | **5** | 4 rondas de duelos de comédia 1v1 em anel (Ronda 4 a **2×**) + **Final à Tuga** (Ronda 5) com medalhas (`🥇 🥈 🥉`). |
 | 6 | **Trívia à Portuguesa** | 2–10 | **10** | Concurso rápido `A ▲ / B ◆ / C ● / D ■` em 11 categorias, ajuda única **50/50**, séries de acertos e **Aposta Final**. |

@@ -400,7 +400,7 @@ export const JOGO_RODA_SORTE = {
   gerenciaProprioFluxoTV: true,
 
   obterTotalRondas(config) {
-    return Math.min(config.totalRondas, 6);
+    return Math.min(config.totalRondas, 5);
   },
 
   obterEtiquetaFinal(estadoLocalTV) {
@@ -434,7 +434,7 @@ export const JOGO_RODA_SORTE = {
     const painel = this.escolherPainel(usadasSet, sessaoJogo.temasUsadosRoda);
     const matriz = construirMatrizPainel(painel.frase, 14);
     const eFinal = numero === totalRondas;
-    const eRelampago = eFinal && totalRondas >= 2;
+    const eRelampago = totalRondas >= 3 ? numero >= totalRondas - 1 : eFinal && totalRondas >= 2;
 
     const ativos = (jogadoresLista || []).filter((j) => j.conectado !== false);
     const ordemExistente = sessaoJogo.ordemRodaSorte || [];
