@@ -25,7 +25,9 @@ var _http_acao: HTTPRequest
 var _http_poll: HTTPRequest
 var _poll_timer: Timer
 var _poll_em_curso: bool = false
+var _acao_em_curso: bool = false
 var _acao_atual: String = ""
+var _fila_acoes: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -75,6 +77,33 @@ func gerar_codigo_sala() -> String:
 	return out
 
 
+func _enfileirar_acao(nome: String, url: String, metodo: int, corpo: String = "") -> void:
+	_fila_acoes.append({
+		"nome": nome,
+		"url": url,
+		"metodo": metodo,
+		"corpo": corpo
+	})
+	_processar_proxima_acao()
+
+
+func _processar_proxima_acao() -> void:
+	if _acao_em_curso or _fila_acoes.is_empty():
+		return
+	var item: Dictionary = _fila_acoes.pop_front()
+	_acao_em_curso = true
+	_acao_atual = str(item["nome"])
+	var cabecalhos := PackedStringArray()
+	if not str(item["corpo"]).is_empty():
+		cabecalhos.append("Content-Type: application/json")
+	var err := _http_acao.request(str(item["url"]), cabecalhos, int(item["metodo"]), str(item["corpo"]))
+	if err != OK:
+		_acao_em_curso = false
+		_acao_atual = ""
+		erro_rede.emit("Falha ao enviar '%s' (err=%d)." % [item["nome"], err])
+		_processar_proxima_acao()
+
+
 func criar_sala_roda(codigo: String = "") -> void:
 	if id_token.is_empty():
 		erro_rede.emit("Ainda não autenticado no Firebase.")
@@ -103,30 +132,22 @@ func criar_sala_roda(codigo: String = "") -> void:
 		"reacoes": {},
 		"privado": {}
 	}
-	_acao_atual = "criar_sala"
 	var url := "%s/salas/%s.json?auth=%s" % [FIREBASE_DB_URL, codigo_sala, id_token]
-	var cabecalhos := PackedStringArray(["Content-Type: application/json"])
-	var err := _http_acao.request(url, cabecalhos, HTTPClient.METHOD_PUT, JSON.stringify(payload))
-	if err != OK:
-		erro_rede.emit("Falha ao criar sala (err=%d)." % err)
+	_enfileirar_acao("criar_sala", url, HTTPClient.METHOD_PUT, JSON.stringify(payload))
 
 
 func atualizar_meta(patch: Dictionary) -> void:
 	if codigo_sala.is_empty() or id_token.is_empty():
 		return
-	_acao_atual = "patch_meta"
 	var url := "%s/salas/%s/meta.json?auth=%s" % [FIREBASE_DB_URL, codigo_sala, id_token]
-	var cabecalhos := PackedStringArray(["Content-Type: application/json"])
-	_http_acao.request(url, cabecalhos, HTTPClient.METHOD_PATCH, JSON.stringify(patch))
+	_enfileirar_acao("patch_meta", url, HTTPClient.METHOD_PATCH, JSON.stringify(patch))
 
 
 func atualizar_ronda(ronda_dict: Dictionary) -> void:
 	if codigo_sala.is_empty() or id_token.is_empty():
 		return
-	_acao_atual = "put_ronda"
 	var url := "%s/salas/%s/ronda.json?auth=%s" % [FIREBASE_DB_URL, codigo_sala, id_token]
-	var cabecalhos := PackedStringArray(["Content-Type: application/json"])
-	_http_acao.request(url, cabecalhos, HTTPClient.METHOD_PUT, JSON.stringify(ronda_dict))
+	_enfileirar_acao("put_ronda", url, HTTPClient.METHOD_PUT, JSON.stringify(ronda_dict))
 
 
 func encerrar_sala() -> void:
@@ -134,9 +155,8 @@ func encerrar_sala() -> void:
 	if codigo_sala.is_empty() or id_token.is_empty():
 		sala_encerrada.emit()
 		return
-	_acao_atual = "apagar_sala"
 	var url := "%s/salas/%s.json?auth=%s" % [FIREBASE_DB_URL, codigo_sala, id_token]
-	_http_acao.request(url, PackedStringArray(), HTTPClient.METHOD_DELETE)
+	_enfileirar_acao("apagar_sala", url, HTTPClient.METHOD_DELETE)
 
 
 func iniciar_escuta() -> void:
@@ -187,15 +207,16 @@ func _ao_terminar_auth(result: int, code: int, _headers: PackedStringArray, body
 func _ao_terminar_acao(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	var acao := _acao_atual
 	_acao_atual = ""
+	_acao_em_curso = false
 	if result != HTTPRequest.RESULT_SUCCESS or code < 200 or code >= 300:
 		erro_rede.emit("Erro Firebase '%s' (HTTP %d): %s" % [acao, code, body.get_string_from_utf8().left(180)])
-		return
-	if acao == "criar_sala":
+	elif acao == "criar_sala":
 		sala_criada.emit(codigo_sala)
 		iniciar_escuta()
 	elif acao == "apagar_sala":
 		codigo_sala = ""
 		sala_encerrada.emit()
+	_processar_proxima_acao()
 
 
 func _ao_terminar_poll(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:

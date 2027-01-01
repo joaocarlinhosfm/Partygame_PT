@@ -151,7 +151,7 @@ func _on_testar_ronda() -> void:
 	var agora_ms := int(Time.get_unix_time_from_system() * 1000.0)
 	# Publica uma ronda mínima no formato exato que jogar.html espera para Roda da Sorte
 	var grelha := _construir_grelha_teste("SERAO EM FAMILIA")
-	FirebaseClient.atualizar_meta({"estado": "RONDA", "pausado": false})
+	# Envia primeiro a ronda e só depois muda o estado para RONDA (evita ecrã vazio no telemóvel)
 	FirebaseClient.atualizar_ronda({
 		"numero": 1,
 		"totalRondas": 5,
@@ -175,6 +175,7 @@ func _on_testar_ronda() -> void:
 			"avisoPainel": "Teste Godot ativo! Gira a roda no telemóvel."
 		}
 	})
+	FirebaseClient.atualizar_meta({"estado": "RONDA", "pausado": false})
 	_log("[color=#38bdf8]Ronda de teste enviada! O telemóvel de %s deve mostrar Girar/Vogal/Resolver.[/color]" % str(jogadores[ativo].get("nome", "Jogador")))
 
 
