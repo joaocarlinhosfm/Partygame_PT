@@ -1,0 +1,129 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/lobby_roda.gd" id="1_lobby"]
+
+[node name="LobbyRoda" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_lobby")
+
+[node name="Fundo" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.05, 0.08, 0.16, 1)
+
+[node name="Margem" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 64
+theme_override_constants/margin_top = 48
+theme_override_constants/margin_right = 64
+theme_override_constants/margin_bottom = 48
+
+[node name="Coluna" type="VBoxContainer" parent="Margem"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Topo" type="HBoxContainer" parent="Margem/Coluna"]
+layout_mode = 2
+theme_override_constants/separation = 32
+alignment = 1
+
+[node name="LblTitulo" type="Label" parent="Margem/Coluna/Topo"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 46
+text = "🎡 Roda da Sorte — Protótipo Godot 4"
+
+[node name="LblEstado" type="Label" parent="Margem/Coluna/Topo"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "A iniciar..."
+
+[node name="CaixaCodigo" type="PanelContainer" parent="Margem/Coluna/Topo"]
+layout_mode = 2
+
+[node name="LblCodigo" type="Label" parent="Margem/Coluna/Topo/CaixaCodigo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.8, 0.08, 1)
+theme_override_font_sizes/font_size = 56
+text = "----"
+horizontal_alignment = 1
+
+[node name="LblUrl" type="Label" parent="Margem/Coluna"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.78, 0.98, 1)
+theme_override_font_sizes/font_size = 24
+text = "A preparar sala..."
+
+[node name="Conteudo" type="HBoxContainer" parent="Margem/Coluna"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 32
+
+[node name="PainelJogadores" type="VBoxContainer" parent="Margem/Coluna/Conteudo"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="LblJogadoresTitulo" type="Label" parent="Margem/Coluna/Conteudo/PainelJogadores"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Jogadores ligados (0)"
+
+[node name="Scroll" type="ScrollContainer" parent="Margem/Coluna/Conteudo/PainelJogadores"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="ListaJogadores" type="VBoxContainer" parent="Margem/Coluna/Conteudo/PainelJogadores/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="PainelLog" type="VBoxContainer" parent="Margem/Coluna/Conteudo"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="LblLogTitulo" type="Label" parent="Margem/Coluna/Conteudo/PainelLog"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Eventos & comandos Firebase"
+
+[node name="LblLog" type="RichTextLabel" parent="Margem/Coluna/Conteudo/PainelLog"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 20
+bbcode_enabled = true
+scroll_following = true
+
+[node name="Botoes" type="HBoxContainer" parent="Margem/Coluna"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="BtnNovaSala" type="Button" parent="Margem/Coluna/Botoes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Nova sala"
+
+[node name="BtnTestarRonda" type="Button" parent="Margem/Coluna/Botoes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Iniciar ronda de teste"
+
+[node name="BtnEncerrar" type="Button" parent="Margem/Coluna/Botoes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Encerrar sala"

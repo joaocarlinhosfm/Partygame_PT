@@ -1,0 +1,27 @@
+; Engine configuration file.
+; Protótipo Godot 4 — Serão em Família (Roda da Sorte para TV)
+; Mantém 100% de compatibilidade com a PWA mobile (jogar.html) via Firebase RTDB.
+
+config_version=5
+
+[application]
+
+config/name="Serão em Família — Roda da Sorte (Protótipo)"
+run/main_scene="res://scenes/lobby_roda.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+
+[autoload]
+
+FirebaseClient="*res://scripts/firebase_client.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
