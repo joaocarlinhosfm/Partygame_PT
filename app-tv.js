@@ -1047,7 +1047,7 @@ function reproduzirIntroCristina() {
     audio.tocar("podio");
     fx.lancarConfetis(90);
 
-    toze.falarEvento("apresentacao", {}, 9500, () => {
+    toze.falarEvento("apresentacao", {}, 24000, () => {
       if (fechada) return;
       clearTimeout(timerAuto);
       timerAuto = window.setTimeout(fechar, 450);
@@ -1057,7 +1057,7 @@ function reproduzirIntroCristina() {
     document.addEventListener("keydown", aoTecla);
     setTimeout(() => btnSaltar?.focus?.({ preventScroll: true }), 80);
     // Timeout de segurança caso o navegador/TTS não dispare evento de fim
-    timerAuto = window.setTimeout(fechar, 9500);
+    timerAuto = window.setTimeout(fechar, 24000);
   });
 }
 

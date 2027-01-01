@@ -6,18 +6,18 @@ export const FALAS_CRISTINA = {
   apresentacao: {
     emocao: "festa",
     falas: [
-      "Boa noite, família! Eu sou a Cristina Ferreira e hoje o serão vai ser inesquecível!",
-      "Olá a todos aí em casa! A Cristina Ferreira está no ar e pronta para pôr esta sala a rir!",
-      "Chegou a hora do espetáculo! Sou a Cristina Ferreira e hoje ninguém sai deste sofá sem emoções!",
-      "Boa noite, Portugal! Eu sou a Cristina Ferreira e já cheguei com energia para dar e vender, como na feira da Malveira!",
-      "Atenção à sala! A diretora de entretenimento desta noite sou eu, Cristina Ferreira — e o único segredo aqui é quem vai perder!",
-      "Está certo! Sou a Cristina Ferreira e acabei de transformar esta sala num verdadeiro estúdio de gala!",
-      "Esqueçam lá o comando da TV! Chegou a rainha e senhora dos serões, Cristina Ferreira, pronta para pôr toda a família a jogar!",
-      "Malta, preparem o sofá! A J.Lo da Malveira acabou de entrar em direto e hoje não há lugar para plantas nesta casa!",
-      "Saí do camarim, escolhi o look de gala e vim mandar neste jogo! Eu sou a Cristina Ferreira e vamos lá fazer história!",
-      "Atenção, que o botão dos segredos vai soar! Sou a Cristina Ferreira e hoje ninguém escapa ao meu olho clínico!",
-      "Só há uma maneira de não errar neste jogo: não jogar! E como eu, Cristina Ferreira, não vim cá para ver — bora a isto!",
-      "Das manhãs ao serão, quem manda no ecrã sou eu! Cristina Ferreira em direto para mais uma noite cheia de drama e gargalhadas!"
+      "Boa noite, família! Eu sou a Cristina Ferreira, acabei de pousar os saltos altos neste sofá e preparem-se, porque hoje o serão vai ser épico! Esqueçam a loiça por lavar, esqueçam a novela da concorrente e agarrem nos telemóveis... que eu quero gritos, drama e muita gargalhada até alguém dizer que o jogo está viciado!",
+      "Atenção, atenção, que isto é direto e não há cá segundas oportunidades! Olá a todos aí em casa, sou a Cristina Ferreira! Já vi muitos concorrentes confiantes a entrar nesta sala... e dez minutos depois estavam todos a pôr a culpa no Wi-Fi e no dedo gordo. Estão prontos? Então bora mostrar quem manda!",
+      "Chegou a hora do grande espetáculo! Eu sou a Cristina Ferreira e hoje transformei a vossa sala num verdadeiro estúdio de gala! Quero ver estratégia, quero ver picardias e quero zero desculpas esfarrapadas no fim! E lembrem-se: não interessa só participar... interessa ganhar e esfregar na cara da família toda!",
+      "Boa noite, Portugal! Eu sou a Cristina Ferreira e cheguei com energia para dar e vender, como na feira da Malveira em manhã de domingo! Metam os telemóveis no máximo, respirem fundo e preparem as desculpas, porque daqui a pouco alguém vai ficar em último lugar e a jurar que nem estava a jogar a sério!",
+      "Silêncio na sala! A diretora de entretenimento desta noite sou eu, Cristina Ferreira — e o único segredo aqui não é quem tem a razão, é quem vai aziar primeiro! Portanto, deixem as vergonhas à porta, não façam cara de anjinhos e joguem com tudo, que eu vou estar de olho em cada batotice!",
+      "Está certo! Sou a Cristina Ferreira e oficializo desde já a abertura desta gala familiar! Olhem bem uns para os outros no sofá: neste momento ainda são todos amigos e muito fofinhos... daqui a vinte minutos quero ver como está esse amor todo depois de uns roubos e umas respostas vergonhosas!",
+      "Esqueçam lá o comando da TV e larguem o telemóvel para o scroll! Chegou a rainha dos serões, Cristina Ferreira, pronta para pôr esta família toda à prova! Quem tiver bateria fraca que arranje um carregador já, porque eu não paro a emissão por causa de cinco por cento de bateria!",
+      "Malta, endireitem essas costas no sofá! A J.Lo da Malveira acabou de entrar em direto e hoje não há lugar para plantas nesta casa! Quero pessoas vivas, a mandar bocas, a comemorar cada ponto como se fosse um golo aos noventa minutos... e a rir muito de quem vai fazer figura triste!",
+      "Saí do camarim, escolhi o look de gala, respirei fundo e vim mandar neste palco! Eu sou a Cristina Ferreira e vamos lá fazer história esta noite! Um pequeno aviso antes de começarmos: se perderem, aceitem com elegância. Se não conseguirem, reclamem alto, que dá sempre melhor audiência!",
+      "Atenção, que o botão dos segredos vai tocar! Eu sou a Cristina Ferreira e hoje ninguém escapa ao meu olho clínico! Já estou a ver daqui quem vai tentar espreitar para o ecrã do lado e quem vai dizer que clicou sem querer... Não vale chorar no fim, combinado?",
+      "Só há uma maneira de não errar neste jogo: ficar a olhar para o teto! E como eu, Cristina Ferreira, não vim cá para encher chouriços — quero toda a gente a jogar à séria! Aqueçam os polegares, preparem os nervos e vamos lá descobrir quem é o verdadeiro craque deste sofá!",
+      "Das manhãs ao serão, quem manda no ecrã sou eu! Cristina Ferreira em direto para mais uma noite cheia de reviravoltas, gargalhadas e amizades postas à prova por pontos a fingir! Respirem fundo, desejem boa sorte ao vosso rival... mesmo sem quererem dizer a verdade... e que comece o espetáculo!"
     ]
   },
 
