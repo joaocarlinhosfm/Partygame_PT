@@ -1,59 +1,81 @@
 class_name Roda3D
 extends Node3D
-## Roda da Sorte 3D procedural em Godot 4 (18 fatias, LEDs, ponteiro animado e zoom).
+## Roda da Sorte 3D de estúdio de TV em Godot 4.
+## Replica o visual de motor-roda-3d.js: iluminação 3 pontos + ACES, aro
+## dourado/titânio, coroa de 36 LEDs animados, medalhão central "SF" fixo,
+## números verticais por fatia, ponteiro chanfrado e cunha de destaque na fatia vencedora.
 
 signal giro_concluido(idx_fatia: int)
 
 const RAIO_RODA := 3.2
 const ALTURA_FATIA := 0.28
 const PASSO_FATIA := TAU / 18.0
+const NUM_LEDS := 36
 
 var _disco: Node3D
+var _hub_fixo: Node3D
 var _ponteiro: Node3D
+var _destaque: MeshInstance3D
+var _destaque_mat: StandardMaterial3D
 var _cam: Camera3D
+var _leds_mats: Array[StandardMaterial3D] = []
 
 var _a_girar: bool = false
 var _tempo_giro: float = 0.0
+var _tempo_total: float = 0.0
 var _dur_giro: float = 4.2
 var _angulo_inicio: float = 0.0
 var _angulo_fim: float = 0.0
 var _idx_alvo: int = 0
 var _ultimo_pino: int = -1
 var _deflexao_ponteiro: float = 0.0
-var _zoom_alvo: float = 0.0 # 0 = vista geral, 1 = close-up no ponteiro
+var _zoom_alvo: float = 0.0
+var _modo_festa: bool = false
+var _festa_ate: float = 0.0
 
 
 func _ready() -> void:
 	_montar_ambiente()
 	_montar_roda()
+	_montar_hub_fixo()
 	_montar_ponteiro()
 
 
 func _montar_ambiente() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.04, 0.07, 0.14, 1.0)
+	env.background_color = Color(0.043, 0.063, 0.125, 1.0) # #0b1020
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.92, 0.94, 1.0)
-	env.ambient_light_energy = 0.72
+	env.ambient_light_color = Color(0.88, 0.92, 1.0)
+	env.ambient_light_energy = 0.58
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
 
+	# Softbox principal quente no topo-direita
 	var key := DirectionalLight3D.new()
-	key.position = Vector3(5.0, 9.0, 7.0)
+	key.position = Vector3(6.0, 8.5, 6.0)
 	key.look_at_from_position(key.position, Vector3.ZERO, Vector3.UP)
-	key.light_energy = 1.45
-	key.light_color = Color(1.0, 0.97, 0.92)
+	key.light_energy = 1.65
+	key.light_color = Color(1.0, 0.95, 0.84)
 	add_child(key)
 
-	var rim := DirectionalLight3D.new()
-	rim.position = Vector3(-6.0, 5.0, -6.0)
-	rim.look_at_from_position(rim.position, Vector3.ZERO, Vector3.UP)
-	rim.light_energy = 0.45
-	rim.light_color = Color(0.6, 0.8, 1.0)
-	add_child(rim)
+	# Softbox de recorte fria (azul-ciano) à esquerda
+	var rim_fria := DirectionalLight3D.new()
+	rim_fria.position = Vector3(-7.0, 4.0, 5.0)
+	rim_fria.look_at_from_position(rim_fria.position, Vector3.ZERO, Vector3.UP)
+	rim_fria.light_energy = 0.65
+	rim_fria.light_color = Color(0.49, 0.83, 0.99)
+	add_child(rim_fria)
+
+	# Luz de fundo índigo suave
+	var back := DirectionalLight3D.new()
+	back.position = Vector3(0.0, 3.0, -8.0)
+	back.look_at_from_position(back.position, Vector3.ZERO, Vector3.UP)
+	back.light_energy = 0.42
+	back.light_color = Color(0.39, 0.4, 0.95)
+	add_child(back)
 
 	_cam = Camera3D.new()
 	_cam.fov = 38.0
@@ -66,48 +88,80 @@ func _montar_roda() -> void:
 	_disco = Node3D.new()
 	add_child(_disco)
 
-	# Base metálica escura por baixo das fatias
+	# Base metálica titânio escura por baixo das fatias
 	var base_mesh := CylinderMesh.new()
-	base_mesh.top_radius = RAIO_RODA + 0.18
-	base_mesh.bottom_radius = RAIO_RODA + 0.24
-	base_mesh.height = 0.36
-	base_mesh.radial_segments = 48
+	base_mesh.top_radius = RAIO_RODA + 0.24
+	base_mesh.bottom_radius = RAIO_RODA + 0.34
+	base_mesh.height = 0.42
+	base_mesh.radial_segments = 64
 	var mat_base := StandardMaterial3D.new()
-	mat_base.albedo_color = Color(0.11, 0.13, 0.2)
-	mat_base.metallic = 0.55
-	mat_base.roughness = 0.38
+	mat_base.albedo_color = Color(0.08, 0.1, 0.16)
+	mat_base.metallic = 0.72
+	mat_base.roughness = 0.32
 	var base := MeshInstance3D.new()
 	base.mesh = base_mesh
 	base.material_override = mat_base
-	base.position.y = -0.18
+	base.position.y = -0.21
 	_disco.add_child(base)
 
-	# Aro dourado exterior
+	# Aro dourado exterior principal
 	var aro_mesh := TorusMesh.new()
-	aro_mesh.inner_radius = RAIO_RODA + 0.02
-	aro_mesh.outer_radius = RAIO_RODA + 0.22
-	aro_mesh.rings = 48
-	aro_mesh.ring_segments = 16
+	aro_mesh.inner_radius = RAIO_RODA + 0.01
+	aro_mesh.outer_radius = RAIO_RODA + 0.26
+	aro_mesh.rings = 64
+	aro_mesh.ring_segments = 18
 	var mat_ouro := StandardMaterial3D.new()
-	mat_ouro.albedo_color = Color(0.95, 0.77, 0.18)
-	mat_ouro.metallic = 0.78
-	mat_ouro.roughness = 0.28
+	mat_ouro.albedo_color = Color(0.96, 0.78, 0.18)
+	mat_ouro.metallic = 0.85
+	mat_ouro.roughness = 0.22
 	var aro := MeshInstance3D.new()
 	aro.mesh = aro_mesh
 	aro.material_override = mat_ouro
-	aro.position.y = 0.1
+	aro.position.y = 0.11
 	_disco.add_child(aro)
 
-	# 18 fatias 3D + rótulos + pinos/LEDs
+	# Segundo friso interior titânio
+	var friso_mesh := TorusMesh.new()
+	friso_mesh.inner_radius = RAIO_RODA - 0.03
+	friso_mesh.outer_radius = RAIO_RODA + 0.03
+	friso_mesh.rings = 64
+	friso_mesh.ring_segments = 10
+	var mat_titanio := StandardMaterial3D.new()
+	mat_titanio.albedo_color = Color(0.84, 0.88, 0.94)
+	mat_titanio.metallic = 0.82
+	mat_titanio.roughness = 0.24
+	var friso := MeshInstance3D.new()
+	friso.mesh = friso_mesh
+	friso.material_override = mat_titanio
+	friso.position.y = ALTURA_FATIA + 0.01
+	_disco.add_child(friso)
+
+	# Cunha de destaque que se ilumina na fatia vencedora
+	_destaque_mat = StandardMaterial3D.new()
+	_destaque_mat.albedo_color = Color(1.0, 0.94, 0.55, 0.42)
+	_destaque_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_destaque_mat.emission_enabled = true
+	_destaque_mat.emission = Color(1.0, 0.82, 0.18)
+	_destaque_mat.emission_energy_multiplier = 1.6
+	_destaque_mat.roughness = 0.2
+	_destaque = MeshInstance3D.new()
+	_destaque.mesh = _criar_malha_fatia(-PASSO_FATIA * 0.5, PASSO_FATIA * 0.5, RAIO_RODA - 0.02, ALTURA_FATIA + 0.035)
+	_destaque.material_override = _destaque_mat
+	_destaque.visible = false
+	_disco.add_child(_destaque)
+
+	# 18 fatias esmaltadas + separadores + rótulos verticais + pinos metálicos
 	var fatias: Array = RodaDados.FATIAS_PREMIOS
-	var mat_led := StandardMaterial3D.new()
-	mat_led.albedo_color = Color(1.0, 0.96, 0.75)
-	mat_led.emission_enabled = true
-	mat_led.emission = Color(1.0, 0.85, 0.28)
-	mat_led.emission_energy_multiplier = 1.6
-	var pino_mesh := SphereMesh.new()
-	pino_mesh.radius = 0.075
-	pino_mesh.height = 0.15
+	var pino_mesh := CylinderMesh.new()
+	pino_mesh.top_radius = 0.048
+	pino_mesh.bottom_radius = 0.056
+	pino_mesh.height = 0.22
+	pino_mesh.radial_segments = 12
+	var bola_pino_mesh := SphereMesh.new()
+	bola_pino_mesh.radius = 0.072
+	bola_pino_mesh.height = 0.144
+	var div_mesh := BoxMesh.new()
+	div_mesh.size = Vector3(0.038, 0.04, RAIO_RODA)
 
 	for i in fatias.size():
 		var f: Dictionary = fatias[i]
@@ -116,51 +170,137 @@ func _montar_roda() -> void:
 		var mesh_fatia := _criar_malha_fatia(a0, a1, RAIO_RODA, ALTURA_FATIA)
 		var mat_fatia := StandardMaterial3D.new()
 		mat_fatia.albedo_color = Color(str(f["cor"]))
-		mat_fatia.roughness = 0.52
-		mat_fatia.metallic = 0.08
+		mat_fatia.roughness = 0.34
+		mat_fatia.metallic = 0.14
 		var inst := MeshInstance3D.new()
 		inst.mesh = mesh_fatia
 		inst.material_override = mat_fatia
 		_disco.add_child(inst)
 
-		# Etiqueta radial virada para cima (+Y)
+		# Separador fino dourado entre fatias
+		var div := MeshInstance3D.new()
+		div.mesh = div_mesh
+		div.material_override = mat_ouro
+		div.position = Vector3(sin(a0) * (RAIO_RODA * 0.5), ALTURA_FATIA + 0.015, -cos(a0) * (RAIO_RODA * 0.5))
+		div.rotation.y = -a0
+		_disco.add_child(div)
+
+		# Rótulo radial vertical (empilhado como roda de concurso de TV)
 		var ang_meio := float(i) * PASSO_FATIA
+		var rotulo_raw := str(f["rotulo"])
+		var txt_fmt := _formatar_rotulo_vertical(rotulo_raw)
 		var lbl := Label3D.new()
-		lbl.text = str(f["rotulo"])
-		lbl.font_size = 38 if str(f["rotulo"]).length() <= 4 else 24
-		lbl.pixel_size = 0.011
+		lbl.text = txt_fmt
+		lbl.font_size = 44 if rotulo_raw.length() <= 4 else 24
+		lbl.line_spacing = -8.0
+		lbl.pixel_size = 0.0085
 		lbl.modulate = Color(str(f["texto"]))
-		lbl.outline_size = 4
-		lbl.outline_modulate = Color(0.0, 0.0, 0.0, 0.55)
+		lbl.outline_size = 6
+		lbl.outline_modulate = Color(0.0, 0.0, 0.0, 0.65)
 		lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		var r_txt := RAIO_RODA * 0.64
-		lbl.position = Vector3(sin(ang_meio) * r_txt, ALTURA_FATIA + 0.02, -cos(ang_meio) * r_txt)
-		# Alinha radialmente sobre o plano XZ
-		lbl.rotation_degrees = Vector3(-90.0, -rad_to_deg(ang_meio) + 90.0, 0.0)
+		lbl.position = Vector3(sin(ang_meio) * r_txt, ALTURA_FATIA + 0.025, -cos(ang_meio) * r_txt)
+		lbl.rotation_degrees = Vector3(-90.0, -rad_to_deg(ang_meio), 0.0)
 		_disco.add_child(lbl)
 
-		# Pino dourado / LED entre cada fatia
+		# Pino cromado/dourado entre fatias
+		var px := sin(a0) * (RAIO_RODA + 0.04)
+		var pz := -cos(a0) * (RAIO_RODA + 0.04)
 		var pino := MeshInstance3D.new()
 		pino.mesh = pino_mesh
-		pino.material_override = mat_led
-		pino.position = Vector3(sin(a0) * (RAIO_RODA + 0.06), ALTURA_FATIA + 0.05, -cos(a0) * (RAIO_RODA + 0.06))
+		pino.material_override = mat_titanio
+		pino.position = Vector3(px, ALTURA_FATIA + 0.09, pz)
 		_disco.add_child(pino)
 
-	# Centro dourado em relevo
-	var centro_mesh := CylinderMesh.new()
-	centro_mesh.top_radius = 0.52
-	centro_mesh.bottom_radius = 0.62
-	centro_mesh.height = 0.44
-	centro_mesh.radial_segments = 32
-	var mat_centro := StandardMaterial3D.new()
-	mat_centro.albedo_color = Color(0.86, 0.14, 0.24)
-	mat_centro.metallic = 0.35
-	mat_centro.roughness = 0.3
-	var centro := MeshInstance3D.new()
-	centro.mesh = centro_mesh
-	centro.material_override = mat_centro
-	centro.position.y = 0.22
-	_disco.add_child(centro)
+		var bola := MeshInstance3D.new()
+		bola.mesh = bola_pino_mesh
+		bola.material_override = mat_ouro
+		bola.position = Vector3(px, ALTURA_FATIA + 0.21, pz)
+		_disco.add_child(bola)
+
+	# Coroa de 36 LEDs animados à volta do aro dourado
+	_leds_mats.clear()
+	var led_mesh := SphereMesh.new()
+	led_mesh.radius = 0.068
+	led_mesh.height = 0.136
+	var r_led := RAIO_RODA + 0.21
+	for i in NUM_LEDS:
+		var ang := (float(i) / float(NUM_LEDS)) * TAU
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(1.0, 0.95, 0.72)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.84, 0.22)
+		m.emission_energy_multiplier = 0.6
+		_leds_mats.append(m)
+		var led := MeshInstance3D.new()
+		led.mesh = led_mesh
+		led.material_override = m
+		led.position = Vector3(sin(ang) * r_led, ALTURA_FATIA + 0.045, -cos(ang) * r_led)
+		_disco.add_child(led)
+
+
+func _formatar_rotulo_vertical(rotulo: String) -> String:
+	# Números puros (100, 250, 1000) ficam empilhados verticalmente como numa roda real de TV
+	if rotulo.is_valid_int():
+		var chars: Array[String] = []
+		for i in rotulo.length():
+			chars.append(rotulo[i])
+		return "\n".join(chars)
+	if rotulo == "PERDE A VEZ":
+		return "PERDE\nA VEZ"
+	if rotulo == "BANCARROTA":
+		return "BANCA\nROTA"
+	if rotulo == "2× DOBRO":
+		return "2×\nDOBRO"
+	return rotulo
+
+
+func _montar_hub_fixo() -> void:
+	# Medalhão central obsidiana + ouro com "SF" fixo na vertical (não roda com o disco)
+	_hub_fixo = Node3D.new()
+	_hub_fixo.position = Vector3(0.0, ALTURA_FATIA + 0.02, 0.0)
+	add_child(_hub_fixo)
+
+	var aro_hub := TorusMesh.new()
+	aro_hub.inner_radius = 0.54
+	aro_hub.outer_radius = 0.67
+	aro_hub.rings = 40
+	aro_hub.ring_segments = 14
+	var mat_ouro := StandardMaterial3D.new()
+	mat_ouro.albedo_color = Color(0.96, 0.78, 0.18)
+	mat_ouro.metallic = 0.88
+	mat_ouro.roughness = 0.2
+	var aro_inst := MeshInstance3D.new()
+	aro_inst.mesh = aro_hub
+	aro_inst.material_override = mat_ouro
+	aro_inst.position.y = 0.14
+	_hub_fixo.add_child(aro_inst)
+
+	var disc_hub := CylinderMesh.new()
+	disc_hub.top_radius = 0.56
+	disc_hub.bottom_radius = 0.62
+	disc_hub.height = 0.28
+	disc_hub.radial_segments = 40
+	var mat_obs := StandardMaterial3D.new()
+	mat_obs.albedo_color = Color(0.06, 0.09, 0.16)
+	mat_obs.metallic = 0.62
+	mat_obs.roughness = 0.22
+	var disc_inst := MeshInstance3D.new()
+	disc_inst.mesh = disc_hub
+	disc_inst.material_override = mat_obs
+	disc_inst.position.y = 0.12
+	_hub_fixo.add_child(disc_inst)
+
+	var lbl_sf := Label3D.new()
+	lbl_sf.text = "SF"
+	lbl_sf.font_size = 72
+	lbl_sf.pixel_size = 0.009
+	lbl_sf.modulate = Color(0.98, 0.84, 0.22)
+	lbl_sf.outline_size = 8
+	lbl_sf.outline_modulate = Color(0.02, 0.04, 0.09, 0.85)
+	lbl_sf.position = Vector3(0.0, 0.28, 0.0)
+	lbl_sf.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	_hub_fixo.add_child(lbl_sf)
 
 
 func _criar_malha_fatia(a0: float, a1: float, raio: float, altura: float) -> ArrayMesh:
@@ -182,7 +322,6 @@ func _criar_malha_fatia(a0: float, a1: float, raio: float, altura: float) -> Arr
 		st.set_normal(normal_topo)
 		st.add_vertex(p0)
 
-		# Borda exterior lateral
 		var b0 := Vector3(p0.x, 0.0, p0.z)
 		var b1 := Vector3(p1.x, 0.0, p1.z)
 		var n_ext := Vector3(sin((t0 + t1) * 0.5), 0.0, -cos((t0 + t1) * 0.5)).normalized()
@@ -203,26 +342,41 @@ func _criar_malha_fatia(a0: float, a1: float, raio: float, altura: float) -> Arr
 
 
 func _montar_ponteiro() -> void:
-	# Ponteiro fixo no topo da roda (12 horas = direção -Z)
+	# Ponteiro chanfrado dourado/rubi fixo no topo da roda (12 horas = -Z)
 	_ponteiro = Node3D.new()
-	_ponteiro.position = Vector3(0.0, ALTURA_FATIA + 0.16, -(RAIO_RODA + 0.25))
+	_ponteiro.position = Vector3(0.0, ALTURA_FATIA + 0.2, -(RAIO_RODA + 0.28))
 	add_child(_ponteiro)
 
 	var cone := PrismMesh.new()
-	cone.size = Vector3(0.46, 0.72, 0.22)
+	cone.size = Vector3(0.5, 0.8, 0.24)
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.85, 0.18)
-	mat.metallic = 0.75
-	mat.roughness = 0.22
+	mat.albedo_color = Color(0.98, 0.82, 0.16)
+	mat.metallic = 0.82
+	mat.roughness = 0.2
 	mat.emission_enabled = true
-	mat.emission = Color(0.95, 0.65, 0.08)
-	mat.emission_energy_multiplier = 0.35
+	mat.emission = Color(0.95, 0.58, 0.08)
+	mat.emission_energy_multiplier = 0.45
 	var inst := MeshInstance3D.new()
 	inst.mesh = cone
 	inst.material_override = mat
 	inst.rotation_degrees = Vector3(90.0, 0.0, 180.0)
-	inst.position = Vector3(0.0, 0.0, 0.32)
+	inst.position = Vector3(0.0, 0.0, 0.36)
 	_ponteiro.add_child(inst)
+
+	# Gema rubi na base do ponteiro
+	var gema := MeshInstance3D.new()
+	var g_mesh := SphereMesh.new()
+	g_mesh.radius = 0.11
+	g_mesh.height = 0.16
+	var g_mat := StandardMaterial3D.new()
+	g_mat.albedo_color = Color(0.95, 0.15, 0.28)
+	g_mat.emission_enabled = true
+	g_mat.emission = Color(0.95, 0.15, 0.28)
+	g_mat.emission_energy_multiplier = 0.9
+	gema.mesh = g_mesh
+	gema.material_override = g_mat
+	gema.position = Vector3(0.0, 0.08, 0.02)
+	_ponteiro.add_child(gema)
 
 
 func girar_para_fatia(idx_fatia: int, forca: float = 0.7) -> void:
@@ -231,7 +385,6 @@ func girar_para_fatia(idx_fatia: int, forca: float = 0.7) -> void:
 	_dur_giro = lerpf(3.4, 5.1, f_clamp)
 	_tempo_giro = 0.0
 	_angulo_inicio = _disco.rotation.y
-	# A fatia i está em +ang_meio (sentido horário a partir de -Z); para trazê-la ao ponteiro (-Z), rotation.y = +ang_meio
 	var ang_alvo_base := float(_idx_alvo) * PASSO_FATIA
 	var voltas := 4.0 + roundf(f_clamp * 2.0)
 	var atual_norm := fposmod(_angulo_inicio, TAU)
@@ -240,34 +393,60 @@ func girar_para_fatia(idx_fatia: int, forca: float = 0.7) -> void:
 	_ultimo_pino = -1
 	_a_girar = true
 	_zoom_alvo = 0.0
+	_modo_festa = false
+	_destaque.visible = false
 
 
 func _process(delta: float) -> void:
+	_tempo_total += delta
+
 	if _a_girar:
 		_tempo_giro += delta
 		var p := clampf(_tempo_giro / _dur_giro, 0.0, 1.0)
 		var ease_out := 1.0 - pow(1.0 - p, 3.2)
 		_disco.rotation.y = lerpf(_angulo_inicio, _angulo_fim, ease_out)
 
-		# Deflexão elástica do ponteiro sempre que um pino passa por baixo
 		var pino_atual := int(floor(_disco.rotation.y / PASSO_FATIA))
 		if pino_atual != _ultimo_pino:
 			_ultimo_pino = pino_atual
-			_deflexao_ponteiro = 0.42
+			_deflexao_ponteiro = 0.44
 
-		# Começa a dar zoom suave nos últimos 30% do giro
 		if p > 0.7:
 			_zoom_alvo = 1.0
 
 		if p >= 1.0:
 			_a_girar = false
+			_destaque.rotation.y = -float(_idx_alvo) * PASSO_FATIA
+			_destaque.visible = true
+			_modo_festa = true
+			_festa_ate = _tempo_total + 2.2
 			giro_concluido.emit(_idx_alvo)
+
+	# Animação contínua dos 36 LEDs (corrida rápida ao girar, festa ao parar, shimmer em repouso)
+	var vel := 18.0 if _a_girar else (14.0 if _modo_festa else 4.5)
+	for i in _leds_mats.size():
+		var m := _leds_mats[i]
+		if _modo_festa and _tempo_total < _festa_ate:
+			var flash := 0.5 + 0.5 * sin(_tempo_total * 16.0 + float(i) * 0.6)
+			m.emission = Color(1.0, 0.88, 0.25)
+			m.emission_energy_multiplier = 0.5 + flash * 2.2
+		else:
+			if _modo_festa and _tempo_total >= _festa_ate:
+				_modo_festa = false
+			var wave := 0.5 + 0.5 * sin(_tempo_total * vel - float(i) * 0.7)
+			m.emission = Color(1.0, 0.82, 0.24) if (i % 2 == 0) else Color(0.42, 0.82, 1.0)
+			m.emission_energy_multiplier = 0.25 + wave * (1.9 if _a_girar else 0.95)
+
+	# Pulso da cunha de destaque na fatia vencedora
+	if _destaque.visible:
+		var pulso := 0.5 + 0.5 * sin(_tempo_total * 8.0)
+		_destaque_mat.emission_energy_multiplier = 0.9 + pulso * 1.4
 
 	# Volta elástica do ponteiro
 	_deflexao_ponteiro = lerpf(_deflexao_ponteiro, 0.0, minf(1.0, delta * 14.0))
 	_ponteiro.rotation.y = _deflexao_ponteiro
 
-	# Câmara suave (overview <-> close-up no ponteiro)
+	# Câmara dinâmica (overview <-> close-up no ponteiro)
 	var pos_geral := Vector3(0.0, 7.6, 5.4)
 	var look_geral := Vector3(0.0, 0.0, -0.1)
 	var pos_zoom := Vector3(0.0, 4.9, 1.45)

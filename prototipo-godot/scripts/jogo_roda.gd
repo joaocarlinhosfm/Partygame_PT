@@ -65,10 +65,13 @@ var _a_animar: bool = false
 var _uid_giro_pendente: String = ""
 var _celulas_nodes: Dictionary = {} # "r_c" -> {panel, label, mat_style}
 var _geracao_ronda: int = 0
+var _confetes: CPUParticles2D
 
 
 func _ready() -> void:
 	_paineis = RodaDados.carregar_paineis()
+	_estilizar_interface_tv()
+	_criar_confetes()
 
 	FirebaseClient.autenticado.connect(_ao_autenticar)
 	FirebaseClient.sala_criada.connect(_ao_criar_sala)
@@ -86,6 +89,72 @@ func _ready() -> void:
 	btn_iniciar.disabled = true
 	_mostrar_ecra("LOBBY")
 	FirebaseClient.entrar_anonimo()
+
+
+func _estilizar_interface_tv() -> void:
+	# Moldura luminosa do painel de letras (estilo concurso de TV / .rs-quadro)
+	var moldura := $EcraRonda/Margem/Coluna/Centro/LadoPainel/MolduraPainel as PanelContainer
+	if moldura != null:
+		var st_m := StyleBoxFlat.new()
+		st_m.bg_color = Color(0.05, 0.11, 0.2, 0.96)
+		st_m.border_color = Color(0.98, 0.8, 0.18, 0.88)
+		st_m.set_border_width_all(4)
+		st_m.set_corner_radius_all(20)
+		st_m.content_margin_left = 22
+		st_m.content_margin_right = 22
+		st_m.content_margin_top = 24
+		st_m.content_margin_bottom = 24
+		st_m.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+		st_m.shadow_size = 18
+		moldura.add_theme_stylebox_override("panel", st_m)
+
+	# Moldura dourada do código da sala no Lobby
+	var caixa_cod := $EcraLobby/Margem/Coluna/Topo/CaixaCodigo as PanelContainer
+	if caixa_cod != null:
+		var st_c := StyleBoxFlat.new()
+		st_c.bg_color = Color(0.09, 0.14, 0.26)
+		st_c.border_color = Color(0.98, 0.8, 0.18)
+		st_c.set_border_width_all(3)
+		st_c.set_corner_radius_all(16)
+		st_c.content_margin_left = 28
+		st_c.content_margin_right = 28
+		st_c.content_margin_top = 10
+		st_c.content_margin_bottom = 10
+		caixa_cod.add_theme_stylebox_override("panel", st_c)
+
+
+func _criar_confetes() -> void:
+	_confetes = CPUParticles2D.new()
+	_confetes.emitting = false
+	_confetes.one_shot = true
+	_confetes.amount = 90
+	_confetes.lifetime = 2.4
+	_confetes.explosiveness = 0.88
+	_confetes.position = Vector2(960, 260)
+	_confetes.direction = Vector2(0, -1)
+	_confetes.spread = 85.0
+	_confetes.gravity = Vector2(0, 420)
+	_confetes.initial_velocity_min = 240.0
+	_confetes.initial_velocity_max = 620.0
+	_confetes.scale_amount_min = 8.0
+	_confetes.scale_amount_max = 15.0
+	_confetes.angular_velocity_min = -260.0
+	_confetes.angular_velocity_max = 260.0
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([
+		Color(0.98, 0.8, 0.08),
+		Color(0.96, 0.25, 0.42),
+		Color(0.22, 0.74, 0.97),
+		Color(0.2, 0.83, 0.6)
+	])
+	_confetes.color_ramp = grad
+	add_child(_confetes)
+
+
+func _lancar_confetes() -> void:
+	if _confetes != null:
+		_confetes.restart()
+		_confetes.emitting = true
 
 
 func _mostrar_ecra(nome: String) -> void:
@@ -571,6 +640,7 @@ func _resolver_painel(vencedor_uid: String, e_relampago: bool) -> void:
 	FirebaseClient.atualizar_jogador(vencedor_uid, {"pontos": novo_total, "ultimoDelta": ganho})
 
 	_aviso_atual = "🎉 %s resolveu e leva +%d pts!" % [_nome_jog(vencedor_uid), ganho]
+	_lancar_confetes()
 	_atualizar_barra_jogadores()
 	_sincronizar_publico(0)
 	await get_tree().create_timer(2.6).timeout
@@ -591,6 +661,8 @@ func _terminar_ronda() -> void:
 
 func _mostrar_tabela(e_podio: bool) -> void:
 	_mostrar_ecra("PODIO" if e_podio else "TABELA")
+	if e_podio:
+		_lancar_confetes()
 	FirebaseClient.atualizar_meta({"estado": "PODIO" if e_podio else "TABELA"})
 	lbl_tabela_titulo.text = "🏆 Pódio Final" if e_podio else "Classificação Intermédia"
 	lbl_tabela_sub.text = "Fim das 5 rondas!" if e_podio else "Ronda %d de %d (pausa única a meio)" % [_ronda_num, TOTAL_RONDAS]
@@ -639,8 +711,9 @@ func _construir_painel_ui() -> void:
 			panel.custom_minimum_size = Vector2(58, 76)
 			panel.pivot_offset = Vector2(29, 38)
 			var st := StyleBoxFlat.new()
-			st.set_corner_radius_all(8)
+			st.set_corner_radius_all(10)
 			st.set_border_width_all(2)
+			st.border_width_bottom = 5
 
 			var lbl := Label.new()
 			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
