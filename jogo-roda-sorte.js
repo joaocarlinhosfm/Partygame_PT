@@ -976,17 +976,26 @@ export const JOGO_RODA_SORTE = {
       return;
     }
 
-    const destacadas = [];
+    // Fase 1: iluminar primeiro todos os quadros onde a letra existe (sem mostrar a letra)
+    const todasChaves = posicoes.map((p) => p.chave);
+    ctx.audio.tocar("letra", 0);
+    await this.sincronizarPublico(ctx, "REVELAR_LETRA", {
+      destacadas: todasChaves,
+      avisoPainel: `${posicoes.length} ${posicoes.length === 1 ? "letra" : "letras"} "${letra}"!`
+    });
+    const okSuspense = await ctx.esperar(850);
+    if (!okSuspense || ctx.obterSala()?.meta?.estado !== "RONDA") return;
+
+    // Fase 2: revelar cada letra uma a uma num ritmo mais lento e dramático
     for (let i = 0; i < posicoes.length; i++) {
       const p = posicoes[i];
       st.matriz[p.r][p.c].revelada = true;
-      destacadas.push(p.chave);
       ctx.audio.tocar("letra", i);
       await this.sincronizarPublico(ctx, "REVELAR_LETRA", {
-        destacadas,
+        destacadas: todasChaves,
         avisoPainel: `${posicoes.length} ${posicoes.length === 1 ? "letra" : "letras"} "${letra}"!`
       });
-      const ok = await ctx.esperar(280);
+      const ok = await ctx.esperar(520);
       if (!ok || ctx.obterSala()?.meta?.estado !== "RONDA") return;
     }
 

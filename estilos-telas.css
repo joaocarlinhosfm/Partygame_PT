@@ -1863,8 +1863,19 @@ body.app-mobile {
   color: var(--rs-destaque-texto);
 }
 
+.rs-cel.is-letra.is-destaque-letra:not(.is-revelada) {
+  color: transparent;
+  box-shadow: inset 0 -3px 0 rgba(120, 53, 15, 0.28), 0 0 18px rgba(250, 204, 21, 0.8);
+  animation: pulsarDestaqueLetra 0.65s ease-in-out infinite alternate;
+}
+
+@keyframes pulsarDestaqueLetra {
+  0% { filter: brightness(0.96); box-shadow: inset 0 -3px 0 rgba(120, 53, 15, 0.28), 0 0 10px rgba(250, 204, 21, 0.45); }
+  100% { filter: brightness(1.18); box-shadow: inset 0 -3px 0 rgba(120, 53, 15, 0.2), 0 0 24px rgba(250, 204, 21, 0.95); }
+}
+
 .rs-cel.is-flip-nova {
-  animation: flipLetra 0.36s var(--ease-settle) both;
+  animation: flipLetra 0.46s var(--ease-settle) both;
 }
 
 @keyframes flipLetra {
