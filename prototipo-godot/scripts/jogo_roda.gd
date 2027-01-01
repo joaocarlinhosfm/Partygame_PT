@@ -601,10 +601,10 @@ func _mostrar_tabela(e_podio: bool) -> void:
 
 	var ordenados := _jogadores.values()
 	ordenados.sort_custom(func(a, b): return int(a.get("pontos", 0)) > int(b.get("pontos", 0)))
-	var medalhas := ["🥇", "🥈", "🥉"]
+	var medalhas: Array[String] = ["🥇", "🥈", "🥉"]
 	for i in ordenados.size():
 		var j: Dictionary = ordenados[i]
-		var pref := medalhas[i] if i < 3 else "#%d" % (i + 1)
+		var pref: String = medalhas[i] if i < 3 else "#%d" % (i + 1)
 		var lbl := Label.new()
 		lbl.text = "%s   %s  %s  —  %d pts" % [pref, str(j.get("avatar", "😀")), str(j.get("nome", "Jogador")), int(j.get("pontos", 0))]
 		lbl.add_theme_font_size_override("font_size", 36)
