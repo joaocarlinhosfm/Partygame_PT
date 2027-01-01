@@ -1869,8 +1869,9 @@ async function mostrarTabelaIntermedia() {
     return;
   }
 
-  const modulo = MODULOS_JOGO[app.sala?.meta?.jogoAtivo];
-  if (modulo && typeof modulo.deveMostrarTabela === "function" && !modulo.deveMostrarTabela(rondaNum)) {
+  // Em todos os jogos, mostra a qualificação apenas uma vez a meio da partida
+  const rondaMeio = Math.floor(total / 2);
+  if (total < 2 || rondaNum !== rondaMeio) {
     comecarRonda(rondaNum + 1);
     return;
   }

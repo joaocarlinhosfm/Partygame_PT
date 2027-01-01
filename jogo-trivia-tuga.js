@@ -31,10 +31,6 @@ export const JOGO_TRIVIA_TUGA = {
     return "Aposta Final";
   },
 
-  deveMostrarTabela(rondaNum) {
-    return rondaNum === 4 || rondaNum === 7;
-  },
-
   escolherPergunta({ numero, usadasSet, categoriasUsadas }) {
     const difAlvo = numero <= 3 ? [1] : [2, 3];
     const blocoPreferido = numero % 2 === 1 ? "classico" : "divertido";

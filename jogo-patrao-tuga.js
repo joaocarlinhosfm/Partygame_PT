@@ -270,11 +270,6 @@ export const JOGO_PATRAO_TUGA = {
     return Math.min(19, Math.max(14, r));
   },
 
-  deveMostrarTabela(rondaNum) {
-    // Mostra a classificação apenas a meio (ronda 7); nas outras segue direto para manter a emoção no tabuleiro 3D
-    return rondaNum === 7;
-  },
-
   prepararRonda({ numero, totalRondas, config, jogadoresLista, sessaoJogo }) {
     const ativos = jogadoresLista.filter((j) => j.conectado !== false);
     const p = garantirSessaoPatrao(sessaoJogo, jogadoresLista, numero === 1);

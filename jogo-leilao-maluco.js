@@ -43,11 +43,6 @@ export const JOGO_LEILAO_MALUCO = {
     return Math.min(14, Math.max(12, r));
   },
 
-  deveMostrarTabela(rondaNum) {
-    // Mostra a classificação apenas a meio do leilão (ronda 6) com o dinheiro de cada jogador
-    return rondaNum === 6;
-  },
-
   prepararRonda({ numero, totalRondas, usadasSet, config, jogadoresLista, sessaoJogo }) {
     const ativos = jogadoresLista.filter((j) => j.conectado !== false);
     const eFinal = numero === totalRondas;
