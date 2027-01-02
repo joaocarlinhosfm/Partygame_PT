@@ -134,8 +134,8 @@ func _estilizar_interface_tv() -> void:
 			Color(0.98, 0.82, 0.2, 0.95),
 			5,
 			22,
-			28,
-			30,
+			24,
+			18,
 			Color(0.04, 0.12, 0.22, 0.94)
 		)
 		st_m.shadow_color = Color(0.98, 0.78, 0.14, 0.24)
@@ -174,11 +174,14 @@ func _estilizar_interface_tv() -> void:
 		caixa_cod.add_theme_stylebox_override("panel", st_c)
 
 	# Botões broadcast TV (dourados nos CTAs principais, vidro nos secundários)
-	EstiloTV.estilizar_botao_ouro(btn_iniciar, 38, 16)
-	btn_iniciar.text = "▶  INICIAR EMISSÃO (5 RONDAS)"
+	EstiloTV.estilizar_botao_ouro(btn_iniciar, 36, 14)
+	btn_iniciar.text = "▶  INICIAR (5 RONDAS)"
+	btn_iniciar.clip_text = false
+	btn_iniciar.custom_minimum_size = Vector2(460, 0)
+	btn_iniciar.update_minimum_size()
 	EstiloTV.estilizar_botao_vidro(btn_encerrar_lobby, Color(0.88, 0.34, 0.38, 0.72), 26, 14)
 	EstiloTV.estilizar_botao_vidro(btn_menu_lobby, Color(0.42, 0.56, 0.78, 0.72), 26, 14)
-	EstiloTV.estilizar_botao_ouro(btn_continuar_tabela, 38, 16)
+	EstiloTV.estilizar_botao_ouro(btn_continuar_tabela, 36, 14)
 	EstiloTV.estilizar_botao_vidro(btn_encerrar_tabela, Color(0.88, 0.34, 0.38, 0.72), 26, 14)
 	EstiloTV.estilizar_botao_vidro(btn_menu_tabela, Color(0.42, 0.56, 0.78, 0.72), 26, 14)
 
@@ -190,12 +193,12 @@ func _montar_palcos_avatares_3d() -> void:
 		var wrap_l := SubViewportContainer.new()
 		wrap_l.stretch = true
 		wrap_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		wrap_l.custom_minimum_size = Vector2(0, 340)
+		wrap_l.custom_minimum_size = Vector2(0, 320)
 		_sv_lobby_3d = SubViewport.new()
 		_sv_lobby_3d.own_world_3d = true
 		_sv_lobby_3d.transparent_bg = true
 		_sv_lobby_3d.msaa_3d = Viewport.MSAA_2X
-		_sv_lobby_3d.size = Vector2i(1280, 360)
+		_sv_lobby_3d.size = Vector2i(1280, 320)
 		_sv_lobby_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_palco_lobby_3d = PalcoAvatares3D.new()
 		_sv_lobby_3d.add_child(_palco_lobby_3d)
@@ -209,13 +212,13 @@ func _montar_palcos_avatares_3d() -> void:
 		_wrap_podio_3d = SubViewportContainer.new()
 		_wrap_podio_3d.stretch = true
 		_wrap_podio_3d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_wrap_podio_3d.custom_minimum_size = Vector2(0, 360)
+		_wrap_podio_3d.custom_minimum_size = Vector2(0, 290)
 		_wrap_podio_3d.visible = false
 		_sv_podio_3d = SubViewport.new()
 		_sv_podio_3d.own_world_3d = true
 		_sv_podio_3d.transparent_bg = true
 		_sv_podio_3d.msaa_3d = Viewport.MSAA_2X
-		_sv_podio_3d.size = Vector2i(1280, 360)
+		_sv_podio_3d.size = Vector2i(1280, 290)
 		_sv_podio_3d.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_palco_podio_3d = PalcoAvatares3D.new()
 		_sv_podio_3d.add_child(_palco_podio_3d)
@@ -975,8 +978,8 @@ func _construir_painel_ui() -> void:
 		for c in _matriz[r].size():
 			var cel: Dictionary = _matriz[r][c]
 			var panel := PanelContainer.new()
-			panel.custom_minimum_size = Vector2(88, 114)
-			panel.pivot_offset = Vector2(44, 57)
+			panel.custom_minimum_size = Vector2(70, 88)
+			panel.pivot_offset = Vector2(35, 44)
 			var st := StyleBoxFlat.new()
 			st.set_corner_radius_all(12)
 			st.set_border_width_all(3)
@@ -985,7 +988,7 @@ func _construir_painel_ui() -> void:
 			var lbl := Label.new()
 			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			lbl.add_theme_font_size_override("font_size", 56)
+			lbl.add_theme_font_size_override("font_size", 46)
 
 			if cel["tipo"] == "vazio":
 				st.bg_color = Color(0.06, 0.14, 0.2, 0.55)
@@ -995,10 +998,15 @@ func _construir_painel_ui() -> void:
 				st.border_color = Color(0.45, 0.72, 0.85)
 				lbl.text = str(cel["ch"])
 				lbl.modulate = Color.WHITE
+			elif cel["revelada"]:
+				st.bg_color = Color(0.97, 0.97, 0.94)
+				st.border_color = Color(0.98, 0.8, 0.14)
+				lbl.text = str(cel["ch"])
+				lbl.modulate = Color(0.06, 0.09, 0.16)
 			else:
 				st.bg_color = Color(0.08, 0.34, 0.42)
 				st.border_color = Color(0.32, 0.78, 0.86)
-				lbl.text = str(cel["ch"]) if cel["revelada"] else ""
+				lbl.text = ""
 				lbl.modulate = Color(0.06, 0.09, 0.16)
 
 			panel.add_theme_stylebox_override("panel", st)

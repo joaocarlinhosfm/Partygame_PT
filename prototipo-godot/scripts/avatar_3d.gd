@@ -199,7 +199,7 @@ func configurar(dados: Dictionary, mostrar_nome: bool = true, vip: bool = false)
 		_label_nome.modulate = Color(1.0, 0.88, 0.28) if vip else Color.WHITE
 		_label_nome.outline_size = 8
 		_label_nome.outline_modulate = Color(0.02, 0.04, 0.1, 0.9)
-		_label_nome.position = Vector3(0.0, 1.98, 0.0)
+		_label_nome.position = Vector3(0.0, 2.22, 0.0)
 		add_child(_label_nome)
 
 

@@ -282,13 +282,13 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 140
-theme_override_constants/margin_top = 80
+theme_override_constants/margin_top = 28
 theme_override_constants/margin_right = 140
-theme_override_constants/margin_bottom = 80
+theme_override_constants/margin_bottom = 28
 
 [node name="Coluna" type="VBoxContainer" parent="EcraTabela/Margem"]
 layout_mode = 2
-theme_override_constants/separation = 28
+theme_override_constants/separation = 14
 
 [node name="LblTitulo" type="Label" parent="EcraTabela/Margem/Coluna"]
 layout_mode = 2

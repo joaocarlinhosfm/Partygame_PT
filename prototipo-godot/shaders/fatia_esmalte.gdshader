@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode cull_back, specular_schlick_ggx;
+render_mode cull_disabled, specular_schlick_ggx;
 
 // Shader de esmalte radial para as 18 fatias da Roda da Sorte.
 // Dá gradiente de profundidade (mais rico no centro, mais luminoso no rebordo),

@@ -152,7 +152,7 @@ func _montar_ambiente() -> void:
 
 	_cam = Camera3D.new()
 	_cam.fov = 40.0
-	_cam.position = Vector3(0.0, 10.6, 7.8)
+	_cam.position = Vector3(0.0, 11.6, 8.8)
 	_cam.look_at_from_position(_cam.position, Vector3(0.0, -0.1, 0.0), Vector3.UP)
 	add_child(_cam)
 
@@ -298,12 +298,12 @@ func _montar_roda() -> void:
 		var txt_fmt := _formatar_rotulo_vertical(rotulo_raw)
 		var lbl := Label3D.new()
 		lbl.text = txt_fmt
-		lbl.font_size = 44 if rotulo_raw.length() <= 4 else 24
-		lbl.line_spacing = -8.0
+		lbl.font_size = 44 if rotulo_raw.length() <= 4 else 21
+		lbl.line_spacing = -6.0
 		lbl.pixel_size = 0.0085
 		lbl.modulate = Color(str(f["texto"]))
-		lbl.outline_size = 6
-		lbl.outline_modulate = Color(0.0, 0.0, 0.0, 0.65)
+		lbl.outline_size = 4
+		lbl.outline_modulate = Color(0.0, 0.0, 0.0, 0.55)
 		lbl.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		var r_txt := RAIO_RODA * 0.64
 		lbl.position = Vector3(sin(ang_meio) * r_txt, ALTURA_FATIA + 0.025, -cos(ang_meio) * r_txt)
@@ -354,6 +354,8 @@ func _formatar_rotulo_vertical(rotulo: String) -> String:
 		return "BANCA\nROTA"
 	if rotulo == "2× DOBRO":
 		return "2×\nDOBRO"
+	if rotulo == "ESCUDO":
+		return "ESCU\nDO"
 	return rotulo
 
 
@@ -420,9 +422,9 @@ func _criar_malha_fatia(a0: float, a1: float, raio: float, altura: float) -> Arr
 		st.set_normal(normal_topo)
 		st.add_vertex(centro_topo)
 		st.set_normal(normal_topo)
-		st.add_vertex(p1)
-		st.set_normal(normal_topo)
 		st.add_vertex(p0)
+		st.set_normal(normal_topo)
+		st.add_vertex(p1)
 
 		var b0 := Vector3(p0.x, 0.0, p0.z)
 		var b1 := Vector3(p1.x, 0.0, p1.z)
@@ -571,7 +573,7 @@ func _process(delta: float) -> void:
 	_ponteiro.rotation.y = _deflexao_ponteiro
 
 	# 3 planos de câmara cinematográficos (folga limpa para a roda e pedestal inteiros)
-	var pos_alvo := Vector3(0.0, 10.6, 7.8)
+	var pos_alvo := Vector3(0.0, 11.6, 8.8)
 	var look_alvo := Vector3(0.0, -0.1, 0.0)
 	var vel_cam := 3.6
 	if _plano_cam == "close_ponteiro":
