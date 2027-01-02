@@ -1061,7 +1061,7 @@ func _atualizar_barra_jogadores() -> void:
 		if not _jogadores.has(uid):
 			continue
 		var j: Dictionary = _jogadores[uid]
-		var e_vez := (uid == ativo and not _e_relampago)
+		var e_vez: bool = (str(uid) == ativo and not _e_relampago)
 		var cor_jog := Color(str(j.get("cor", "#38bdf8")))
 		var box := PanelContainer.new()
 		var st := EstiloTV.caixa_vidro(
