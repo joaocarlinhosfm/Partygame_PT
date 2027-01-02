@@ -431,6 +431,17 @@ func girar_para_fatia(idx_fatia: int, forca: float = 0.7) -> void:
 	_destaque.visible = false
 
 
+var _plano_cam: String = "overview" # overview | close_ponteiro | zoom_fatia
+var _shake: float = 0.0
+
+
+func voltar_overview() -> void:
+	_plano_cam = "overview"
+	_zoom_alvo = 0.0
+	_destaque.visible = false
+	_modo_festa = false
+
+
 func _process(delta: float) -> void:
 	_tempo_total += delta
 
@@ -445,11 +456,16 @@ func _process(delta: float) -> void:
 			_ultimo_pino = pino_atual
 			_deflexao_ponteiro = 0.44
 
-		if p > 0.7:
-			_zoom_alvo = 1.0
+		# Realizador TV: abre em plano geral e mergulha para o ponteiro na fase final
+		if p < 0.58:
+			_plano_cam = "overview"
+		else:
+			_plano_cam = "close_ponteiro"
 
 		if p >= 1.0:
 			_a_girar = false
+			_plano_cam = "zoom_fatia"
+			_shake = 0.16
 			_destaque.rotation.y = -float(_idx_alvo) * PASSO_FATIA
 			_destaque.visible = true
 			_modo_festa = true
@@ -480,12 +496,28 @@ func _process(delta: float) -> void:
 	_deflexao_ponteiro = lerpf(_deflexao_ponteiro, 0.0, minf(1.0, delta * 14.0))
 	_ponteiro.rotation.y = _deflexao_ponteiro
 
-	# Câmara dinâmica (overview <-> close-up no ponteiro)
-	var pos_geral := Vector3(0.0, 7.6, 5.4)
-	var look_geral := Vector3(0.0, 0.0, -0.1)
-	var pos_zoom := Vector3(0.0, 4.9, 1.45)
-	var look_zoom := Vector3(0.0, 0.25, -2.35)
-	var pos_alvo := pos_geral.lerp(pos_zoom, _zoom_alvo)
-	var look_alvo := look_geral.lerp(look_zoom, _zoom_alvo)
-	_cam.position = _cam.position.lerp(pos_alvo, minf(1.0, delta * 3.8))
+	# 3 planos de câmara cinematográficos
+	var pos_alvo := Vector3(0.0, 7.6, 5.4)
+	var look_alvo := Vector3(0.0, 0.0, -0.1)
+	var vel_cam := 3.6
+	if _plano_cam == "close_ponteiro":
+		pos_alvo = Vector3(0.0, 5.1, 1.7)
+		look_alvo = Vector3(0.0, 0.22, -2.1)
+		vel_cam = 2.6
+	elif _plano_cam == "zoom_fatia":
+		pos_alvo = Vector3(0.0, 4.15, 0.55)
+		look_alvo = Vector3(0.0, 0.26, -2.45)
+		vel_cam = 4.2
+
+	# Vibração subtil de câmara ao parar na fatia premiada
+	var offset_shake := Vector3.ZERO
+	if _shake > 0.002:
+		_shake = lerpf(_shake, 0.0, minf(1.0, delta * 9.0))
+		offset_shake = Vector3(
+			sin(_tempo_total * 62.0) * _shake,
+			cos(_tempo_total * 55.0) * _shake * 0.6,
+			0.0
+		)
+
+	_cam.position = _cam.position.lerp(pos_alvo, minf(1.0, delta * vel_cam)) + offset_shake
 	_cam.look_at(look_alvo, Vector3.UP)

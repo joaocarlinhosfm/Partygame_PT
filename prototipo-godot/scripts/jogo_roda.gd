@@ -26,9 +26,13 @@ const RONDA_MEIO := 2 # Math.floor(5 / 2)
 @onready var lbl_ronda_info: Label = $EcraRonda/Margem/Coluna/Topo/LblRondaInfo
 @onready var lbl_tema: Label = $EcraRonda/Margem/Coluna/Topo/LblTema
 @onready var lbl_aviso: Label = $EcraRonda/Margem/Coluna/LblAviso
-@onready var painel_letras: VBoxContainer = $EcraRonda/Margem/Coluna/Centro/LadoPainel/MolduraPainel/PainelLetras
-@onready var lbl_usadas: Label = $EcraRonda/Margem/Coluna/Centro/LadoPainel/LblUsadas
-@onready var roda_3d: Roda3D = $EcraRonda/Margem/Coluna/Centro/LadoRoda/SubViewportContainer/SubViewport/Roda3D
+@onready var painel_letras: VBoxContainer = $EcraRonda/Margem/Coluna/LadoPainel/MolduraPainel/PainelLetras
+@onready var lbl_usadas: Label = $EcraRonda/Margem/Coluna/LadoPainel/LblUsadas
+@onready var overlay_roda: Control = $EcraRonda/OverlayRoda
+@onready var lbl_roda_topo: Label = $EcraRonda/OverlayRoda/LblRodaTopo
+@onready var banner_premio: PanelContainer = $EcraRonda/OverlayRoda/BannerPremio
+@onready var lbl_premio: Label = $EcraRonda/OverlayRoda/BannerPremio/LblPremio
+@onready var roda_3d: Roda3D = $EcraRonda/OverlayRoda/SubViewportContainer/SubViewport/Roda3D
 @onready var barra_jogadores: HBoxContainer = $EcraRonda/Margem/Coluna/BarraJogadores
 
 # Tabela / Pódio
@@ -118,19 +122,33 @@ func _voltar_ao_menu() -> void:
 
 func _estilizar_interface_tv() -> void:
 	# Moldura dourada luminosa do painel de letras (estilo concurso de TV)
-	var moldura := $EcraRonda/Margem/Coluna/Centro/LadoPainel/MolduraPainel as PanelContainer
+	var moldura := $EcraRonda/Margem/Coluna/LadoPainel/MolduraPainel as PanelContainer
 	if moldura != null:
 		var st_m := EstiloTV.caixa_vidro(
 			Color(0.98, 0.82, 0.2, 0.95),
 			5,
 			22,
-			24,
-			26,
+			28,
+			30,
 			Color(0.04, 0.12, 0.22, 0.94)
 		)
 		st_m.shadow_color = Color(0.98, 0.78, 0.14, 0.24)
 		st_m.shadow_size = 24
 		moldura.add_theme_stylebox_override("panel", st_m)
+
+	# Banner central do prémio quando a roda para
+	if banner_premio != null:
+		var st_b := EstiloTV.caixa_vidro(
+			Color(1.0, 0.88, 0.28, 1.0),
+			4,
+			24,
+			36,
+			16,
+			Color(0.08, 0.11, 0.22, 0.96)
+		)
+		st_b.shadow_color = Color(0.98, 0.78, 0.14, 0.45)
+		st_b.shadow_size = 28
+		banner_premio.add_theme_stylebox_override("panel", st_b)
 
 	# Moldura dourada do código da sala no Lobby
 	var caixa_cod := $EcraLobby/Margem/Coluna/Topo/CaixaCodigo as PanelContainer
@@ -393,6 +411,8 @@ func _iniciar_proxima_ronda() -> void:
 	_indice_turno = (_ronda_num - 1) % maxi(1, _ordem.size())
 
 	_mostrar_ecra("RONDA")
+	overlay_roda.visible = false
+	banner_premio.visible = false
 	_construir_painel_ui()
 	_atualizar_topo_ui()
 	_atualizar_barra_jogadores()
@@ -521,6 +541,37 @@ func _processar_respostas(respostas: Dictionary) -> void:
 		_validar_solucao_normal(ativo, str(cmd_a.get("texto", "")))
 
 
+func _mostrar_overlay_roda(nome_jog: String) -> void:
+	overlay_roda.visible = true
+	overlay_roda.modulate.a = 0.0
+	banner_premio.visible = false
+	lbl_roda_topo.text = "🎡  %s ESTÁ A GIRAR A RODA!" % nome_jog.to_upper()
+	roda_3d.voltar_overview()
+	var tw := create_tween()
+	tw.tween_property(overlay_roda, "modulate:a", 1.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+func _esconder_overlay_roda() -> void:
+	if not overlay_roda.visible:
+		return
+	var tw := create_tween()
+	tw.tween_property(overlay_roda, "modulate:a", 0.0, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_callback(func():
+		overlay_roda.visible = false
+		banner_premio.visible = false
+	)
+
+
+func _mostrar_banner_premio(texto: String, cor_texto: Color) -> void:
+	lbl_premio.text = texto
+	lbl_premio.add_theme_color_override("font_color", cor_texto)
+	banner_premio.visible = true
+	banner_premio.pivot_offset = banner_premio.size * 0.5
+	banner_premio.scale = Vector2(0.55, 0.55)
+	var tw := create_tween()
+	tw.tween_property(banner_premio, "scale", Vector2.ONE, 0.3).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func _executar_giro(uid: String, forca: float) -> void:
 	_a_animar = true
 	_uid_giro_pendente = uid
@@ -528,6 +579,7 @@ func _executar_giro(uid: String, forca: float) -> void:
 	_fatia_atual = RodaDados.FATIAS_PREMIOS[idx]
 	_aviso_atual = "%s girou a roda... a abrandar..." % _nome_jog(uid)
 	_atualizar_topo_ui()
+	_mostrar_overlay_roda(_nome_jog(uid))
 	roda_3d.girar_para_fatia(idx, forca)
 
 
@@ -538,9 +590,15 @@ func _ao_giro_concluido(_idx_fatia: int) -> void:
 	var nome := _nome_jog(uid)
 
 	if tipo == "perde":
+		lbl_roda_topo.text = "😬  QUE AZAR, %s!" % nome.to_upper()
+		_mostrar_banner_premio("PERDE A VEZ!", Color(0.98, 0.72, 0.25))
 		_aviso_atual = "😬 %s caiu em PERDE A VEZ!" % nome
 		_atualizar_topo_ui()
-		await get_tree().create_timer(1.5).timeout
+		await get_tree().create_timer(1.65).timeout
+		if gen != _geracao_ronda:
+			return
+		_esconder_overlay_roda()
+		await get_tree().create_timer(0.38).timeout
 		if gen != _geracao_ronda:
 			return
 		_a_animar = false
@@ -548,33 +606,63 @@ func _ao_giro_concluido(_idx_fatia: int) -> void:
 	elif tipo == "bancarrota":
 		if bool(_escudos.get(uid, false)):
 			_escudos[uid] = false
+			lbl_roda_topo.text = "🛡️  ESCUDO ATIVADO!"
+			_mostrar_banner_premio("SALVO DA BANCARROTA!", Color(0.28, 0.94, 0.62))
 			_aviso_atual = "🛡️ O Escudo salvou %s da BANCARROTA!" % nome
+			await get_tree().create_timer(1.65).timeout
+			if gen != _geracao_ronda:
+				return
+			_esconder_overlay_roda()
 			_fase = "CONSOANTE"
 			_a_animar = false
 			_sincronizar_publico(20)
 		else:
 			_saldos_ronda[uid] = 0
+			lbl_roda_topo.text = "💥  BANCARROTA!"
+			_mostrar_banner_premio("BANCARROTA!", Color(1.0, 0.36, 0.38))
 			_aviso_atual = "💥 BANCARROTA! %s perdeu o saldo da ronda!" % nome
 			_atualizar_topo_ui()
 			_atualizar_barra_jogadores()
-			await get_tree().create_timer(1.6).timeout
+			await get_tree().create_timer(1.75).timeout
+			if gen != _geracao_ronda:
+				return
+			_esconder_overlay_roda()
+			await get_tree().create_timer(0.38).timeout
 			if gen != _geracao_ronda:
 				return
 			_a_animar = false
 			_passar_turno("Bancarrota!")
 	elif tipo == "escudo":
 		_escudos[uid] = true
+		lbl_roda_topo.text = "🛡️  %s GANHOU UM ESCUDO!" % nome.to_upper()
+		_mostrar_banner_premio("ESCUDO  +200€ / LETRA", Color(0.28, 0.94, 0.62))
 		_aviso_atual = "🛡️ %s ganhou um ESCUDO (+200 por letra)! Escolhe uma consoante." % nome
+		await get_tree().create_timer(1.55).timeout
+		if gen != _geracao_ronda:
+			return
+		_esconder_overlay_roda()
 		_fase = "CONSOANTE"
 		_a_animar = false
 		_sincronizar_publico(20)
 	elif tipo == "dobro":
+		lbl_roda_topo.text = "🔥  %s TIROU 2× DOBRO!" % nome.to_upper()
+		_mostrar_banner_premio("2×  DOBRO!", Color(1.0, 0.88, 0.25))
 		_aviso_atual = "🔥 2× DOBRO! Escolhe uma consoante para duplicar!"
+		await get_tree().create_timer(1.55).timeout
+		if gen != _geracao_ronda:
+			return
+		_esconder_overlay_roda()
 		_fase = "CONSOANTE"
 		_a_animar = false
 		_sincronizar_publico(20)
 	else:
+		lbl_roda_topo.text = "✨  PAROU PARA %s!" % nome.to_upper()
+		_mostrar_banner_premio("%s  PONTOS!" % str(_fatia_atual["rotulo"]), Color(1.0, 0.9, 0.3))
 		_aviso_atual = "Saiu %s pts! %s, escolhe uma consoante." % [str(_fatia_atual["rotulo"]), nome]
+		await get_tree().create_timer(1.45).timeout
+		if gen != _geracao_ronda:
+			return
+		_esconder_overlay_roda()
 		_fase = "CONSOANTE"
 		_a_animar = false
 		_sincronizar_publico(20)
@@ -839,21 +927,21 @@ func _construir_painel_ui() -> void:
 	for r in _matriz.size():
 		var hbox := HBoxContainer.new()
 		hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-		hbox.add_theme_constant_override("separation", 6)
+		hbox.add_theme_constant_override("separation", 10)
 		for c in _matriz[r].size():
 			var cel: Dictionary = _matriz[r][c]
 			var panel := PanelContainer.new()
-			panel.custom_minimum_size = Vector2(58, 76)
-			panel.pivot_offset = Vector2(29, 38)
+			panel.custom_minimum_size = Vector2(88, 114)
+			panel.pivot_offset = Vector2(44, 57)
 			var st := StyleBoxFlat.new()
-			st.set_corner_radius_all(10)
-			st.set_border_width_all(2)
-			st.border_width_bottom = 5
+			st.set_corner_radius_all(12)
+			st.set_border_width_all(3)
+			st.border_width_bottom = 6
 
 			var lbl := Label.new()
 			lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			lbl.add_theme_font_size_override("font_size", 38)
+			lbl.add_theme_font_size_override("font_size", 56)
 
 			if cel["tipo"] == "vazio":
 				st.bg_color = Color(0.06, 0.14, 0.2, 0.55)

@@ -164,40 +164,51 @@ theme_override_font_sizes/font_size = 28
 text = "Pronto!"
 horizontal_alignment = 1
 
-[node name="Centro" type="HBoxContainer" parent="EcraRonda/Margem/Coluna"]
+[node name="LadoPainel" type="VBoxContainer" parent="EcraRonda/Margem/Coluna"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 24
-
-[node name="LadoPainel" type="VBoxContainer" parent="EcraRonda/Margem/Coluna/Centro"]
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.45
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="MolduraPainel" type="PanelContainer" parent="EcraRonda/Margem/Coluna/Centro/LadoPainel"]
+[node name="MolduraPainel" type="PanelContainer" parent="EcraRonda/Margem/Coluna/LadoPainel"]
 layout_mode = 2
 size_flags_vertical = 3
 
-[node name="PainelLetras" type="VBoxContainer" parent="EcraRonda/Margem/Coluna/Centro/LadoPainel/MolduraPainel"]
+[node name="PainelLetras" type="VBoxContainer" parent="EcraRonda/Margem/Coluna/LadoPainel/MolduraPainel"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 alignment = 1
 
-[node name="LblUsadas" type="Label" parent="EcraRonda/Margem/Coluna/Centro/LadoPainel"]
+[node name="LblUsadas" type="Label" parent="EcraRonda/Margem/Coluna/LadoPainel"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.78, 0.9, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 24
 text = "Usadas: —"
 horizontal_alignment = 1
 
-[node name="LadoRoda" type="Control" parent="EcraRonda/Margem/Coluna/Centro"]
+[node name="BarraJogadores" type="HBoxContainer" parent="EcraRonda/Margem/Coluna"]
 layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 1.0
+theme_override_constants/separation = 16
 
-[node name="SubViewportContainer" type="SubViewportContainer" parent="EcraRonda/Margem/Coluna/Centro/LadoRoda"]
+[node name="OverlayRoda" type="Control" parent="EcraRonda"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FundoRoda" type="ColorRect" parent="EcraRonda/OverlayRoda"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.04, 0.1, 0.86)
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="EcraRonda/OverlayRoda"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -206,19 +217,52 @@ grow_horizontal = 2
 grow_vertical = 2
 stretch = true
 
-[node name="SubViewport" type="SubViewport" parent="EcraRonda/Margem/Coluna/Centro/LadoRoda/SubViewportContainer"]
+[node name="SubViewport" type="SubViewport" parent="EcraRonda/OverlayRoda/SubViewportContainer"]
 transparent_bg = true
 handle_input_locally = false
 msaa_3d = 2
-size = Vector2i(640, 640)
+size = Vector2i(1280, 720)
 render_target_update_mode = 4
 
-[node name="Roda3D" type="Node3D" parent="EcraRonda/Margem/Coluna/Centro/LadoRoda/SubViewportContainer/SubViewport"]
+[node name="Roda3D" type="Node3D" parent="EcraRonda/OverlayRoda/SubViewportContainer/SubViewport"]
 script = ExtResource("2_roda3d")
 
-[node name="BarraJogadores" type="HBoxContainer" parent="EcraRonda/Margem/Coluna"]
+[node name="LblRodaTopo" type="Label" parent="EcraRonda/OverlayRoda"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 34.0
+offset_bottom = 96.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.34, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.7)
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 44
+text = "🎡  A GIRAR A RODA..."
+horizontal_alignment = 1
+
+[node name="BannerPremio" type="PanelContainer" parent="EcraRonda/OverlayRoda"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -360.0
+offset_top = -170.0
+offset_right = 360.0
+offset_bottom = -52.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="LblPremio" type="Label" parent="EcraRonda/OverlayRoda/BannerPremio"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_colors/font_color = Color(1, 0.9, 0.35, 1)
+theme_override_font_sizes/font_size = 54
+text = "800 PTS!"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="EcraTabela" type="Control" parent="."]
 visible = false

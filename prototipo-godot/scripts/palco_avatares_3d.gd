@@ -192,7 +192,8 @@ func _process(delta: float) -> void:
 		_anel_mat.emission = Color(0.98, 0.82, 0.2) if _modo == "podio" else Color(0.28, 0.82, 1.0)
 		_anel_mat.emission_energy_multiplier = 0.85 + pulso * 0.9
 
-	var cam_pos := Vector3(0.0, 2.75, 8.2) if _modo == "podio" else Vector3(0.0, 2.45, 7.6)
-	var cam_look := Vector3(0.0, 1.35, 0.0) if _modo == "podio" else Vector3(0.0, 1.0, 0.0)
-	_cam.position = _cam.position.lerp(cam_pos, minf(1.0, delta * 3.0))
+	var arco_x := sin(_tempo * 0.45) * (0.95 if _modo == "podio" else 0.75)
+	var cam_pos := Vector3(arco_x, 2.55, 7.2) if _modo == "podio" else Vector3(arco_x, 2.45, 7.6)
+	var cam_look := Vector3(0.0, 1.45, 0.0) if _modo == "podio" else Vector3(0.0, 1.0, 0.0)
+	_cam.position = _cam.position.lerp(cam_pos, minf(1.0, delta * 2.4))
 	_cam.look_at(cam_look, Vector3.UP)
