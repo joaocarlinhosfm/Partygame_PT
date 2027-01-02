@@ -20,6 +20,7 @@ const RONDA_MEIO := 2 # Math.floor(5 / 2)
 @onready var lbl_lobby_titulo: Label = $EcraLobby/Margem/Coluna/PainelJogadores/LblTitulo
 @onready var btn_iniciar: Button = $EcraLobby/Margem/Coluna/Botoes/BtnIniciar
 @onready var btn_encerrar_lobby: Button = $EcraLobby/Margem/Coluna/Botoes/BtnEncerrar
+@onready var btn_menu_lobby: Button = $EcraLobby/Margem/Coluna/Botoes/BtnMenuLobby
 
 # Ronda
 @onready var lbl_ronda_info: Label = $EcraRonda/Margem/Coluna/Topo/LblRondaInfo
@@ -36,6 +37,7 @@ const RONDA_MEIO := 2 # Math.floor(5 / 2)
 @onready var lista_tabela: VBoxContainer = $EcraTabela/Margem/Coluna/Scroll/ListaTabela
 @onready var btn_continuar_tabela: Button = $EcraTabela/Margem/Coluna/Botoes/BtnContinuar
 @onready var btn_encerrar_tabela: Button = $EcraTabela/Margem/Coluna/Botoes/BtnEncerrar
+@onready var btn_menu_tabela: Button = $EcraTabela/Margem/Coluna/Botoes/BtnMenuTabela
 
 # Estado da partida
 var _paineis: Array = []
@@ -83,12 +85,20 @@ func _ready() -> void:
 
 	btn_iniciar.pressed.connect(_iniciar_partida)
 	btn_encerrar_lobby.pressed.connect(func(): FirebaseClient.encerrar_sala())
+	btn_menu_lobby.pressed.connect(_voltar_ao_menu)
 	btn_continuar_tabela.pressed.connect(_on_continuar_tabela)
 	btn_encerrar_tabela.pressed.connect(func(): FirebaseClient.encerrar_sala())
+	btn_menu_tabela.pressed.connect(_voltar_ao_menu)
 
 	btn_iniciar.disabled = true
 	_mostrar_ecra("LOBBY")
 	FirebaseClient.entrar_anonimo()
+
+
+func _voltar_ao_menu() -> void:
+	_geracao_ronda += 1
+	FirebaseClient.encerrar_sala()
+	get_tree().change_scene_to_file("res://scenes/menu_principal.tscn")
 
 
 func _estilizar_interface_tv() -> void:
