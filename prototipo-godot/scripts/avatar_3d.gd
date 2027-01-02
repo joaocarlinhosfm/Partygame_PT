@@ -231,7 +231,7 @@ func _cor_base_animal(avatar: String) -> Color:
 func _adicionar_detalhes_animal(avatar: String, mat_pele: StandardMaterial3D, mat_branco: StandardMaterial3D, mat_preto: StandardMaterial3D) -> void:
 	match avatar:
 		"🦊", "🐯", "🦄":
-			var orelha_m := ConeMesh.new()
+			var orelha_m := CylinderMesh.new()
 			orelha_m.top_radius = 0.0
 			orelha_m.bottom_radius = 0.14
 			orelha_m.height = 0.28
@@ -244,7 +244,7 @@ func _adicionar_detalhes_animal(avatar: String, mat_pele: StandardMaterial3D, ma
 				_cabeca.add_child(o)
 			if avatar == "🦄":
 				var chifre := MeshInstance3D.new()
-				var cm := ConeMesh.new()
+				var cm := CylinderMesh.new()
 				cm.top_radius = 0.0
 				cm.bottom_radius = 0.075
 				cm.height = 0.36
@@ -310,7 +310,7 @@ func _adicionar_detalhes_animal(avatar: String, mat_pele: StandardMaterial3D, ma
 				_cabeca.add_child(f)
 		"🐧", "🦉":
 			var bico := MeshInstance3D.new()
-			var bm := ConeMesh.new()
+			var bm := CylinderMesh.new()
 			bm.top_radius = 0.0
 			bm.bottom_radius = 0.095
 			bm.height = 0.22
@@ -322,7 +322,7 @@ func _adicionar_detalhes_animal(avatar: String, mat_pele: StandardMaterial3D, ma
 			if avatar == "🦉":
 				for side in [-1.0, 1.0]:
 					var t := MeshInstance3D.new()
-					var tm := ConeMesh.new()
+					var tm := CylinderMesh.new()
 					tm.top_radius = 0.0
 					tm.bottom_radius = 0.09
 					tm.height = 0.22
@@ -425,7 +425,7 @@ func _adicionar_acessorio(acessorio: String) -> void:
 			base.material_override = mat_ouro
 			base.position = Vector3(0.0, 0.48, 0.0)
 			_cabeca.add_child(base)
-			var p_mesh := ConeMesh.new()
+			var p_mesh := CylinderMesh.new()
 			p_mesh.top_radius = 0.0
 			p_mesh.bottom_radius = 0.075
 			p_mesh.height = 0.18
