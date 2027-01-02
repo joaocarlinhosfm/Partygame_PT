@@ -70,6 +70,9 @@ var _geracao_ronda: int = 0
 var _confetes: CPUParticles2D
 var _bg_shader: ColorRect
 var _tempo_bg: float = 0.0
+var _palco_lobby_3d: PalcoAvatares3D
+var _palco_podio_3d: PalcoAvatares3D
+var _wrap_podio_3d: SubViewportContainer
 
 
 func _ready() -> void:
@@ -79,6 +82,7 @@ func _ready() -> void:
 	if fundo_antigo != null:
 		fundo_antigo.visible = false
 	_estilizar_interface_tv()
+	_montar_palcos_avatares_3d()
 	_criar_confetes()
 
 	FirebaseClient.autenticado.connect(_ao_autenticar)
@@ -151,6 +155,41 @@ func _estilizar_interface_tv() -> void:
 	EstiloTV.estilizar_botao_ouro(btn_continuar_tabela, 38, 16)
 	EstiloTV.estilizar_botao_vidro(btn_encerrar_tabela, Color(0.88, 0.34, 0.38, 0.72), 26, 14)
 	EstiloTV.estilizar_botao_vidro(btn_menu_tabela, Color(0.42, 0.56, 0.78, 0.72), 26, 14)
+
+
+func _montar_palcos_avatares_3d() -> void:
+	# Palco 3D no Lobby (logo abaixo do título dos concorrentes)
+	var painel_lobby := $EcraLobby/Margem/Coluna/PainelJogadores as VBoxContainer
+	if painel_lobby != null:
+		var wrap_l := SubViewportContainer.new()
+		wrap_l.stretch = true
+		wrap_l.custom_minimum_size = Vector2(0, 320)
+		var sv_l := SubViewport.new()
+		sv_l.transparent_bg = true
+		sv_l.msaa_3d = Viewport.MSAA_2X
+		sv_l.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_palco_lobby_3d = PalcoAvatares3D.new()
+		sv_l.add_child(_palco_lobby_3d)
+		wrap_l.add_child(sv_l)
+		painel_lobby.add_child(wrap_l)
+		painel_lobby.move_child(wrap_l, 1)
+
+	# Palco 3D no Pódio Final (ouro/prata/bronze)
+	var col_tabela := $EcraTabela/Margem/Coluna as VBoxContainer
+	if col_tabela != null:
+		_wrap_podio_3d = SubViewportContainer.new()
+		_wrap_podio_3d.stretch = true
+		_wrap_podio_3d.custom_minimum_size = Vector2(0, 340)
+		_wrap_podio_3d.visible = false
+		var sv_p := SubViewport.new()
+		sv_p.transparent_bg = true
+		sv_p.msaa_3d = Viewport.MSAA_2X
+		sv_p.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_palco_podio_3d = PalcoAvatares3D.new()
+		sv_p.add_child(_palco_podio_3d)
+		_wrap_podio_3d.add_child(sv_p)
+		col_tabela.add_child(_wrap_podio_3d)
+		col_tabela.move_child(_wrap_podio_3d, 2)
 
 
 func _criar_confetes() -> void:
@@ -247,6 +286,8 @@ func _ao_atualizar_sala(dados: Dictionary) -> void:
 
 
 func _atualizar_lista_lobby() -> void:
+	if _palco_lobby_3d != null:
+		_palco_lobby_3d.atualizar_lobby(_jogadores, _vip_uid)
 	for f in lista_lobby.get_children():
 		f.queue_free()
 	lbl_lobby_titulo.text = "CONCORRENTES EM ESTÚDIO (%d)" % _jogadores.size()
@@ -728,6 +769,10 @@ func _mostrar_tabela(e_podio: bool) -> void:
 
 	var ordenados := _jogadores.values()
 	ordenados.sort_custom(func(a, b): return int(a.get("pontos", 0)) > int(b.get("pontos", 0)))
+	if _wrap_podio_3d != null:
+		_wrap_podio_3d.visible = e_podio
+		if e_podio and _palco_podio_3d != null:
+			_palco_podio_3d.atualizar_podio(ordenados)
 	var medalhas: Array[String] = ["🥇", "🥈", "🥉"]
 	var cores_podio: Array[Color] = [
 		Color(0.98, 0.82, 0.2),
