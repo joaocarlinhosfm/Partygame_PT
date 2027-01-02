@@ -77,6 +77,11 @@ var _tempo_bg: float = 0.0
 var _palco_lobby_3d: PalcoAvatares3D
 var _palco_podio_3d: PalcoAvatares3D
 var _wrap_podio_3d: SubViewportContainer
+var _sv_lobby_3d: SubViewport
+var _sv_podio_3d: SubViewport
+var _chave_lobby_ui: String = ""
+var _chave_barra_ui: String = ""
+@onready var _sv_roda_3d: SubViewport = $EcraRonda/OverlayRoda/SubViewportContainer/SubViewport
 
 
 func _ready() -> void:
@@ -182,13 +187,13 @@ func _montar_palcos_avatares_3d() -> void:
 		var wrap_l := SubViewportContainer.new()
 		wrap_l.stretch = true
 		wrap_l.custom_minimum_size = Vector2(0, 320)
-		var sv_l := SubViewport.new()
-		sv_l.transparent_bg = true
-		sv_l.msaa_3d = Viewport.MSAA_2X
-		sv_l.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_sv_lobby_3d = SubViewport.new()
+		_sv_lobby_3d.transparent_bg = true
+		_sv_lobby_3d.msaa_3d = Viewport.MSAA_2X
+		_sv_lobby_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_palco_lobby_3d = PalcoAvatares3D.new()
-		sv_l.add_child(_palco_lobby_3d)
-		wrap_l.add_child(sv_l)
+		_sv_lobby_3d.add_child(_palco_lobby_3d)
+		wrap_l.add_child(_sv_lobby_3d)
 		painel_lobby.add_child(wrap_l)
 		painel_lobby.move_child(wrap_l, 1)
 
@@ -199,13 +204,13 @@ func _montar_palcos_avatares_3d() -> void:
 		_wrap_podio_3d.stretch = true
 		_wrap_podio_3d.custom_minimum_size = Vector2(0, 340)
 		_wrap_podio_3d.visible = false
-		var sv_p := SubViewport.new()
-		sv_p.transparent_bg = true
-		sv_p.msaa_3d = Viewport.MSAA_2X
-		sv_p.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_sv_podio_3d = SubViewport.new()
+		_sv_podio_3d.transparent_bg = true
+		_sv_podio_3d.msaa_3d = Viewport.MSAA_2X
+		_sv_podio_3d.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_palco_podio_3d = PalcoAvatares3D.new()
-		sv_p.add_child(_palco_podio_3d)
-		_wrap_podio_3d.add_child(sv_p)
+		_sv_podio_3d.add_child(_palco_podio_3d)
+		_wrap_podio_3d.add_child(_sv_podio_3d)
 		col_tabela.add_child(_wrap_podio_3d)
 		col_tabela.move_child(_wrap_podio_3d, 2)
 
@@ -249,6 +254,12 @@ func _mostrar_ecra(nome: String) -> void:
 	ecra_lobby.visible = (nome == "LOBBY")
 	ecra_ronda.visible = (nome == "RONDA")
 	ecra_tabela.visible = (nome == "TABELA" or nome == "PODIO")
+	if _sv_lobby_3d != null:
+		_sv_lobby_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS if nome == "LOBBY" else SubViewport.UPDATE_DISABLED
+	if _sv_podio_3d != null:
+		_sv_podio_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS if nome == "PODIO" else SubViewport.UPDATE_DISABLED
+	if _sv_roda_3d != null:
+		_sv_roda_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS if (nome == "RONDA" and overlay_roda.visible) else SubViewport.UPDATE_DISABLED
 
 
 func _ao_autenticar(uid: String) -> void:
@@ -304,6 +315,24 @@ func _ao_atualizar_sala(dados: Dictionary) -> void:
 
 
 func _atualizar_lista_lobby() -> void:
+	var partes: PackedStringArray = PackedStringArray([_vip_uid])
+	var uids_ord: Array = _jogadores.keys()
+	uids_ord.sort()
+	for uid_k in uids_ord:
+		var jk: Dictionary = _jogadores[uid_k]
+		partes.append("%s|%s|%s|%s|%s|%s" % [
+			str(uid_k),
+			str(jk.get("nome", "")),
+			str(jk.get("avatar", "")),
+			str(jk.get("cor", "")),
+			str(jk.get("acessorio", "")),
+			str(bool(jk.get("conectado", true)))
+		])
+	var chave := ";;".join(partes)
+	if chave == _chave_lobby_ui:
+		return
+	_chave_lobby_ui = chave
+
 	if _palco_lobby_3d != null:
 		_palco_lobby_3d.atualizar_lobby(_jogadores, _vip_uid)
 	for f in lista_lobby.get_children():
@@ -546,6 +575,8 @@ func _mostrar_overlay_roda(nome_jog: String) -> void:
 	overlay_roda.modulate.a = 0.0
 	banner_premio.visible = false
 	lbl_roda_topo.text = "🎡  %s ESTÁ A GIRAR A RODA!" % nome_jog.to_upper()
+	if _sv_roda_3d != null:
+		_sv_roda_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	roda_3d.voltar_overview()
 	var tw := create_tween()
 	tw.tween_property(overlay_roda, "modulate:a", 1.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -559,6 +590,8 @@ func _esconder_overlay_roda() -> void:
 	tw.tween_callback(func():
 		overlay_roda.visible = false
 		banner_premio.visible = false
+		if _sv_roda_3d != null:
+			_sv_roda_3d.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	)
 
 
@@ -1002,9 +1035,28 @@ func _atualizar_topo_ui() -> void:
 
 
 func _atualizar_barra_jogadores() -> void:
+	var ativo := _uid_ativo()
+	var partes: PackedStringArray = PackedStringArray([ativo, str(_e_relampago)])
+	for uid_k in _ordem:
+		if not _jogadores.has(uid_k):
+			continue
+		var jk: Dictionary = _jogadores[uid_k]
+		partes.append("%s|%s|%s|%s|%s|%d|%d" % [
+			str(uid_k),
+			str(jk.get("nome", "")),
+			str(jk.get("avatar", "")),
+			str(jk.get("cor", "")),
+			str(bool(_escudos.get(uid_k, false))),
+			int(_saldos_ronda.get(uid_k, 0)),
+			int(jk.get("pontos", 0))
+		])
+	var chave := ";;".join(partes)
+	if chave == _chave_barra_ui:
+		return
+	_chave_barra_ui = chave
+
 	for f in barra_jogadores.get_children():
 		f.queue_free()
-	var ativo := _uid_ativo()
 	for uid in _ordem:
 		if not _jogadores.has(uid):
 			continue

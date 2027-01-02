@@ -18,7 +18,7 @@ var _ponteiro: Node3D
 var _destaque: MeshInstance3D
 var _destaque_mat: StandardMaterial3D
 var _cam: Camera3D
-var _leds_mats: Array[StandardMaterial3D] = []
+var _leds_mm: MultiMesh
 
 var _a_girar: bool = false
 var _tempo_giro: float = 0.0
@@ -197,7 +197,37 @@ func _montar_roda() -> void:
 	var div_mesh := BoxMesh.new()
 	div_mesh.size = Vector3(0.038, 0.04, RAIO_RODA)
 
-	for i in fatias.size():
+	# MultiMeshes partilhados para reduzir drasticamente draw calls em Android TV
+	var total_fatias := fatias.size()
+
+	var div_mm := MultiMesh.new()
+	div_mm.transform_format = MultiMesh.TRANSFORM_3D
+	div_mm.mesh = div_mesh
+	div_mm.instance_count = total_fatias
+	var div_mmi := MultiMeshInstance3D.new()
+	div_mmi.multimesh = div_mm
+	div_mmi.material_override = mat_ouro
+	_disco.add_child(div_mmi)
+
+	var pino_mm := MultiMesh.new()
+	pino_mm.transform_format = MultiMesh.TRANSFORM_3D
+	pino_mm.mesh = pino_mesh
+	pino_mm.instance_count = total_fatias
+	var pino_mmi := MultiMeshInstance3D.new()
+	pino_mmi.multimesh = pino_mm
+	pino_mmi.material_override = mat_titanio
+	_disco.add_child(pino_mmi)
+
+	var bola_mm := MultiMesh.new()
+	bola_mm.transform_format = MultiMesh.TRANSFORM_3D
+	bola_mm.mesh = bola_pino_mesh
+	bola_mm.instance_count = total_fatias
+	var bola_mmi := MultiMeshInstance3D.new()
+	bola_mmi.multimesh = bola_mm
+	bola_mmi.material_override = mat_ouro
+	_disco.add_child(bola_mmi)
+
+	for i in total_fatias:
 		var f: Dictionary = fatias[i]
 		var a0 := float(i) * PASSO_FATIA - PASSO_FATIA * 0.5
 		var a1 := a0 + PASSO_FATIA
@@ -211,13 +241,9 @@ func _montar_roda() -> void:
 		inst.material_override = mat_fatia
 		_disco.add_child(inst)
 
-		# Separador fino dourado entre fatias
-		var div := MeshInstance3D.new()
-		div.mesh = div_mesh
-		div.material_override = mat_ouro
-		div.position = Vector3(sin(a0) * (RAIO_RODA * 0.5), ALTURA_FATIA + 0.015, -cos(a0) * (RAIO_RODA * 0.5))
-		div.rotation.y = -a0
-		_disco.add_child(div)
+		# Separador fino dourado entre fatias (instância no MultiMesh)
+		var t_div := Transform3D(Basis(Vector3.UP, -a0), Vector3(sin(a0) * (RAIO_RODA * 0.5), ALTURA_FATIA + 0.015, -cos(a0) * (RAIO_RODA * 0.5)))
+		div_mm.set_instance_transform(i, t_div)
 
 		# Rótulo radial vertical (empilhado como roda de concurso de TV)
 		var ang_meio := float(i) * PASSO_FATIA
@@ -237,40 +263,35 @@ func _montar_roda() -> void:
 		lbl.rotation_degrees = Vector3(-90.0, -rad_to_deg(ang_meio), 0.0)
 		_disco.add_child(lbl)
 
-		# Pino cromado/dourado entre fatias
+		# Pino cromado/dourado entre fatias (instâncias nos MultiMeshes)
 		var px := sin(a0) * (RAIO_RODA + 0.04)
 		var pz := -cos(a0) * (RAIO_RODA + 0.04)
-		var pino := MeshInstance3D.new()
-		pino.mesh = pino_mesh
-		pino.material_override = mat_titanio
-		pino.position = Vector3(px, ALTURA_FATIA + 0.09, pz)
-		_disco.add_child(pino)
+		pino_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(px, ALTURA_FATIA + 0.09, pz)))
+		bola_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(px, ALTURA_FATIA + 0.21, pz)))
 
-		var bola := MeshInstance3D.new()
-		bola.mesh = bola_pino_mesh
-		bola.material_override = mat_ouro
-		bola.position = Vector3(px, ALTURA_FATIA + 0.21, pz)
-		_disco.add_child(bola)
-
-	# Coroa de 36 LEDs animados à volta do aro dourado
-	_leds_mats.clear()
+	# Coroa de 36 LEDs animados num único MultiMeshInstance3D (1 draw call total)
 	var led_mesh := SphereMesh.new()
 	led_mesh.radius = 0.068
 	led_mesh.height = 0.136
+	led_mesh.radial_segments = 10
+	led_mesh.rings = 6
+	var mat_led := StandardMaterial3D.new()
+	mat_led.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_led.vertex_color_use_as_albedo = true
+	_leds_mm = MultiMesh.new()
+	_leds_mm.transform_format = MultiMesh.TRANSFORM_3D
+	_leds_mm.use_colors = true
+	_leds_mm.mesh = led_mesh
+	_leds_mm.instance_count = NUM_LEDS
 	var r_led := RAIO_RODA + 0.21
 	for i in NUM_LEDS:
 		var ang := (float(i) / float(NUM_LEDS)) * TAU
-		var m := StandardMaterial3D.new()
-		m.albedo_color = Color(1.0, 0.95, 0.72)
-		m.emission_enabled = true
-		m.emission = Color(1.0, 0.84, 0.22)
-		m.emission_energy_multiplier = 0.6
-		_leds_mats.append(m)
-		var led := MeshInstance3D.new()
-		led.mesh = led_mesh
-		led.material_override = m
-		led.position = Vector3(sin(ang) * r_led, ALTURA_FATIA + 0.045, -cos(ang) * r_led)
-		_disco.add_child(led)
+		_leds_mm.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(sin(ang) * r_led, ALTURA_FATIA + 0.045, -cos(ang) * r_led)))
+		_leds_mm.set_instance_color(i, Color(1.0, 0.84, 0.22))
+	var leds_mmi := MultiMeshInstance3D.new()
+	leds_mmi.multimesh = _leds_mm
+	leds_mmi.material_override = mat_led
+	_disco.add_child(leds_mmi)
 
 
 func _formatar_rotulo_vertical(rotulo: String) -> String:
@@ -472,20 +493,23 @@ func _process(delta: float) -> void:
 			_festa_ate = _tempo_total + 2.2
 			giro_concluido.emit(_idx_alvo)
 
-	# Animação contínua dos 36 LEDs (corrida rápida ao girar, festa ao parar, shimmer em repouso)
-	var vel := 18.0 if _a_girar else (14.0 if _modo_festa else 4.5)
-	for i in _leds_mats.size():
-		var m := _leds_mats[i]
-		if _modo_festa and _tempo_total < _festa_ate:
-			var flash := 0.5 + 0.5 * sin(_tempo_total * 16.0 + float(i) * 0.6)
-			m.emission = Color(1.0, 0.88, 0.25)
-			m.emission_energy_multiplier = 0.5 + flash * 2.2
-		else:
-			if _modo_festa and _tempo_total >= _festa_ate:
-				_modo_festa = false
-			var wave := 0.5 + 0.5 * sin(_tempo_total * vel - float(i) * 0.7)
-			m.emission = Color(1.0, 0.82, 0.24) if (i % 2 == 0) else Color(0.42, 0.82, 1.0)
-			m.emission_energy_multiplier = 0.25 + wave * (1.9 if _a_girar else 0.95)
+	# Animação contínua dos 36 LEDs via MultiMesh (1 draw call total)
+	if _leds_mm != null:
+		var vel := 18.0 if _a_girar else (14.0 if _modo_festa else 4.5)
+		for i in NUM_LEDS:
+			if _modo_festa and _tempo_total < _festa_ate:
+				var flash := 0.5 + 0.5 * sin(_tempo_total * 16.0 + float(i) * 0.6)
+				var e := 0.55 + flash * 1.15
+				_leds_mm.set_instance_color(i, Color(1.0 * e, 0.88 * e, 0.28 * e))
+			else:
+				if _modo_festa and _tempo_total >= _festa_ate:
+					_modo_festa = false
+				var wave := 0.5 + 0.5 * sin(_tempo_total * vel - float(i) * 0.7)
+				var b := 0.35 + wave * (1.15 if _a_girar else 0.72)
+				if i % 2 == 0:
+					_leds_mm.set_instance_color(i, Color(1.0 * b, 0.84 * b, 0.26 * b))
+				else:
+					_leds_mm.set_instance_color(i, Color(0.42 * b, 0.84 * b, 1.0 * b))
 
 	# Pulso da cunha de destaque na fatia vencedora
 	if _destaque.visible:
