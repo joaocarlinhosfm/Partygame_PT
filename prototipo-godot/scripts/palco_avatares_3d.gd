@@ -11,10 +11,12 @@ var _avatares_map: Dictionary = {} # uid -> Avatar3D
 var _modo: String = "lobby"
 var _tempo: float = 0.0
 var _anel_mat: StandardMaterial3D
+var _mat_palco: ShaderMaterial
 
 
 func _ready() -> void:
 	_montar_estudio()
+	_montar_particulas_palco()
 	_grupo_pedestais = Node3D.new()
 	add_child(_grupo_pedestais)
 	_grupo_avatares = Node3D.new()
@@ -23,11 +25,7 @@ func _ready() -> void:
 
 func _montar_estudio() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.92, 0.94, 1.0)
-	env.ambient_light_energy = 0.72
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	EstudioIBL.configurar_ambiente(env, 0.48)
 	var wenv := WorldEnvironment.new()
 	wenv.environment = env
 	add_child(wenv)
@@ -35,45 +33,54 @@ func _montar_estudio() -> void:
 	var key := DirectionalLight3D.new()
 	key.position = Vector3(5.0, 8.0, 7.0)
 	key.look_at_from_position(key.position, Vector3(0.0, 1.0, 0.0), Vector3.UP)
-	key.light_energy = 1.55
+	key.light_energy = 1.65
 	key.light_color = Color(1.0, 0.96, 0.88)
 	add_child(key)
 
 	var rim := DirectionalLight3D.new()
 	rim.position = Vector3(-6.0, 4.0, -5.0)
 	rim.look_at_from_position(rim.position, Vector3(0.0, 1.0, 0.0), Vector3.UP)
-	rim.light_energy = 0.65
-	rim.light_color = Color(0.46, 0.82, 1.0)
+	rim.light_energy = 0.78
+	rim.light_color = Color(0.46, 0.84, 1.0)
 	add_child(rim)
 
-	# Chão circular brilhante de estúdio
+	# Chão circular em obsidiana escovada com anéis concêntricos (shader 3D)
 	var piso := MeshInstance3D.new()
 	var pm := CylinderMesh.new()
 	pm.top_radius = 4.6
-	pm.bottom_radius = 4.85
-	pm.height = 0.22
-	pm.radial_segments = 48
-	var mat_p := StandardMaterial3D.new()
-	mat_p.albedo_color = Color(0.06, 0.09, 0.18)
-	mat_p.metallic = 0.55
-	mat_p.roughness = 0.26
+	pm.bottom_radius = 4.92
+	pm.height = 0.24
+	pm.radial_segments = 64
+	var shader_palco := load("res://shaders/palco_estudio.gdshader") as Shader
+	if shader_palco != null:
+		_mat_palco = ShaderMaterial.new()
+		_mat_palco.shader = shader_palco
+		_mat_palco.set_shader_parameter("raio_max", 4.6)
+		piso.material_override = _mat_palco
+	else:
+		var mat_p := StandardMaterial3D.new()
+		mat_p.albedo_color = Color(0.06, 0.09, 0.18)
+		mat_p.metallic = 0.6
+		mat_p.roughness = 0.22
+		piso.material_override = mat_p
 	piso.mesh = pm
-	piso.material_override = mat_p
-	piso.position.y = -0.11
+	piso.position.y = -0.12
 	add_child(piso)
 
 	# Anel luminoso exterior
 	var anel := MeshInstance3D.new()
 	var am := TorusMesh.new()
 	am.inner_radius = 4.5
-	am.outer_radius = 4.64
+	am.outer_radius = 4.66
 	am.rings = 64
-	am.ring_segments = 12
+	am.ring_segments = 14
 	_anel_mat = StandardMaterial3D.new()
 	_anel_mat.albedo_color = Color(0.98, 0.82, 0.2)
+	_anel_mat.metallic = 0.85
+	_anel_mat.roughness = 0.18
 	_anel_mat.emission_enabled = true
 	_anel_mat.emission = Color(0.98, 0.78, 0.18)
-	_anel_mat.emission_energy_multiplier = 1.25
+	_anel_mat.emission_energy_multiplier = 1.4
 	anel.mesh = am
 	anel.material_override = _anel_mat
 	anel.position.y = 0.02
@@ -84,6 +91,36 @@ func _montar_estudio() -> void:
 	_cam.position = Vector3(0.0, 2.55, 7.6)
 	_cam.look_at_from_position(_cam.position, Vector3(0.0, 1.0, 0.0), Vector3.UP)
 	add_child(_cam)
+
+
+func _montar_particulas_palco() -> void:
+	var p := CPUParticles3D.new()
+	p.amount = 34
+	p.lifetime = 3.6
+	p.preprocess = 1.8
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_height = 0.2
+	p.emission_ring_radius = 4.3
+	p.emission_ring_inner_radius = 1.8
+	p.direction = Vector3.UP
+	p.spread = 14.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.35
+	p.initial_velocity_max = 0.75
+	var m := SphereMesh.new()
+	m.radius = 0.045
+	m.height = 0.09
+	m.radial_segments = 6
+	m.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.5, 1.28, 0.55, 0.85)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.material = mat
+	p.mesh = m
+	p.position.y = 0.1
+	add_child(p)
 
 
 func _limpar_pedestais() -> void:
@@ -187,6 +224,9 @@ func atualizar_podio(ordenados: Array) -> void:
 
 func _process(delta: float) -> void:
 	_tempo += delta
+	if _mat_palco != null:
+		_mat_palco.set_shader_parameter("tempo", _tempo)
+		_mat_palco.set_shader_parameter("cor_anel", Color(0.98, 0.82, 0.2) if _modo == "podio" else Color(0.22, 0.84, 1.0))
 	if _anel_mat != null:
 		var pulso := 0.5 + 0.5 * sin(_tempo * (5.0 if _modo == "podio" else 2.2))
 		_anel_mat.emission = Color(0.98, 0.82, 0.2) if _modo == "podio" else Color(0.28, 0.82, 1.0)

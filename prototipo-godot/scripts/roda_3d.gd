@@ -19,6 +19,7 @@ var _destaque: MeshInstance3D
 var _destaque_mat: StandardMaterial3D
 var _cam: Camera3D
 var _leds_mm: MultiMesh
+var _mat_palco: ShaderMaterial
 
 var _a_girar: bool = false
 var _tempo_giro: float = 0.0
@@ -37,52 +38,90 @@ var _festa_ate: float = 0.0
 func _ready() -> void:
 	_montar_ambiente()
 	_montar_palco_estudio()
+	_montar_particulas_estudio()
 	_montar_roda()
 	_montar_hub_fixo()
 	_montar_ponteiro()
 
 
 func _montar_palco_estudio() -> void:
-	# Pedestal escuro brilhante com anel luminoso dourado/ciano estilo programa de TV
+	# Pedestal escuro em obsidiana escovada com anéis neon concêntricos (shader 3D)
 	var piso := MeshInstance3D.new()
 	var piso_mesh := CylinderMesh.new()
-	piso_mesh.top_radius = RAIO_RODA + 0.92
-	piso_mesh.bottom_radius = RAIO_RODA + 1.18
-	piso_mesh.height = 0.24
+	piso_mesh.top_radius = RAIO_RODA + 1.05
+	piso_mesh.bottom_radius = RAIO_RODA + 1.32
+	piso_mesh.height = 0.28
 	piso_mesh.radial_segments = 64
-	var mat_piso := StandardMaterial3D.new()
-	mat_piso.albedo_color = Color(0.05, 0.08, 0.16)
-	mat_piso.metallic = 0.55
-	mat_piso.roughness = 0.28
+	var shader_palco := load("res://shaders/palco_estudio.gdshader") as Shader
+	if shader_palco != null:
+		_mat_palco = ShaderMaterial.new()
+		_mat_palco.shader = shader_palco
+		_mat_palco.set_shader_parameter("raio_max", RAIO_RODA + 1.05)
+		piso.material_override = _mat_palco
+	else:
+		var mat_piso := StandardMaterial3D.new()
+		mat_piso.albedo_color = Color(0.05, 0.08, 0.16)
+		mat_piso.metallic = 0.65
+		mat_piso.roughness = 0.22
+		piso.material_override = mat_piso
 	piso.mesh = piso_mesh
-	piso.material_override = mat_piso
 	piso.position.y = -0.54
 	add_child(piso)
 
+	# Aro dourado metálico à volta do pedestal
 	var anel_ext := MeshInstance3D.new()
 	var anel_mesh := TorusMesh.new()
-	anel_mesh.inner_radius = RAIO_RODA + 0.84
-	anel_mesh.outer_radius = RAIO_RODA + 0.96
+	anel_mesh.inner_radius = RAIO_RODA + 0.98
+	anel_mesh.outer_radius = RAIO_RODA + 1.12
 	anel_mesh.rings = 64
-	anel_mesh.ring_segments = 12
+	anel_mesh.ring_segments = 14
 	var mat_anel := StandardMaterial3D.new()
-	mat_anel.albedo_color = Color(0.28, 0.84, 1.0)
+	mat_anel.albedo_color = Color(0.98, 0.8, 0.2)
+	mat_anel.metallic = 0.9
+	mat_anel.roughness = 0.16
 	mat_anel.emission_enabled = true
-	mat_anel.emission = Color(0.18, 0.72, 1.0)
-	mat_anel.emission_energy_multiplier = 1.4
+	mat_anel.emission = Color(0.95, 0.72, 0.12)
+	mat_anel.emission_energy_multiplier = 0.45
 	anel_ext.mesh = anel_mesh
 	anel_ext.material_override = mat_anel
-	anel_ext.position.y = -0.41
+	anel_ext.position.y = -0.4
 	add_child(anel_ext)
+
+
+func _montar_particulas_estudio() -> void:
+	# Partículas douradas subtis a subir à volta da roda (efeito de luz de estúdio)
+	var p := CPUParticles3D.new()
+	p.amount = 42
+	p.lifetime = 3.8
+	p.preprocess = 2.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_RING
+	p.emission_ring_axis = Vector3.UP
+	p.emission_ring_height = 0.4
+	p.emission_ring_radius = RAIO_RODA + 0.95
+	p.emission_ring_inner_radius = RAIO_RODA + 0.35
+	p.direction = Vector3.UP
+	p.spread = 16.0
+	p.gravity = Vector3.ZERO
+	p.initial_velocity_min = 0.25
+	p.initial_velocity_max = 0.65
+	var m := SphereMesh.new()
+	m.radius = 0.045
+	m.height = 0.09
+	m.radial_segments = 6
+	m.rings = 4
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.6, 1.32, 0.52, 0.88)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.material = mat
+	p.mesh = m
+	p.position.y = -0.2
+	add_child(p)
 
 
 func _montar_ambiente() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_CLEAR_COLOR
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.9, 0.94, 1.0)
-	env.ambient_light_energy = 0.62
-	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	EstudioIBL.configurar_ambiente(env, 0.56)
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
@@ -232,13 +271,21 @@ func _montar_roda() -> void:
 		var a0 := float(i) * PASSO_FATIA - PASSO_FATIA * 0.5
 		var a1 := a0 + PASSO_FATIA
 		var mesh_fatia := _criar_malha_fatia(a0, a1, RAIO_RODA, ALTURA_FATIA)
-		var mat_fatia := StandardMaterial3D.new()
-		mat_fatia.albedo_color = Color(str(f["cor"]))
-		mat_fatia.roughness = 0.34
-		mat_fatia.metallic = 0.14
+		var shader_fatia := load("res://shaders/fatia_esmalte.gdshader") as Shader
 		var inst := MeshInstance3D.new()
 		inst.mesh = mesh_fatia
-		inst.material_override = mat_fatia
+		if shader_fatia != null:
+			var mat_fatia := ShaderMaterial.new()
+			mat_fatia.shader = shader_fatia
+			mat_fatia.set_shader_parameter("cor_base", Color(str(f["cor"])))
+			mat_fatia.set_shader_parameter("raio_max", RAIO_RODA)
+			inst.material_override = mat_fatia
+		else:
+			var mat_fb := StandardMaterial3D.new()
+			mat_fb.albedo_color = Color(str(f["cor"]))
+			mat_fb.roughness = 0.24
+			mat_fb.metallic = 0.16
+			inst.material_override = mat_fb
 		_disco.add_child(inst)
 
 		# Separador fino dourado entre fatias (instância no MultiMesh)
@@ -493,23 +540,26 @@ func _process(delta: float) -> void:
 			_festa_ate = _tempo_total + 2.2
 			giro_concluido.emit(_idx_alvo)
 
-	# Animação contínua dos 36 LEDs via MultiMesh (1 draw call total)
+	if _mat_palco != null:
+		_mat_palco.set_shader_parameter("tempo", _tempo_total)
+
+	# Animação contínua dos 36 LEDs via MultiMesh (1 draw call total, HDR para bloom)
 	if _leds_mm != null:
 		var vel := 18.0 if _a_girar else (14.0 if _modo_festa else 4.5)
 		for i in NUM_LEDS:
 			if _modo_festa and _tempo_total < _festa_ate:
 				var flash := 0.5 + 0.5 * sin(_tempo_total * 16.0 + float(i) * 0.6)
-				var e := 0.55 + flash * 1.15
+				var e := 0.8 + flash * 1.6
 				_leds_mm.set_instance_color(i, Color(1.0 * e, 0.88 * e, 0.28 * e))
 			else:
 				if _modo_festa and _tempo_total >= _festa_ate:
 					_modo_festa = false
 				var wave := 0.5 + 0.5 * sin(_tempo_total * vel - float(i) * 0.7)
-				var b := 0.35 + wave * (1.15 if _a_girar else 0.72)
+				var b := 0.45 + wave * (1.65 if _a_girar else 1.15)
 				if i % 2 == 0:
 					_leds_mm.set_instance_color(i, Color(1.0 * b, 0.84 * b, 0.26 * b))
 				else:
-					_leds_mm.set_instance_color(i, Color(0.42 * b, 0.84 * b, 1.0 * b))
+					_leds_mm.set_instance_color(i, Color(0.42 * b, 0.86 * b, 1.0 * b))
 
 	# Pulso da cunha de destaque na fatia vencedora
 	if _destaque.visible:

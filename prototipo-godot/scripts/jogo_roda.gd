@@ -81,6 +81,7 @@ var _sv_lobby_3d: SubViewport
 var _sv_podio_3d: SubViewport
 var _chave_lobby_ui: String = ""
 var _chave_barra_ui: String = ""
+var _moldura_leds: MolduraLedsTV
 @onready var _sv_roda_3d: SubViewport = $EcraRonda/OverlayRoda/SubViewportContainer/SubViewport
 
 
@@ -140,6 +141,8 @@ func _estilizar_interface_tv() -> void:
 		st_m.shadow_color = Color(0.98, 0.78, 0.14, 0.24)
 		st_m.shadow_size = 24
 		moldura.add_theme_stylebox_override("panel", st_m)
+		_moldura_leds = MolduraLedsTV.new()
+		moldura.add_child(_moldura_leds)
 
 	# Banner central do prémio quando a roda para
 	if banner_premio != null:
@@ -437,6 +440,8 @@ func _iniciar_proxima_ronda() -> void:
 	_painel_atual = _escolher_painel()
 	_matriz = RodaDados.construir_matriz(str(_painel_atual["frase"]), 14)
 	_e_relampago = _ronda_num >= TOTAL_RONDAS - 1 # Rondas 4 e 5 = Painéis Relâmpago
+	if _moldura_leds != null:
+		_moldura_leds.modo_relampago = _e_relampago
 	_indice_turno = (_ronda_num - 1) % maxi(1, _ordem.size())
 
 	_mostrar_ecra("RONDA")

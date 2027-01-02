@@ -49,11 +49,27 @@ func configurar(dados: Dictionary, mostrar_nome: bool = true, vip: bool = false)
 	var cor_roupa := Color(cor_hex)
 	var cor_pele := _cor_base_animal(avatar)
 
-	var mat_roupa := _mat_brilho(cor_roupa, 0.36, 0.12)
-	var mat_pele := _mat_brilho(cor_pele, 0.42, 0.05)
-	var mat_branco := _mat_brilho(Color(0.97, 0.97, 0.99), 0.38, 0.02)
-	var mat_preto := _mat_brilho(Color(0.06, 0.07, 0.1), 0.22, 0.15)
+	var mat_roupa := _mat_brilho(cor_roupa, 0.24, 0.22)
+	var mat_pele := _mat_brilho(cor_pele, 0.3, 0.08)
+	var mat_branco := _mat_brilho(Color(0.97, 0.97, 0.99), 0.28, 0.05)
+	var mat_preto := _mat_brilho(Color(0.06, 0.07, 0.1), 0.16, 0.25)
 	var mat_bochecha := _mat_brilho(Color(1.0, 0.56, 0.62, 0.8), 0.5, 0.0)
+
+	# Sombra de contacto suave no chão para assentar a personagem no palco
+	var sombra := MeshInstance3D.new()
+	var sm := CylinderMesh.new()
+	sm.top_radius = 0.46
+	sm.bottom_radius = 0.46
+	sm.height = 0.015
+	sm.radial_segments = 24
+	var mat_sombra := StandardMaterial3D.new()
+	mat_sombra.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_sombra.albedo_color = Color(0.0, 0.0, 0.0, 0.48)
+	mat_sombra.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sombra.mesh = sm
+	sombra.material_override = mat_sombra
+	sombra.position.y = 0.01
+	add_child(sombra)
 
 	# --- Pés / sapatos ---
 	var pe_mesh := SphereMesh.new()
