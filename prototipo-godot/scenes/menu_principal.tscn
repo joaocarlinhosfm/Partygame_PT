@@ -11,15 +11,6 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Fundo" type="ColorRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.043, 0.063, 0.125, 1)
-
 [node name="Margem" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
@@ -28,9 +19,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 80
-theme_override_constants/margin_top = 56
+theme_override_constants/margin_top = 52
 theme_override_constants/margin_right = 80
-theme_override_constants/margin_bottom = 48
+theme_override_constants/margin_bottom = 44
 
 [node name="Coluna" type="VBoxContainer" parent="Margem"]
 layout_mode = 2
@@ -44,52 +35,97 @@ alignment = 1
 [node name="Titulos" type="VBoxContainer" parent="Margem/Coluna/Cabecalho"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 
 [node name="LblTitulo" type="Label" parent="Margem/Coluna/Cabecalho/Titulos"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.98, 0.82, 0.2, 1)
-theme_override_font_sizes/font_size = 58
-text = "📺 Serão em Família"
+theme_override_colors/font_color = Color(1, 0.88, 0.34, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.65)
+theme_override_constants/shadow_offset_y = 4
+theme_override_font_sizes/font_size = 64
+text = "SERÃO EM FAMÍLIA"
 
 [node name="LblSub" type="Label" parent="Margem/Coluna/Cabecalho/Titulos"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.7, 0.8, 0.96, 1)
+theme_override_colors/font_color = Color(0.68, 0.82, 1, 0.92)
 theme_override_font_sizes/font_size = 24
-text = "Protótipo Godot 4 · Ecrã da TV (telemóveis via jogar.html)"
+text = "O GRANDE CONCURSO DE SALA  ·  TELEMÓVEIS VIA JOGAR.HTML"
 
-[node name="BadgeVersao" type="Label" parent="Margem/Coluna/Cabecalho"]
+[node name="BadgeDireto" type="PanelContainer" parent="Margem/Coluna/Cabecalho"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.35, 0.88, 0.98, 1)
-theme_override_font_sizes/font_size = 22
-text = "Godot 4.8 · TV"
-vertical_alignment = 1
+size_flags_vertical = 4
 
-[node name="GrelhaJogos" type="GridContainer" parent="Margem/Coluna"]
+[node name="LblDireto" type="Label" parent="Margem/Coluna/Cabecalho/BadgeDireto"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "●  EM DIRETO"
+
+[node name="CartaoHero" type="PanelContainer" parent="Margem/Coluna"]
+layout_mode = 2
+
+[node name="HBox" type="HBoxContainer" parent="Margem/Coluna/CartaoHero"]
+layout_mode = 2
+theme_override_constants/separation = 32
+alignment = 1
+
+[node name="InfoHero" type="VBoxContainer" parent="Margem/Coluna/CartaoHero/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="LblHeroSelo" type="Label" parent="Margem/Coluna/CartaoHero/HBox/InfoHero"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.28, 0.88, 0.56, 1)
+theme_override_font_sizes/font_size = 20
+text = "★  DESTAQUE DA NOITE  ·  DISPONÍVEL AGORA"
+
+[node name="LblHeroNome" type="Label" parent="Margem/Coluna/CartaoHero/HBox/InfoHero"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_y = 3
+theme_override_font_sizes/font_size = 54
+text = "🎡  RODA DA SORTE"
+
+[node name="LblHeroDesc" type="Label" parent="Margem/Coluna/CartaoHero/HBox/InfoHero"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.88, 0.98, 1)
+theme_override_font_sizes/font_size = 24
+text = "Roda 3D de estúdio com 36 LEDs  ·  5 rondas  ·  2 Painéis Relâmpago  ·  Reveal em 2 fases"
+
+[node name="BtnJogarRoda" type="Button" parent="Margem/Coluna/CartaoHero/HBox"]
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 32
+text = "▶  JOGAR AGORA"
+
+[node name="LblSecaoOutros" type="Label" parent="Margem/Coluna"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0.72, 0.9, 0.9)
+theme_override_font_sizes/font_size = 20
+text = "PRÓXIMOS CONCURSOS"
+
+[node name="GrelhaOutros" type="GridContainer" parent="Margem/Coluna"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/h_separation = 22
-theme_override_constants/v_separation = 22
-columns = 3
-
-[node name="LblAviso" type="Label" parent="Margem/Coluna"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.78, 0.85, 0.96, 0.9)
-theme_override_font_sizes/font_size = 22
-text = "Usa o comando (setas + OK) ou o rato para escolher o jogo."
-horizontal_alignment = 1
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 20
+columns = 4
 
 [node name="Rodape" type="HBoxContainer" parent="Margem/Coluna"]
 layout_mode = 2
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="BtnJogarRoda" type="Button" parent="Margem/Coluna/Rodape"]
+[node name="LblAviso" type="Label" parent="Margem/Coluna/Rodape"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 30
-text = "🎡 Jogar Roda da Sorte"
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.76, 0.84, 0.96, 0.9)
+theme_override_font_sizes/font_size = 22
+text = "Usa as setas + OK do comando da TV (ou o rato) para navegar."
 
 [node name="BtnSair" type="Button" parent="Margem/Coluna/Rodape"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 24
 text = "Sair"

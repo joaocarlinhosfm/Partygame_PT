@@ -36,18 +36,52 @@ var _festa_ate: float = 0.0
 
 func _ready() -> void:
 	_montar_ambiente()
+	_montar_palco_estudio()
 	_montar_roda()
 	_montar_hub_fixo()
 	_montar_ponteiro()
 
 
+func _montar_palco_estudio() -> void:
+	# Pedestal escuro brilhante com anel luminoso dourado/ciano estilo programa de TV
+	var piso := MeshInstance3D.new()
+	var piso_mesh := CylinderMesh.new()
+	piso_mesh.top_radius = RAIO_RODA + 0.92
+	piso_mesh.bottom_radius = RAIO_RODA + 1.18
+	piso_mesh.height = 0.24
+	piso_mesh.radial_segments = 64
+	var mat_piso := StandardMaterial3D.new()
+	mat_piso.albedo_color = Color(0.05, 0.08, 0.16)
+	mat_piso.metallic = 0.55
+	mat_piso.roughness = 0.28
+	piso.mesh = piso_mesh
+	piso.material_override = mat_piso
+	piso.position.y = -0.54
+	add_child(piso)
+
+	var anel_ext := MeshInstance3D.new()
+	var anel_mesh := TorusMesh.new()
+	anel_mesh.inner_radius = RAIO_RODA + 0.84
+	anel_mesh.outer_radius = RAIO_RODA + 0.96
+	anel_mesh.rings = 64
+	anel_mesh.ring_segments = 12
+	var mat_anel := StandardMaterial3D.new()
+	mat_anel.albedo_color = Color(0.28, 0.84, 1.0)
+	mat_anel.emission_enabled = true
+	mat_anel.emission = Color(0.18, 0.72, 1.0)
+	mat_anel.emission_energy_multiplier = 1.4
+	anel_ext.mesh = anel_mesh
+	anel_ext.material_override = mat_anel
+	anel_ext.position.y = -0.41
+	add_child(anel_ext)
+
+
 func _montar_ambiente() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.043, 0.063, 0.125, 1.0) # #0b1020
+	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.88, 0.92, 1.0)
-	env.ambient_light_energy = 0.58
+	env.ambient_light_color = Color(0.9, 0.94, 1.0)
+	env.ambient_light_energy = 0.62
 	env.tonemap_mode = Environment.TONE_MAPPER_ACES
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env

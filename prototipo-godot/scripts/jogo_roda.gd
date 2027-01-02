@@ -68,10 +68,16 @@ var _uid_giro_pendente: String = ""
 var _celulas_nodes: Dictionary = {} # "r_c" -> {panel, label, mat_style}
 var _geracao_ronda: int = 0
 var _confetes: CPUParticles2D
+var _bg_shader: ColorRect
+var _tempo_bg: float = 0.0
 
 
 func _ready() -> void:
 	_paineis = RodaDados.carregar_paineis()
+	_bg_shader = EstiloTV.criar_fundo_estudio(self)
+	var fundo_antigo := $FundoGlobal as ColorRect
+	if fundo_antigo != null:
+		fundo_antigo.visible = false
 	_estilizar_interface_tv()
 	_criar_confetes()
 
@@ -95,6 +101,11 @@ func _ready() -> void:
 	FirebaseClient.entrar_anonimo()
 
 
+func _process(delta: float) -> void:
+	_tempo_bg += delta
+	EstiloTV.atualizar_tempo_fundo(_bg_shader, _tempo_bg)
+
+
 func _voltar_ao_menu() -> void:
 	_geracao_ronda += 1
 	FirebaseClient.encerrar_sala()
@@ -102,35 +113,44 @@ func _voltar_ao_menu() -> void:
 
 
 func _estilizar_interface_tv() -> void:
-	# Moldura luminosa do painel de letras (estilo concurso de TV / .rs-quadro)
+	# Moldura dourada luminosa do painel de letras (estilo concurso de TV)
 	var moldura := $EcraRonda/Margem/Coluna/Centro/LadoPainel/MolduraPainel as PanelContainer
 	if moldura != null:
-		var st_m := StyleBoxFlat.new()
-		st_m.bg_color = Color(0.05, 0.11, 0.2, 0.96)
-		st_m.border_color = Color(0.98, 0.8, 0.18, 0.88)
-		st_m.set_border_width_all(4)
-		st_m.set_corner_radius_all(20)
-		st_m.content_margin_left = 22
-		st_m.content_margin_right = 22
-		st_m.content_margin_top = 24
-		st_m.content_margin_bottom = 24
-		st_m.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-		st_m.shadow_size = 18
+		var st_m := EstiloTV.caixa_vidro(
+			Color(0.98, 0.82, 0.2, 0.95),
+			5,
+			22,
+			24,
+			26,
+			Color(0.04, 0.12, 0.22, 0.94)
+		)
+		st_m.shadow_color = Color(0.98, 0.78, 0.14, 0.24)
+		st_m.shadow_size = 24
 		moldura.add_theme_stylebox_override("panel", st_m)
 
 	# Moldura dourada do código da sala no Lobby
 	var caixa_cod := $EcraLobby/Margem/Coluna/Topo/CaixaCodigo as PanelContainer
 	if caixa_cod != null:
-		var st_c := StyleBoxFlat.new()
-		st_c.bg_color = Color(0.09, 0.14, 0.26)
-		st_c.border_color = Color(0.98, 0.8, 0.18)
-		st_c.set_border_width_all(3)
-		st_c.set_corner_radius_all(16)
-		st_c.content_margin_left = 28
-		st_c.content_margin_right = 28
-		st_c.content_margin_top = 10
-		st_c.content_margin_bottom = 10
+		var st_c := EstiloTV.caixa_vidro(
+			Color(0.98, 0.82, 0.2, 0.95),
+			4,
+			18,
+			34,
+			12,
+			Color(0.08, 0.13, 0.26, 0.95)
+		)
+		st_c.shadow_color = Color(0.98, 0.78, 0.14, 0.28)
+		st_c.shadow_size = 20
 		caixa_cod.add_theme_stylebox_override("panel", st_c)
+
+	# Botões broadcast TV (dourados nos CTAs principais, vidro nos secundários)
+	EstiloTV.estilizar_botao_ouro(btn_iniciar, 38, 16)
+	btn_iniciar.text = "▶  INICIAR EMISSÃO (5 RONDAS)"
+	EstiloTV.estilizar_botao_vidro(btn_encerrar_lobby, Color(0.88, 0.34, 0.38, 0.72), 26, 14)
+	EstiloTV.estilizar_botao_vidro(btn_menu_lobby, Color(0.42, 0.56, 0.78, 0.72), 26, 14)
+	EstiloTV.estilizar_botao_ouro(btn_continuar_tabela, 38, 16)
+	EstiloTV.estilizar_botao_vidro(btn_encerrar_tabela, Color(0.88, 0.34, 0.38, 0.72), 26, 14)
+	EstiloTV.estilizar_botao_vidro(btn_menu_tabela, Color(0.42, 0.56, 0.78, 0.72), 26, 14)
 
 
 func _criar_confetes() -> void:
@@ -229,23 +249,48 @@ func _ao_atualizar_sala(dados: Dictionary) -> void:
 func _atualizar_lista_lobby() -> void:
 	for f in lista_lobby.get_children():
 		f.queue_free()
-	lbl_lobby_titulo.text = "Jogadores ligados (%d)" % _jogadores.size()
+	lbl_lobby_titulo.text = "CONCORRENTES EM ESTÚDIO (%d)" % _jogadores.size()
 	if _jogadores.is_empty():
+		var vazio_box := PanelContainer.new()
+		vazio_box.add_theme_stylebox_override("panel", EstiloTV.caixa_vidro(Color(0.32, 0.45, 0.68, 0.45), 2, 16, 26, 20))
 		var vazio := Label.new()
 		vazio.text = "À espera de jogadores em jogar.html..."
 		vazio.add_theme_font_size_override("font_size", 28)
-		vazio.modulate = Color(0.75, 0.82, 0.92, 0.8)
-		lista_lobby.add_child(vazio)
+		vazio.modulate = Color(0.75, 0.84, 0.96, 0.88)
+		vazio_box.add_child(vazio)
+		lista_lobby.add_child(vazio_box)
 		return
 	for uid in _jogadores.keys():
 		var j: Dictionary = _jogadores[uid]
-		var coroa := "👑 " if uid == _vip_uid else ""
 		var online := bool(j.get("conectado", true))
-		var lbl := Label.new()
-		lbl.text = "%s%s  %s  %s" % [coroa, str(j.get("avatar", "😀")), str(j.get("nome", "Jogador")), "● Online" if online else "○ Offline"]
-		lbl.add_theme_font_size_override("font_size", 32)
-		lbl.modulate = Color(str(j.get("cor", "#38bdf8"))) if online else Color(0.55, 0.55, 0.6)
-		lista_lobby.add_child(lbl)
+		var cor_jog := Color(str(j.get("cor", "#38bdf8")))
+		var card := PanelContainer.new()
+		var st := EstiloTV.caixa_vidro(cor_jog if online else Color(0.35, 0.38, 0.46), 2, 14, 22, 14, Color(0.08, 0.13, 0.25, 0.88))
+		st.border_width_left = 7
+		card.add_theme_stylebox_override("panel", st)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 18)
+		var lbl_av := Label.new()
+		lbl_av.text = str(j.get("avatar", "😀"))
+		lbl_av.add_theme_font_size_override("font_size", 36)
+		var lbl_nome := Label.new()
+		lbl_nome.text = "%s%s" % ["👑 " if uid == _vip_uid else "", str(j.get("nome", "Jogador"))]
+		lbl_nome.add_theme_font_size_override("font_size", 32)
+		lbl_nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl_nome.modulate = Color.WHITE if online else Color(0.6, 0.62, 0.7)
+		var badge := EstiloTV.criar_badge_pill(
+			"● ONLINE" if online else "OFFLINE",
+			Color(0.08, 0.34, 0.2, 0.9) if online else Color(0.28, 0.14, 0.16, 0.9),
+			Color(0.24, 0.84, 0.52) if online else Color(0.84, 0.36, 0.4),
+			Color(0.82, 1.0, 0.9) if online else Color(1.0, 0.78, 0.8),
+			16
+		)
+		row.add_child(lbl_av)
+		row.add_child(lbl_nome)
+		row.add_child(badge)
+		card.add_child(row)
+		lista_lobby.add_child(card)
 
 
 # ==========================================================================
@@ -684,15 +729,50 @@ func _mostrar_tabela(e_podio: bool) -> void:
 	var ordenados := _jogadores.values()
 	ordenados.sort_custom(func(a, b): return int(a.get("pontos", 0)) > int(b.get("pontos", 0)))
 	var medalhas: Array[String] = ["🥇", "🥈", "🥉"]
+	var cores_podio: Array[Color] = [
+		Color(0.98, 0.82, 0.2),
+		Color(0.82, 0.88, 0.96),
+		Color(0.88, 0.56, 0.28)
+	]
 	for i in ordenados.size():
 		var j: Dictionary = ordenados[i]
 		var pref: String = medalhas[i] if i < 3 else "#%d" % (i + 1)
-		var lbl := Label.new()
-		lbl.text = "%s   %s  %s  —  %d pts" % [pref, str(j.get("avatar", "😀")), str(j.get("nome", "Jogador")), int(j.get("pontos", 0))]
-		lbl.add_theme_font_size_override("font_size", 36)
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.modulate = Color(str(j.get("cor", "#ffffff")))
-		lista_tabela.add_child(lbl)
+		var cor_borda: Color = cores_podio[i] if i < 3 else Color(str(j.get("cor", "#38bdf8")))
+		var card := PanelContainer.new()
+		var st := EstiloTV.caixa_vidro(
+			cor_borda,
+			4 if i == 0 else 2,
+			16,
+			28,
+			16,
+			Color(0.14, 0.17, 0.28, 0.94) if i == 0 else Color(0.07, 0.11, 0.22, 0.88)
+		)
+		if i == 0:
+			st.shadow_color = Color(0.98, 0.8, 0.14, 0.3)
+		card.add_theme_stylebox_override("panel", st)
+
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 24)
+		var lbl_pos := Label.new()
+		lbl_pos.text = pref
+		lbl_pos.add_theme_font_size_override("font_size", 42)
+		var lbl_av := Label.new()
+		lbl_av.text = str(j.get("avatar", "😀"))
+		lbl_av.add_theme_font_size_override("font_size", 40)
+		var lbl_nome := Label.new()
+		lbl_nome.text = str(j.get("nome", "Jogador"))
+		lbl_nome.add_theme_font_size_override("font_size", 36)
+		lbl_nome.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var lbl_pts := Label.new()
+		lbl_pts.text = "%d pts" % int(j.get("pontos", 0))
+		lbl_pts.add_theme_font_size_override("font_size", 38)
+		lbl_pts.add_theme_color_override("font_color", Color(0.98, 0.84, 0.22) if i == 0 else Color.WHITE)
+		row.add_child(lbl_pos)
+		row.add_child(lbl_av)
+		row.add_child(lbl_nome)
+		row.add_child(lbl_pts)
+		card.add_child(row)
+		lista_tabela.add_child(card)
 	btn_continuar_tabela.grab_focus()
 
 
@@ -796,26 +876,50 @@ func _atualizar_barra_jogadores() -> void:
 		if not _jogadores.has(uid):
 			continue
 		var j: Dictionary = _jogadores[uid]
+		var e_vez := (uid == ativo and not _e_relampago)
+		var cor_jog := Color(str(j.get("cor", "#38bdf8")))
 		var box := PanelContainer.new()
-		var st := StyleBoxFlat.new()
-		st.set_corner_radius_all(12)
-		st.set_border_width_all(3 if uid == ativo and not _e_relampago else 1)
-		st.bg_color = Color(0.11, 0.16, 0.28)
-		st.border_color = Color(0.98, 0.8, 0.14) if uid == ativo and not _e_relampago else Color(0.28, 0.36, 0.5)
+		var st := EstiloTV.caixa_vidro(
+			Color(0.98, 0.82, 0.2) if e_vez else Color(cor_jog.r, cor_jog.g, cor_jog.b, 0.5),
+			4 if e_vez else 2,
+			16,
+			18,
+			12,
+			Color(0.12, 0.19, 0.34, 0.96) if e_vez else Color(0.06, 0.1, 0.2, 0.84)
+		)
+		st.border_width_top = 6
+		st.border_color = Color(0.98, 0.82, 0.2) if e_vez else cor_jog
+		if e_vez:
+			st.shadow_color = Color(0.98, 0.8, 0.14, 0.36)
+			st.shadow_size = 18
 		box.add_theme_stylebox_override("panel", st)
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
-		var lbl := Label.new()
+		var col := VBoxContainer.new()
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 2)
+
+		var lbl_nome := Label.new()
 		var esc := " 🛡️" if bool(_escudos.get(uid, false)) else ""
-		lbl.text = "%s %s%s\nRonda: %d  |  Total: %d" % [
-			str(j.get("avatar", "😀")),
-			str(j.get("nome", "Jogador")),
-			esc,
-			int(_saldos_ronda.get(uid, 0)),
-			int(j.get("pontos", 0))
-		]
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 22)
-		lbl.modulate = Color(str(j.get("cor", "#ffffff")))
-		box.add_child(lbl)
+		lbl_nome.text = "%s %s%s" % [str(j.get("avatar", "😀")), str(j.get("nome", "Jogador")), esc]
+		lbl_nome.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl_nome.add_theme_font_size_override("font_size", 24)
+		lbl_nome.add_theme_color_override("font_color", Color.WHITE if e_vez else Color(0.86, 0.9, 0.96))
+
+		var lbl_ronda := Label.new()
+		lbl_ronda.text = "%d pts" % int(_saldos_ronda.get(uid, 0))
+		lbl_ronda.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl_ronda.add_theme_font_size_override("font_size", 30)
+		lbl_ronda.add_theme_color_override("font_color", Color(0.98, 0.84, 0.22))
+
+		var lbl_total := Label.new()
+		lbl_total.text = "Total: %d" % int(j.get("pontos", 0))
+		lbl_total.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		lbl_total.add_theme_font_size_override("font_size", 18)
+		lbl_total.add_theme_color_override("font_color", Color(0.66, 0.78, 0.94))
+
+		col.add_child(lbl_nome)
+		col.add_child(lbl_ronda)
+		col.add_child(lbl_total)
+		box.add_child(col)
 		barra_jogadores.add_child(box)
