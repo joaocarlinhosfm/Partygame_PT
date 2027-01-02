@@ -82,6 +82,15 @@ var _sv_podio_3d: SubViewport
 var _chave_lobby_ui: String = ""
 var _chave_barra_ui: String = ""
 var _moldura_leds: MolduraLedsTV
+var _fundo_web: ColorRect
+var _praca_lobby: PracaLobby3D
+var _qr_ui: QRCodeUI
+var _lbl_cod_web: Label
+var _lbl_cont_web: Label
+var _lbl_aviso_web: Label
+var _btn_comecar_web: Button
+var _podio_web: PodioWebUI
+var _stats_sessao: Dictionary = {}
 @onready var _sv_roda_3d: SubViewport = $EcraRonda/OverlayRoda/SubViewportContainer/SubViewport
 
 
@@ -187,44 +196,190 @@ func _estilizar_interface_tv() -> void:
 
 
 func _montar_palcos_avatares_3d() -> void:
-	# Palco 3D no Lobby (logo abaixo do título dos concorrentes)
-	var painel_lobby := $EcraLobby/Margem/Coluna/PainelJogadores as VBoxContainer
-	if painel_lobby != null:
-		var wrap_l := SubViewportContainer.new()
-		wrap_l.stretch = true
-		wrap_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		wrap_l.custom_minimum_size = Vector2(0, 320)
-		_sv_lobby_3d = SubViewport.new()
-		_sv_lobby_3d.own_world_3d = true
-		_sv_lobby_3d.transparent_bg = true
-		_sv_lobby_3d.msaa_3d = Viewport.MSAA_2X
-		_sv_lobby_3d.size = Vector2i(1280, 320)
-		_sv_lobby_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		_palco_lobby_3d = PalcoAvatares3D.new()
-		_sv_lobby_3d.add_child(_palco_lobby_3d)
-		wrap_l.add_child(_sv_lobby_3d)
-		painel_lobby.add_child(wrap_l)
-		painel_lobby.move_child(wrap_l, 1)
+	# Fundo sólido #0d1326 idêntico à versão web para LOBBY e PODIO
+	_fundo_web = ColorRect.new()
+	_fundo_web.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fundo_web.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_fundo_web.color = Color(0.051, 0.075, 0.149, 1.0)
+	_fundo_web.visible = false
+	add_child(_fundo_web)
+	move_child(_fundo_web, 1)
 
-	# Palco 3D no Pódio Final (ouro/prata/bronze)
-	var col_tabela := $EcraTabela/Margem/Coluna as VBoxContainer
-	if col_tabela != null:
-		_wrap_podio_3d = SubViewportContainer.new()
-		_wrap_podio_3d.stretch = true
-		_wrap_podio_3d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_wrap_podio_3d.custom_minimum_size = Vector2(0, 290)
-		_wrap_podio_3d.visible = false
-		_sv_podio_3d = SubViewport.new()
-		_sv_podio_3d.own_world_3d = true
-		_sv_podio_3d.transparent_bg = true
-		_sv_podio_3d.msaa_3d = Viewport.MSAA_2X
-		_sv_podio_3d.size = Vector2i(1280, 290)
-		_sv_podio_3d.render_target_update_mode = SubViewport.UPDATE_DISABLED
-		_palco_podio_3d = PalcoAvatares3D.new()
-		_sv_podio_3d.add_child(_palco_podio_3d)
-		_wrap_podio_3d.add_child(_sv_podio_3d)
-		col_tabela.add_child(_wrap_podio_3d)
-		col_tabela.move_child(_wrap_podio_3d, 2)
+	_montar_lobby_web()
+	_montar_podio_web()
+
+
+func _montar_lobby_web() -> void:
+	var antigo := $EcraLobby/Margem as Control
+	if antigo != null:
+		antigo.visible = false
+
+	var margem := MarginContainer.new()
+	margem.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margem.add_theme_constant_override("margin_left", 36)
+	margem.add_theme_constant_override("margin_top", 28)
+	margem.add_theme_constant_override("margin_right", 36)
+	margem.add_theme_constant_override("margin_bottom", 28)
+	ecra_lobby.add_child(margem)
+
+	var layout := HBoxContainer.new()
+	layout.add_theme_constant_override("separation", 24)
+	margem.add_child(layout)
+
+	# --- Coluna esquerda: Cartão QR (.cartao-qr) ---
+	var card_qr := PanelContainer.new()
+	card_qr.custom_minimum_size = Vector2(280, 0)
+	card_qr.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var st_qr_card := StyleBoxFlat.new()
+	st_qr_card.bg_color = Color(0.086, 0.122, 0.22)
+	st_qr_card.border_color = Color(1.0, 1.0, 1.0, 0.08)
+	st_qr_card.set_border_width_all(1)
+	st_qr_card.set_corner_radius_all(20)
+	st_qr_card.content_margin_left = 24.0
+	st_qr_card.content_margin_right = 24.0
+	st_qr_card.content_margin_top = 24.0
+	st_qr_card.content_margin_bottom = 24.0
+	st_qr_card.shadow_color = Color(0.016, 0.031, 0.078, 0.24)
+	st_qr_card.shadow_size = 18
+	card_qr.add_theme_stylebox_override("panel", st_qr_card)
+
+	var qr_col := VBoxContainer.new()
+	qr_col.alignment = BoxContainer.ALIGNMENT_CENTER
+	qr_col.add_theme_constant_override("separation", 16)
+
+	var lbl_jogo := Label.new()
+	lbl_jogo.text = "Roda da Sorte"
+	lbl_jogo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_jogo.add_theme_font_size_override("font_size", 24)
+	lbl_jogo.add_theme_color_override("font_color", Color(0.973, 0.98, 0.988))
+	qr_col.add_child(lbl_jogo)
+
+	var qr_wrap_c := CenterContainer.new()
+	var qr_frame := PanelContainer.new()
+	qr_frame.custom_minimum_size = Vector2(204, 204)
+	var st_wf := StyleBoxFlat.new()
+	st_wf.bg_color = Color.WHITE
+	st_wf.set_corner_radius_all(12)
+	st_wf.content_margin_left = 10.0
+	st_wf.content_margin_right = 10.0
+	st_wf.content_margin_top = 10.0
+	st_wf.content_margin_bottom = 10.0
+	qr_frame.add_theme_stylebox_override("panel", st_wf)
+	_qr_ui = QRCodeUI.new()
+	_qr_ui.custom_minimum_size = Vector2(184, 184)
+	_qr_ui.definir_texto("https://joaocarlinhosfm.github.io/Partygame_PT/jogar.html")
+	qr_frame.add_child(_qr_ui)
+	qr_wrap_c.add_child(qr_frame)
+	qr_col.add_child(qr_wrap_c)
+
+	_lbl_cod_web = Label.new()
+	_lbl_cod_web.text = "----"
+	_lbl_cod_web.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lbl_cod_web.add_theme_font_size_override("font_size", 26)
+	_lbl_cod_web.add_theme_color_override("font_color", Color(0.98, 0.8, 0.08))
+	qr_col.add_child(_lbl_cod_web)
+
+	var lbl_dica := Label.new()
+	lbl_dica.text = "Aponta a câmara do telemóvel\npara entrar."
+	lbl_dica.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl_dica.add_theme_font_size_override("font_size", 14)
+	lbl_dica.add_theme_color_override("font_color", Color(0.796, 0.835, 0.882))
+	qr_col.add_child(lbl_dica)
+
+	card_qr.add_child(qr_col)
+	layout.add_child(card_qr)
+
+	# --- Coluna direita: Cabeçalho + Praça 3D estilo Wii ---
+	var col_dir := VBoxContainer.new()
+	col_dir.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col_dir.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col_dir.add_theme_constant_override("separation", 16)
+
+	var topo := HBoxContainer.new()
+	topo.add_theme_constant_override("separation", 16)
+
+	var bloco_tit := VBoxContainer.new()
+	bloco_tit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bloco_tit.add_theme_constant_override("separation", 2)
+
+	var linha_tit := HBoxContainer.new()
+	linha_tit.add_theme_constant_override("separation", 12)
+	var lbl_jog := Label.new()
+	lbl_jog.text = "Jogadores"
+	lbl_jog.add_theme_font_size_override("font_size", 32)
+	lbl_jog.add_theme_color_override("font_color", Color(0.973, 0.98, 0.988))
+	_lbl_cont_web = Label.new()
+	_lbl_cont_web.text = "0/10"
+	_lbl_cont_web.size_flags_vertical = Control.SIZE_SHRINK_END
+	_lbl_cont_web.add_theme_font_size_override("font_size", 20)
+	_lbl_cont_web.add_theme_color_override("font_color", Color(0.98, 0.8, 0.08))
+	linha_tit.add_child(lbl_jog)
+	linha_tit.add_child(_lbl_cont_web)
+
+	_lbl_aviso_web = Label.new()
+	_lbl_aviso_web.text = "À espera de jogadores para começar."
+	_lbl_aviso_web.add_theme_font_size_override("font_size", 15)
+	_lbl_aviso_web.add_theme_color_override("font_color", Color(0.796, 0.835, 0.882))
+	bloco_tit.add_child(linha_tit)
+	bloco_tit.add_child(_lbl_aviso_web)
+
+	var acoes := HBoxContainer.new()
+	acoes.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	acoes.add_theme_constant_override("separation", 10)
+
+	var btn_trocar := Button.new()
+	btn_trocar.text = "Trocar jogo"
+	btn_trocar.add_theme_font_size_override("font_size", 16)
+	EstiloTV.estilizar_botao_secundario(btn_trocar, 22, 12)
+	btn_trocar.pressed.connect(_voltar_ao_menu)
+
+	_btn_comecar_web = Button.new()
+	_btn_comecar_web.text = "Começar jogo"
+	_btn_comecar_web.add_theme_font_size_override("font_size", 16)
+	EstiloTV.estilizar_botao_rosa(_btn_comecar_web, 26, 12)
+	_btn_comecar_web.disabled = true
+	_btn_comecar_web.pressed.connect(_iniciar_partida)
+
+	acoes.add_child(btn_trocar)
+	acoes.add_child(_btn_comecar_web)
+
+	topo.add_child(bloco_tit)
+	topo.add_child(acoes)
+	col_dir.add_child(topo)
+
+	# Moldura arredondada da praça (.lobby-praca)
+	var moldura_praca := PanelContainer.new()
+	moldura_praca.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	moldura_praca.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var st_praca := StyleBoxFlat.new()
+	st_praca.bg_color = Color(0.055, 0.082, 0.157)
+	st_praca.border_color = Color(1.0, 1.0, 1.0, 0.12)
+	st_praca.set_border_width_all(1)
+	st_praca.set_corner_radius_all(24)
+	st_praca.content_margin_left = 0.0
+	st_praca.content_margin_right = 0.0
+	st_praca.content_margin_top = 0.0
+	st_praca.content_margin_bottom = 0.0
+	moldura_praca.add_theme_stylebox_override("panel", st_praca)
+	moldura_praca.clip_children = CanvasItem.CLIP_CHILDREN_AND_DRAW
+
+	_praca_lobby = PracaLobby3D.new()
+	_praca_lobby.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_praca_lobby.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	moldura_praca.add_child(_praca_lobby)
+	col_dir.add_child(moldura_praca)
+
+	layout.add_child(col_dir)
+
+
+func _montar_podio_web() -> void:
+	_podio_web = PodioWebUI.new()
+	_podio_web.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_podio_web.visible = false
+	_podio_web.repetir_pressionado.connect(_iniciar_partida)
+	_podio_web.trocar_pressionado.connect(_voltar_ao_menu)
+	_podio_web.encerrar_pressionado.connect(func(): FirebaseClient.encerrar_sala())
+	ecra_tabela.add_child(_podio_web)
 
 
 func _criar_confetes() -> void:
@@ -266,10 +421,16 @@ func _mostrar_ecra(nome: String) -> void:
 	ecra_lobby.visible = (nome == "LOBBY")
 	ecra_ronda.visible = (nome == "RONDA")
 	ecra_tabela.visible = (nome == "TABELA" or nome == "PODIO")
-	if _sv_lobby_3d != null:
-		_sv_lobby_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS if nome == "LOBBY" else SubViewport.UPDATE_DISABLED
-	if _sv_podio_3d != null:
-		_sv_podio_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS if nome == "PODIO" else SubViewport.UPDATE_DISABLED
+	if _fundo_web != null:
+		_fundo_web.visible = (nome == "LOBBY" or nome == "PODIO")
+	if _praca_lobby != null:
+		_praca_lobby.definir_ativo(nome == "LOBBY")
+	if _podio_web != null:
+		_podio_web.visible = (nome == "PODIO")
+		_podio_web.definir_ativo(nome == "PODIO")
+	var col_tab := $EcraTabela/Margem as Control
+	if col_tab != null:
+		col_tab.visible = (nome == "TABELA")
 	if _sv_roda_3d != null:
 		_sv_roda_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS if (nome == "RONDA" and overlay_roda.visible) else SubViewport.UPDATE_DISABLED
 
@@ -280,10 +441,17 @@ func _ao_autenticar(uid: String) -> void:
 
 
 func _ao_criar_sala(codigo: String) -> void:
+	var url_sala := "https://joaocarlinhosfm.github.io/Partygame_PT/jogar.html?sala=%s" % codigo
 	lbl_codigo.text = codigo
-	lbl_url.text = "Abre no telemóvel: https://joaocarlinhosfm.github.io/Partygame_PT/jogar.html?sala=%s" % codigo
+	lbl_url.text = "Abre no telemóvel: %s" % url_sala
+	if _lbl_cod_web != null:
+		_lbl_cod_web.text = codigo
+	if _qr_ui != null:
+		_qr_ui.definir_texto(url_sala)
 	btn_iniciar.disabled = false
-	btn_iniciar.grab_focus()
+	if _btn_comecar_web != null:
+		_btn_comecar_web.disabled = _jogadores.is_empty()
+		_btn_comecar_web.grab_focus()
 
 
 func _ao_encerrar_sala() -> void:
@@ -345,11 +513,21 @@ func _atualizar_lista_lobby() -> void:
 		return
 	_chave_lobby_ui = chave
 
-	if _palco_lobby_3d != null:
-		_palco_lobby_3d.atualizar_lobby(_jogadores, _vip_uid)
+	if _praca_lobby != null:
+		_praca_lobby.atualizar_jogadores(_jogadores, _vip_uid)
+	var qtd := _jogadores.size()
+	if _lbl_cont_web != null:
+		_lbl_cont_web.text = "%d/10" % qtd
+	if _lbl_aviso_web != null:
+		if qtd == 0:
+			_lbl_aviso_web.text = "À espera de jogadores para começar."
+		else:
+			_lbl_aviso_web.text = "Todos prontos para começar!"
+	if _btn_comecar_web != null:
+		_btn_comecar_web.disabled = (qtd == 0)
 	for f in lista_lobby.get_children():
 		f.queue_free()
-	lbl_lobby_titulo.text = "CONCORRENTES EM ESTÚDIO (%d)" % _jogadores.size()
+	lbl_lobby_titulo.text = "CONCORRENTES EM ESTÚDIO (%d)" % qtd
 	if _jogadores.is_empty():
 		var vazio_box := PanelContainer.new()
 		vazio_box.add_theme_stylebox_override("panel", EstiloTV.caixa_vidro(Color(0.32, 0.45, 0.68, 0.45), 2, 16, 26, 20))
@@ -405,6 +583,7 @@ func _iniciar_partida() -> void:
 	_paineis_usados.clear()
 	_temas_usados.clear()
 	_ultimos_seqs.clear()
+	_stats_sessao.clear()
 	for uid in _ordem:
 		FirebaseClient.atualizar_jogador(str(uid), {"pontos": 0})
 		_jogadores[uid]["pontos"] = 0
@@ -665,6 +844,7 @@ func _ao_giro_concluido(_idx_fatia: int) -> void:
 			_sincronizar_publico(20)
 		else:
 			_saldos_ronda[uid] = 0
+			_somar_stat(uid, "bancarrotas")
 			lbl_roda_topo.text = "💥  BANCARROTA!"
 			_mostrar_banner_premio("BANCARROTA!", Color(1.0, 0.36, 0.38))
 			_aviso_atual = "💥 BANCARROTA! %s perdeu o saldo da ronda!" % nome
@@ -767,7 +947,9 @@ func _revelar_letra(uid: String, letra: String, e_vogal: bool) -> void:
 			return
 
 	var ganho := 0
-	if not e_vogal:
+	if e_vogal:
+		_somar_stat(uid, "vogaisCompradas")
+	else:
 		if str(_fatia_atual.get("tipo", "")) == "dobro":
 			var atual := int(_saldos_ronda.get(uid, 0))
 			ganho = atual if atual > 0 else 300
@@ -853,6 +1035,7 @@ func _validar_solucao_relampago(uid: String, texto: String) -> void:
 
 
 func _resolver_painel(vencedor_uid: String, e_relampago: bool) -> void:
+	_somar_stat(vencedor_uid, "paineisResolvidos")
 	var gen := _geracao_ronda
 	_a_animar = true
 	for r in _matriz.size():
@@ -890,24 +1073,32 @@ func _terminar_ronda() -> void:
 		_iniciar_proxima_ronda()
 
 
+func _somar_stat(uid: String, chave: String, delta: int = 1) -> void:
+	if not _stats_sessao.has(uid):
+		_stats_sessao[uid] = {}
+	var s: Dictionary = _stats_sessao[uid]
+	s[chave] = int(s.get(chave, 0)) + delta
+
+
 func _mostrar_tabela(e_podio: bool) -> void:
 	_mostrar_ecra("PODIO" if e_podio else "TABELA")
 	if e_podio:
 		_lancar_confetes()
 	FirebaseClient.atualizar_meta({"estado": "PODIO" if e_podio else "TABELA"})
-	lbl_tabela_titulo.text = "🏆 Pódio Final" if e_podio else "Classificação Intermédia"
-	lbl_tabela_sub.text = "Fim das 5 rondas!" if e_podio else "Ronda %d de %d (pausa única a meio)" % [_ronda_num, TOTAL_RONDAS]
-	btn_continuar_tabela.text = "Jogar novamente" if e_podio else "Continuar para Ronda %d" % (_ronda_num + 1)
+	var ordenados := _jogadores.values()
+	ordenados.sort_custom(func(a, b): return int(a.get("pontos", 0)) > int(b.get("pontos", 0)))
+
+	if e_podio and _podio_web != null:
+		_podio_web.preencher(ordenados, _stats_sessao)
+		return
+
+	lbl_tabela_titulo.text = "Classificação Intermédia"
+	lbl_tabela_sub.text = "Ronda %d de %d (pausa única a meio)" % [_ronda_num, TOTAL_RONDAS]
+	btn_continuar_tabela.text = "Continuar para Ronda %d" % (_ronda_num + 1)
 
 	for f in lista_tabela.get_children():
 		f.queue_free()
 
-	var ordenados := _jogadores.values()
-	ordenados.sort_custom(func(a, b): return int(a.get("pontos", 0)) > int(b.get("pontos", 0)))
-	if _wrap_podio_3d != null:
-		_wrap_podio_3d.visible = e_podio
-		if e_podio and _palco_podio_3d != null:
-			_palco_podio_3d.atualizar_podio(ordenados)
 	var medalhas: Array[String] = ["🥇", "🥈", "🥉"]
 	var cores_podio: Array[Color] = [
 		Color(0.98, 0.82, 0.2),

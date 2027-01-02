@@ -92,6 +92,88 @@ static func estilizar_botao_vidro(btn: Button, cor_borda: Color = Color(0.42, 0.
 	btn.add_theme_color_override("font_focus_color", Color.WHITE)
 
 
+static func estilizar_botao_rosa(btn: Button, pad_h: int = 28, pad_v: int = 12) -> void:
+	# Botão primário exato da versão web (.btn-primario: #ff4d6d coral)
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = Color(1.0, 0.302, 0.427)
+	norm.set_border_width_all(0)
+	norm.set_corner_radius_all(12)
+	norm.content_margin_left = float(pad_h)
+	norm.content_margin_right = float(pad_h)
+	norm.content_margin_top = float(pad_v)
+	norm.content_margin_bottom = float(pad_v)
+
+	var foc := norm.duplicate() as StyleBoxFlat
+	foc.bg_color = Color(0.95, 0.25, 0.38)
+	foc.border_color = Color(0.98, 0.8, 0.08)
+	foc.set_border_width_all(2)
+
+	var dis := norm.duplicate() as StyleBoxFlat
+	dis.bg_color = Color(1.0, 0.302, 0.427, 0.42)
+
+	btn.add_theme_stylebox_override("normal", norm)
+	btn.add_theme_stylebox_override("hover", foc)
+	btn.add_theme_stylebox_override("focus", foc)
+	btn.add_theme_stylebox_override("pressed", foc)
+	btn.add_theme_stylebox_override("disabled", dis)
+	btn.add_theme_color_override("font_color", Color.WHITE)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_focus_color", Color.WHITE)
+	btn.add_theme_color_override("font_pressed_color", Color.WHITE)
+	btn.add_theme_color_override("font_disabled_color", Color(1.0, 1.0, 1.0, 0.72))
+
+
+static func estilizar_botao_secundario(btn: Button, pad_h: int = 24, pad_v: int = 12) -> void:
+	# Botão secundário exato da versão web (.btn-secundario: #1f2b4a)
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = Color(0.122, 0.169, 0.29)
+	norm.border_color = Color(1.0, 1.0, 1.0, 0.06)
+	norm.set_border_width_all(1)
+	norm.set_corner_radius_all(12)
+	norm.content_margin_left = float(pad_h)
+	norm.content_margin_right = float(pad_h)
+	norm.content_margin_top = float(pad_v)
+	norm.content_margin_bottom = float(pad_v)
+
+	var foc := norm.duplicate() as StyleBoxFlat
+	foc.bg_color = Color(0.157, 0.216, 0.365)
+	foc.border_color = Color(0.98, 0.8, 0.08)
+	foc.set_border_width_all(2)
+
+	btn.add_theme_stylebox_override("normal", norm)
+	btn.add_theme_stylebox_override("hover", foc)
+	btn.add_theme_stylebox_override("focus", foc)
+	btn.add_theme_stylebox_override("pressed", foc)
+	btn.add_theme_color_override("font_color", Color(0.973, 0.98, 0.988))
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_focus_color", Color.WHITE)
+
+
+static func estilizar_botao_ghost(btn: Button, pad_h: int = 22, pad_v: int = 12) -> void:
+	# Botão ghost exato da versão web (.btn-ghost)
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	norm.border_color = Color(1.0, 1.0, 1.0, 0.14)
+	norm.set_border_width_all(1)
+	norm.set_corner_radius_all(12)
+	norm.content_margin_left = float(pad_h)
+	norm.content_margin_right = float(pad_h)
+	norm.content_margin_top = float(pad_v)
+	norm.content_margin_bottom = float(pad_v)
+
+	var foc := norm.duplicate() as StyleBoxFlat
+	foc.bg_color = Color(1.0, 1.0, 1.0, 0.08)
+	foc.border_color = Color(1.0, 1.0, 1.0, 0.35)
+
+	btn.add_theme_stylebox_override("normal", norm)
+	btn.add_theme_stylebox_override("hover", foc)
+	btn.add_theme_stylebox_override("focus", foc)
+	btn.add_theme_stylebox_override("pressed", foc)
+	btn.add_theme_color_override("font_color", Color(0.92, 0.95, 0.99))
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
+	btn.add_theme_color_override("font_focus_color", Color.WHITE)
+
+
 static func criar_badge_pill(texto: String, cor_fundo: Color, cor_borda: Color, cor_texto: Color, font_size: int = 18) -> PanelContainer:
 	var p := PanelContainer.new()
 	var st := StyleBoxFlat.new()

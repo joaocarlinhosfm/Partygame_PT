@@ -71,17 +71,29 @@ func configurar(dados: Dictionary, mostrar_nome: bool = true, vip: bool = false)
 	sombra.position.y = 0.01
 	add_child(sombra)
 
-	# --- Pés / sapatos ---
-	var pe_mesh := SphereMesh.new()
-	pe_mesh.radius = 0.16
-	pe_mesh.height = 0.18
-	for side in [-1.0, 1.0]:
-		var pe := MeshInstance3D.new()
-		pe.mesh = pe_mesh
-		pe.material_override = mat_preto
-		pe.position = Vector3(side * 0.18, 0.09, 0.06)
-		pe.scale = Vector3(1.0, 0.72, 1.35)
-		_raiz_anim.add_child(pe)
+	# --- Base circular estilo peão de tabuleiro (igual à versão web) ---
+	var mat_prata := _mat_brilho(Color(0.84, 0.87, 0.92), 0.22, 0.78)
+	var base_cor := MeshInstance3D.new()
+	var bc_mesh := CylinderMesh.new()
+	bc_mesh.top_radius = 0.42
+	bc_mesh.bottom_radius = 0.47
+	bc_mesh.height = 0.08
+	bc_mesh.radial_segments = 28
+	base_cor.mesh = bc_mesh
+	base_cor.material_override = mat_roupa
+	base_cor.position.y = 0.04
+	_raiz_anim.add_child(base_cor)
+
+	var base_aro := MeshInstance3D.new()
+	var ba_mesh := TorusMesh.new()
+	ba_mesh.inner_radius = 0.36
+	ba_mesh.outer_radius = 0.44
+	ba_mesh.rings = 28
+	ba_mesh.ring_segments = 10
+	base_aro.mesh = ba_mesh
+	base_aro.material_override = mat_prata
+	base_aro.position.y = 0.08
+	_raiz_anim.add_child(base_aro)
 
 	# --- Corpo / hoodie na cor do jogador ---
 	_corpo = Node3D.new()
