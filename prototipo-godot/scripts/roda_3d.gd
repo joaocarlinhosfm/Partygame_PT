@@ -151,9 +151,9 @@ func _montar_ambiente() -> void:
 	add_child(back)
 
 	_cam = Camera3D.new()
-	_cam.fov = 38.0
-	_cam.position = Vector3(0.0, 7.6, 5.4)
-	_cam.look_at_from_position(_cam.position, Vector3(0.0, 0.0, -0.1), Vector3.UP)
+	_cam.fov = 40.0
+	_cam.position = Vector3(0.0, 10.6, 7.8)
+	_cam.look_at_from_position(_cam.position, Vector3(0.0, -0.1, 0.0), Vector3.UP)
 	add_child(_cam)
 
 
@@ -570,17 +570,17 @@ func _process(delta: float) -> void:
 	_deflexao_ponteiro = lerpf(_deflexao_ponteiro, 0.0, minf(1.0, delta * 14.0))
 	_ponteiro.rotation.y = _deflexao_ponteiro
 
-	# 3 planos de câmara cinematográficos
-	var pos_alvo := Vector3(0.0, 7.6, 5.4)
-	var look_alvo := Vector3(0.0, 0.0, -0.1)
+	# 3 planos de câmara cinematográficos (folga limpa para a roda e pedestal inteiros)
+	var pos_alvo := Vector3(0.0, 10.6, 7.8)
+	var look_alvo := Vector3(0.0, -0.1, 0.0)
 	var vel_cam := 3.6
 	if _plano_cam == "close_ponteiro":
-		pos_alvo = Vector3(0.0, 5.1, 1.7)
-		look_alvo = Vector3(0.0, 0.22, -2.1)
+		pos_alvo = Vector3(0.0, 6.2, 2.8)
+		look_alvo = Vector3(0.0, 0.2, -1.9)
 		vel_cam = 2.6
 	elif _plano_cam == "zoom_fatia":
-		pos_alvo = Vector3(0.0, 4.15, 0.55)
-		look_alvo = Vector3(0.0, 0.26, -2.45)
+		pos_alvo = Vector3(0.0, 4.9, 1.3)
+		look_alvo = Vector3(0.0, 0.25, -2.35)
 		vel_cam = 4.2
 
 	# Vibração subtil de câmara ao parar na fatia premiada

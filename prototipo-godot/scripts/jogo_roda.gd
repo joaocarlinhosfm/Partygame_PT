@@ -189,10 +189,13 @@ func _montar_palcos_avatares_3d() -> void:
 	if painel_lobby != null:
 		var wrap_l := SubViewportContainer.new()
 		wrap_l.stretch = true
-		wrap_l.custom_minimum_size = Vector2(0, 320)
+		wrap_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		wrap_l.custom_minimum_size = Vector2(0, 340)
 		_sv_lobby_3d = SubViewport.new()
+		_sv_lobby_3d.own_world_3d = true
 		_sv_lobby_3d.transparent_bg = true
 		_sv_lobby_3d.msaa_3d = Viewport.MSAA_2X
+		_sv_lobby_3d.size = Vector2i(1280, 360)
 		_sv_lobby_3d.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_palco_lobby_3d = PalcoAvatares3D.new()
 		_sv_lobby_3d.add_child(_palco_lobby_3d)
@@ -205,11 +208,14 @@ func _montar_palcos_avatares_3d() -> void:
 	if col_tabela != null:
 		_wrap_podio_3d = SubViewportContainer.new()
 		_wrap_podio_3d.stretch = true
-		_wrap_podio_3d.custom_minimum_size = Vector2(0, 340)
+		_wrap_podio_3d.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_wrap_podio_3d.custom_minimum_size = Vector2(0, 360)
 		_wrap_podio_3d.visible = false
 		_sv_podio_3d = SubViewport.new()
+		_sv_podio_3d.own_world_3d = true
 		_sv_podio_3d.transparent_bg = true
 		_sv_podio_3d.msaa_3d = Viewport.MSAA_2X
+		_sv_podio_3d.size = Vector2i(1280, 360)
 		_sv_podio_3d.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_palco_podio_3d = PalcoAvatares3D.new()
 		_sv_podio_3d.add_child(_palco_podio_3d)
